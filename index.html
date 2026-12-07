@@ -28,8 +28,9 @@
   .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
 
   /* top bar */
-  .top { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; font-weight: 700; }
-  .top nav a { margin-left: 18px; text-decoration: none; border-bottom: 2px solid transparent; }
+  .top { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; align-items: center; padding: 20px 0; font-weight: 700; }
+  .top nav { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+  .top nav a { text-decoration: none; border-bottom: 2px solid transparent; }
   .top nav a:hover, .top nav a:focus-visible { border-color: var(--ink); }
 
   /* hero */
@@ -109,7 +110,26 @@
   .work p { margin: 0; color: #2a2723; }
   .work .fact { font-weight: 900; font-size: 22px; text-align: right; line-height: 1.2; }
   .work .fact small { display: block; font-size: 13px; font-weight: 600; color: var(--muted); }
-  .lang { font-size: 13px; font-weight: 700; color: var(--muted); margin-left: 8px; }
+  .lang { font-size: 13px; font-weight: 700; color: var(--muted); margin-left: 4px; }
+
+  /* open source: one traced fix, then shorter rows */
+  .oss h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; font-size: 26px; font-weight: 900; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+  .oss h3 a { text-decoration: none; }
+  .oss h3 a:hover, .oss h3 a:focus-visible { text-decoration: underline; }
+  .oss h3 .lang { margin-left: 0; }
+  .state {
+    align-self: center; padding: 2px 9px; border: 2px solid var(--ink); font-size: 12px; font-weight: 800;
+    letter-spacing: .16em; text-transform: uppercase;
+  }
+  .state.done { background: var(--ink); color: var(--paper); }
+  .oss-lead { border: var(--line); background: #fff; padding: 22px; box-shadow: 6px 6px 0 var(--ink); }
+  .trace { margin: 20px 0 0; }
+  .trace div { display: grid; grid-template-columns: 96px 1fr; gap: 16px; padding: 12px 0; border-top: 1px solid rgba(17,17,17,.2); }
+  .trace dt { font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); padding-top: 4px; }
+  .trace dd { margin: 0; font-size: clamp(17px, 2vw, 19px); font-weight: 700; line-height: 1.4; max-width: 720px; }
+  .oss-more { list-style: none; margin: 28px 0 0; padding: 0; }
+  .oss-more li { padding: 20px 0; border-bottom: 1px solid rgba(17,17,17,.25); }
+  .oss-more p { margin: 6px 0 0; color: #2a2723; max-width: 760px; }
 
   /* contact */
   .contact .big { font-size: clamp(44px, 9vw, 110px); }
@@ -121,7 +141,9 @@
     .work li { grid-template-columns: 56px 1fr; }
     .work .fact { grid-column: 2; text-align: left; }
     .work .n { font-size: 32px; }
-    .top nav a { margin-left: 12px; }
+    .top nav { column-gap: 14px; }
+    .trace div { grid-template-columns: 1fr; gap: 2px; }
+    .oss-lead { padding: 18px; }
   }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
@@ -136,11 +158,13 @@
     <span>Yu-Ting Pan</span>
     <nav>
       <a href="#work">Work</a>
+      <a href="#open-source">Open source</a>
       <a href="https://github.com/panyuti-ai">GitHub</a>
       <a href="#contact">Contact</a>
     </nav>
   </header>
 
+  <main>
   <div class="hero">
     <div class="ghost" aria-hidden="true">?</div>
     <h1 class="big">I learn<br>by <em>building</em>.</h1>
@@ -149,7 +173,7 @@
   </div>
 
   <section class="feature" id="work" aria-labelledby="eli3">
-    <p class="kicker">Latest · Claude Code skill</p>
+    <p class="kicker">Featured · Claude Code skill</p>
     <h2 id="eli3"><a href="https://github.com/panyuti-ai/eli3-until-i-understand">eli3</a></h2>
     <p class="point">Readable is not the same as <em>understandable</em>.</p>
     <p class="lede">Every new field makes me a beginner again: WebGPU, Docker, vector databases, CRDTs. ELI5 explanations turned the hard words into easy ones, and I still didn't know <i>why</i> any of it worked. <code>/eli3</code> explains in a fixed order: prerequisites first, then the problem, where the old way got stuck, the new thing, and so what. One analogy all the way through. At the end it asks which step didn't click, and explains only that step again.</p>
@@ -204,22 +228,53 @@
     </p>
   </section>
 
+  <section class="oss" id="open-source">
+    <h2 class="kicker">Open source</h2>
+    <div class="oss-lead">
+      <h3><a href="https://github.com/srl-labs/containerlab">srl-labs/containerlab</a> <span class="lang">Go · 3k stars</span> <span class="state done">Merged</span></h3>
+      <p class="point">Why did cancelling a deploy sometimes leave the cleanup <em>hanging forever</em>?</p>
+      <dl class="trace">
+        <div><dt>Cause</dt><dd>The cleanup kept handing nodes to delete workers that had already stopped. Nobody was left to take them, so it waited forever.</dd></div>
+        <div><dt>Fix</dt><dd>Stop handing out nodes once the deploy is cancelled. Shipped with a regression test.</dd></div>
+        <div><dt>Result</dt><dd>Merged the same day it was opened: <a href="https://github.com/srl-labs/containerlab/pull/3669">pull request #3669</a>.</dd></div>
+      </dl>
+    </div>
+    <ul class="oss-more">
+      <li>
+        <h3><a href="https://github.com/openconfig/kne">openconfig/kne</a> <span class="lang">Go</span> <span class="state">Reported</span></h3>
+        <p><code>kne delete</code> blamed a missing topology when the API server was unreachable. Fix and test written, waiting on the maintainers: <a href="https://github.com/openconfig/kne/issues/828">issue #828</a>.</p>
+      </li>
+      <li>
+        <h3><a href="https://github.com/openconfig/kne">openconfig/kne</a> <span class="lang">codelab</span> <span class="state">Offered</span></h3>
+        <p>Offered to write a codelab that sets up a lemming topology with only open-source parts. Ran the full flow twice from scratch (deploy, gNMI, BGP up, teardown): <a href="https://github.com/openconfig/kne/issues/357#issuecomment-7451629300">issue #357</a>.</p>
+      </li>
+    </ul>
+  </section>
+
   <section aria-labelledby="other">
-    <p class="kicker" id="other">More work</p>
+    <h2 class="kicker" id="other">More work</h2>
     <ul class="work">
       <li>
         <span class="n">02</span>
         <div>
-          <h3><a href="https://github.com/panyuti-ai/anti-ai-slop-design">anti-ai-slop-design</a><span class="lang">Claude skill</span></h3>
+          <h3><a href="https://github.com/panyuti-ai/heist-crew">heist-crew</a> <span class="lang">Claude Code plugin</span></h3>
+          <p>Am I asking AI for too little? heist-crew turns an ordinary request into a more ambitious one, asks before running it, then has an independent judge agent grade the result against criteria fixed before the work starts.</p>
+        </div>
+        <div class="fact">5 + 1<small>skills, plus a judge agent that never sees how the work was made</small></div>
+      </li>
+      <li>
+        <span class="n">03</span>
+        <div>
+          <h3><a href="https://github.com/panyuti-ai/anti-ai-slop-design">anti-ai-slop-design</a> <span class="lang">Claude skill</span></h3>
           <p>Ask Claude for a page or a deck and you often get serif text, a light gray background and an orange accent. I turned a public interview with a designer who builds Claude's design tools into workflow and prompt rules: give context, ask for breadth, then converge.</p>
         </div>
         <div class="fact">10<small>rules, from the first prompt to reviewing the result</small></div>
       </li>
       <li>
-        <span class="n">03</span>
+        <span class="n">04</span>
         <div>
-          <h3><a href="https://github.com/panyuti-ai/course-search">course-search</a><span class="lang">Node.js</span></h3>
-          <p>Course search and planner for Feng Chia University students: an official-syllabus crawler, AI syllabus summaries, an AI read on whether a course fits you, and a planner that reads timetable PDFs. Express + PostgreSQL on Railway, live at <a href="https://fcu-coursesearch.com">fcu-coursesearch.com</a>.</p>
+          <h3><a href="https://github.com/panyuti-ai/course-search">course-search</a> <span class="lang">Node.js</span></h3>
+          <p>Course search and planner for Feng Chia University students: an official-syllabus crawler, AI syllabus summaries, an AI read on whether a course fits you, and a planner that reads timetable PDFs. Express + PostgreSQL on Railway, live at <a href="https://fcu-coursesearch.com">fcu-coursesearch.com</a>. 85 merged pull requests since April 2026; Claude is credited as co-author on 56 commits and Codex on 12.</p>
         </div>
         <div class="fact">3,570<small>course sections, semester 115-1</small></div>
       </li>
@@ -231,6 +286,7 @@
     <h2 class="big" id="hi">Say <em>hi</em>.</h2>
     <a class="mail" href="mailto:panyouting1124@gmail.com">panyouting1124@gmail.com</a>
   </section>
+  </main>
 
   <footer>© 2026 Yu-Ting Pan · <a href="https://github.com/panyuti-ai">github.com/panyuti-ai</a></footer>
 </div>
