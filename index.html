@@ -12,6 +12,7 @@
     --muted: #5b5750;
     --hot: #e8401f;
     --good: #0a7a3d;
+    --merged: #8250df;
     --line: 3px solid var(--ink);
   }
   * { box-sizing: border-box; }
@@ -121,7 +122,11 @@
     align-self: center; padding: 2px 9px; border: 2px solid var(--ink); font-size: 12px; font-weight: 800;
     letter-spacing: .16em; text-transform: uppercase;
   }
-  .state.done { background: var(--ink); color: var(--paper); }
+  /* merged pull request: GitHub's merged purple, so it reads as "merged" at a glance */
+  .state.merged { display: inline-flex; align-items: center; gap: .3125rem; background: var(--merged); border-color: var(--merged); color: #fff; text-decoration: none; }
+  .state.merged svg { width: 1.1667em; height: 1.1667em; fill: currentColor; flex: none; }
+  .state.merged:hover { background: #6639ba; border-color: #6639ba; text-decoration: none; }
+  .state.merged:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
   .oss-lead { border: var(--line); background: #fff; padding: 22px; box-shadow: 6px 6px 0 var(--ink); }
   .trace { margin: 20px 0 0; }
   .trace div { display: grid; grid-template-columns: 96px 1fr; gap: 16px; padding: 12px 0; border-top: 1px solid rgba(17,17,17,.2); }
@@ -175,7 +180,7 @@
   <section class="oss" id="open-source">
     <h2 class="kicker">Open source</h2>
     <div class="oss-lead">
-      <h3><a href="https://github.com/srl-labs/containerlab">srl-labs/containerlab</a> <span class="lang">Go · 3k stars</span> <span class="state done">Merged</span></h3>
+      <h3><a href="https://github.com/srl-labs/containerlab">srl-labs/containerlab</a> <span class="lang">Go · 3k stars</span> <!-- git-merge icon: GitHub Octicons, MIT License, (c) GitHub, Inc. --><a class="state merged" href="https://github.com/srl-labs/containerlab/pull/3669" aria-label="Merged: pull request #3669 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M5.45 5.154A4.25 4.25 0 0 0 9.25 7.5h1.378a2.251 2.251 0 1 1 0 1.5H9.25A5.734 5.734 0 0 1 5 7.123v3.505a2.25 2.25 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.95-.218ZM4.25 13.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm8.5-4.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5ZM5 3.25a.75.75 0 1 0 0 .005V3.25Z"/></svg>Merged</a></h3>
       <p class="point">Why did cancelling a deploy sometimes leave the cleanup <em>hanging forever</em>?</p>
       <dl class="trace">
         <div><dt>Cause</dt><dd>The cleanup kept handing nodes to delete workers that had already stopped. Nobody was left to take them, so it waited forever.</dd></div>
