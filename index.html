@@ -156,9 +156,9 @@
 
   <header class="top">
     <span>Yu-Ting Pan</span>
-    <nav>
-      <a href="#work">Work</a>
+    <nav aria-label="Primary">
       <a href="#open-source">Open source</a>
+      <a href="#work">Work</a>
       <a href="https://github.com/panyuti-ai">GitHub</a>
       <a href="#contact">Contact</a>
     </nav>
@@ -171,6 +171,30 @@
     <span class="tag">Software engineer · Taiwan</span>
     <p class="intro">I like walking into a field I don't know yet. When a question won't leave me alone, I build the answer with AI agents: Claude Code every day, Codex CLI next to it. When the lesson is worth keeping, I turn it into a skill so the agent knows it next time.</p>
   </div>
+
+  <section class="oss" id="open-source">
+    <h2 class="kicker">Open source</h2>
+    <div class="oss-lead">
+      <h3><a href="https://github.com/srl-labs/containerlab">srl-labs/containerlab</a> <span class="lang">Go · 3k stars</span> <span class="state done">Merged</span></h3>
+      <p class="point">Why did cancelling a deploy sometimes leave the cleanup <em>hanging forever</em>?</p>
+      <dl class="trace">
+        <div><dt>Cause</dt><dd>The cleanup kept handing nodes to delete workers that had already stopped. Nobody was left to take them, so it waited forever.</dd></div>
+        <div><dt>Fix</dt><dd>Stop handing out nodes once the deploy is cancelled. Shipped with a regression test.</dd></div>
+        <div><dt>Result</dt><dd>Merged the same day it was opened: <a href="https://github.com/srl-labs/containerlab/pull/3669">pull request #3669</a>.</dd></div>
+      </dl>
+      <p class="more"><a href="containerlab-3669.html">Read the write-up: problem, fix and test →</a></p>
+    </div>
+    <ul class="oss-more">
+      <li>
+        <h3><a href="https://github.com/openconfig/kne">openconfig/kne</a> <span class="lang">Go</span> <span class="state">Reported</span></h3>
+        <p><code>kne delete</code> blamed a missing topology when the API server was unreachable. Fix and test written, waiting on the maintainers: <a href="https://github.com/openconfig/kne/issues/828">issue #828</a>.</p>
+      </li>
+      <li>
+        <h3><a href="https://github.com/openconfig/kne">openconfig/kne</a> <span class="lang">codelab</span> <span class="state">Offered</span></h3>
+        <p>Offered to write a codelab that sets up a lemming topology with only open-source parts. Ran the full flow twice from scratch (deploy, gNMI, BGP up, teardown): <a href="https://github.com/openconfig/kne/issues/357#issuecomment-7451629300">issue #357</a>.</p>
+      </li>
+    </ul>
+  </section>
 
   <section class="feature" id="work" aria-labelledby="eli3">
     <p class="kicker">Featured · Claude Code skill</p>
@@ -226,30 +250,6 @@
       <a href="https://github.com/panyuti-ai/eli3-until-i-understand">Code</a>
       <a href="https://github.com/panyuti-ai/eli3-until-i-understand#install">Install</a>
     </p>
-  </section>
-
-  <section class="oss" id="open-source">
-    <h2 class="kicker">Open source</h2>
-    <div class="oss-lead">
-      <h3><a href="https://github.com/srl-labs/containerlab">srl-labs/containerlab</a> <span class="lang">Go · 3k stars</span> <span class="state done">Merged</span></h3>
-      <p class="point">Why did cancelling a deploy sometimes leave the cleanup <em>hanging forever</em>?</p>
-      <dl class="trace">
-        <div><dt>Cause</dt><dd>The cleanup kept handing nodes to delete workers that had already stopped. Nobody was left to take them, so it waited forever.</dd></div>
-        <div><dt>Fix</dt><dd>Stop handing out nodes once the deploy is cancelled. Shipped with a regression test.</dd></div>
-        <div><dt>Result</dt><dd>Merged the same day it was opened: <a href="https://github.com/srl-labs/containerlab/pull/3669">pull request #3669</a>.</dd></div>
-      </dl>
-      <p class="more"><a href="containerlab-3669.html">Read the write-up: problem, fix and test →</a></p>
-    </div>
-    <ul class="oss-more">
-      <li>
-        <h3><a href="https://github.com/openconfig/kne">openconfig/kne</a> <span class="lang">Go</span> <span class="state">Reported</span></h3>
-        <p><code>kne delete</code> blamed a missing topology when the API server was unreachable. Fix and test written, waiting on the maintainers: <a href="https://github.com/openconfig/kne/issues/828">issue #828</a>.</p>
-      </li>
-      <li>
-        <h3><a href="https://github.com/openconfig/kne">openconfig/kne</a> <span class="lang">codelab</span> <span class="state">Offered</span></h3>
-        <p>Offered to write a codelab that sets up a lemming topology with only open-source parts. Ran the full flow twice from scratch (deploy, gNMI, BGP up, teardown): <a href="https://github.com/openconfig/kne/issues/357#issuecomment-7451629300">issue #357</a>.</p>
-      </li>
-    </ul>
   </section>
 
   <section aria-labelledby="other">
