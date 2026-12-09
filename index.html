@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Yu-Ting Pan</title>
 <meta name="description" content="Yu-Ting Pan, software engineer in Taiwan. I learn by building, with AI agents.">
+<script>document.documentElement.classList.add('js');</script>
 <style>
   :root {
     --paper: #f5f0e6;
@@ -113,11 +114,40 @@
   .work .fact small { display: block; font-size: 13px; font-weight: 600; color: var(--muted); }
   .lang { font-size: 13px; font-weight: 700; color: var(--muted); margin-left: 4px; }
 
-  /* open source: one traced fix, then shorter rows */
-  .oss h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; font-size: 26px; font-weight: 900; letter-spacing: -0.02em; overflow-wrap: anywhere; }
-  .oss h3 a { text-decoration: none; }
-  .oss h3 a:hover, .oss h3 a:focus-visible { text-decoration: underline; }
-  .oss h3 .lang { margin-left: 0; }
+  /* open source: every fix is a card; with JS only one is open and the rest collapse to two lines */
+  .oss-hint { display: none; margin: 0 0 8px; font-size: 14px; color: var(--muted); }
+  .js .oss-hint { display: block; }
+  .oss-list { list-style: none; margin: 0; padding: 0; overflow-anchor: none; }
+  .proj { margin: 0 0 20px; border: var(--line); background: #fff; padding: 22px; box-shadow: 6px 6px 0 var(--ink); }
+  .repo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; font-size: 26px; font-weight: 900; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+  .repo > a:not(.state) { text-decoration: none; }
+  .repo > a:not(.state):hover, .repo > a:not(.state):focus-visible { text-decoration: underline; }
+  .repo .lang { margin-left: 0; }
+  .point button {
+    display: flex; gap: .5ch; align-items: baseline; margin: 0; padding: 0; border: 0; background: none;
+    color: inherit; font: inherit; letter-spacing: inherit; text-align: start; cursor: pointer;
+  }
+  .point button:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+  .point button[aria-disabled="true"] { cursor: default; }
+  /* chevron right before the question: points right when closed, down when open */
+  .js .point button::before {
+    content: ""; flex: none; width: .42em; height: .42em; margin-right: .2em; translate: 0 -.12em;
+    border-right: .14em solid currentColor; border-bottom: .14em solid currentColor; rotate: -45deg;
+  }
+  .js .proj.is-open .point button::before { rotate: 45deg; }
+  .point code { font-size: .85em; }
+
+  .js .proj:not(.is-open) { margin: 0; border: 0; border-bottom: 1px solid rgba(17,17,17,.25); background: none; box-shadow: none; padding: 18px 0; cursor: pointer; }
+  .js .proj:not(.is-open) .repo { font-size: 20px; }
+  .js .proj:not(.is-open) .point { margin-top: 6px; font-size: 17px; font-weight: 700; color: #2a2723; }
+  .js .proj:not(.is-open) .point em { color: inherit; }
+  .js .proj:not(.is-open):hover .point span { text-decoration: underline; text-underline-offset: 3px; }
+  .js .proj.is-open { margin: 12px 0 20px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .js .proj.is-open .detail-in { animation: card-in .25s ease-out; }
+    .js .point button::before { transition: rotate .2s; }
+  }
+  @keyframes card-in { from { opacity: 0; translate: 0 6px; } }
   .state {
     align-self: center; padding: 2px 9px; border: 2px solid var(--ink); font-size: 12px; font-weight: 800;
     letter-spacing: .16em; text-transform: uppercase;
@@ -127,14 +157,10 @@
   .state.merged svg { width: 1.1667em; height: 1.1667em; fill: currentColor; flex: none; }
   .state.merged:hover { background: #6639ba; border-color: #6639ba; text-decoration: none; }
   .state.merged:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-  .oss-lead { border: var(--line); background: #fff; padding: 22px; box-shadow: 6px 6px 0 var(--ink); }
   .trace { margin: 20px 0 0; }
   .trace div { display: grid; grid-template-columns: 96px 1fr; gap: 16px; padding: 12px 0; border-top: 1px solid rgba(17,17,17,.2); }
   .trace dt { font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); padding-top: 4px; }
   .trace dd { margin: 0; font-size: clamp(17px, 2vw, 19px); font-weight: 700; line-height: 1.4; max-width: 720px; }
-  .oss-more { list-style: none; margin: 28px 0 0; padding: 0; }
-  .oss-more li { padding: 20px 0; border-bottom: 1px solid rgba(17,17,17,.25); }
-  .oss-more p { margin: 6px 0 0; color: #2a2723; max-width: 760px; }
 
   /* contact */
   .contact .big { font-size: clamp(44px, 9vw, 110px); }
@@ -148,7 +174,8 @@
     .work .n { font-size: 32px; }
     .top nav { column-gap: 14px; }
     .trace div { grid-template-columns: 1fr; gap: 2px; }
-    .oss-lead { padding: 18px; }
+    .proj { padding: 18px; }
+    .js .proj:not(.is-open) .repo { font-size: 18px; }
   }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
@@ -177,36 +204,124 @@
     <p class="intro">I like walking into a field I don't know yet. When a question won't leave me alone, I build the answer with AI agents: Claude Code every day, Codex CLI next to it. When the lesson is worth keeping, I turn it into a skill so the agent knows it next time.</p>
   </div>
 
-  <section class="oss" id="open-source">
-    <h2 class="kicker">Open source</h2>
-    <div class="oss-lead">
-      <h3><a href="https://github.com/srl-labs/containerlab">srl-labs/containerlab</a> <span class="lang">Go · 3k stars</span> <!-- git-merge icon: GitHub Octicons, MIT License, (c) GitHub, Inc. --><a class="state merged" href="https://github.com/srl-labs/containerlab/pull/3669" aria-label="Merged: pull request #3669 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M5.45 5.154A4.25 4.25 0 0 0 9.25 7.5h1.378a2.251 2.251 0 1 1 0 1.5H9.25A5.734 5.734 0 0 1 5 7.123v3.505a2.25 2.25 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.95-.218ZM4.25 13.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm8.5-4.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5ZM5 3.25a.75.75 0 1 0 0 .005V3.25Z"/></svg>Merged</a></h3>
-      <p class="point">Why did cancelling a deploy sometimes leave the cleanup <em>hanging forever</em>?</p>
-      <dl class="trace">
-        <div><dt>Cause</dt><dd>The cleanup kept handing nodes to delete workers that had already stopped. Nobody was left to take them, so it waited forever.</dd></div>
-        <div><dt>Fix</dt><dd>Stop handing out nodes once the deploy is cancelled. Shipped with a regression test.</dd></div>
-        <div><dt>Result</dt><dd>Merged the same day it was opened: <a href="https://github.com/srl-labs/containerlab/pull/3669">pull request #3669</a>.</dd></div>
-      </dl>
-      <p class="more"><a href="containerlab-3669.html">Read the write-up: problem, fix and test →</a></p>
-    </div>
-    <ul class="oss-more">
-      <li>
-        <h3><a href="https://github.com/kubernetes-sigs/jobset">kubernetes-sigs/jobset</a> <span class="lang">Go</span> <a class="state merged" href="https://github.com/kubernetes-sigs/jobset/pull/1429" aria-label="Merged: pull request #1429 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M5.45 5.154A4.25 4.25 0 0 0 9.25 7.5h1.378a2.251 2.251 0 1 1 0 1.5H9.25A5.734 5.734 0 0 1 5 7.123v3.505a2.25 2.25 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.95-.218ZM4.25 13.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm8.5-4.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5ZM5 3.25a.75.75 0 1 0 0 .005V3.25Z"/></svg>Merged</a></h3>
-        <p>When a failure policy action failed, the JobSet controller panicked instead of returning the error. The cause was a printf-style call to logr, which reads extra arguments as key/value pairs and panics in development mode. A unit test with the development-mode logger fails without the fix and passes with it: <a href="https://github.com/kubernetes-sigs/jobset/pull/1429">pull request #1429</a>.</p>
+  <section class="oss" id="open-source" aria-labelledby="oss-title">
+    <h2 class="kicker" id="oss-title">Open source</h2>
+    <p class="oss-hint">Point at a fix, or tap it, to see the cause and the result.</p>
+    <!-- One item open at a time: hover (mouse), focus (keyboard) or tap opens it. Without JS every item stays open.
+         git-merge icon: GitHub Octicons, MIT License, (c) GitHub, Inc. -->
+    <ul class="oss-list">
+      <li class="proj">
+        <p class="repo"><a href="https://github.com/srl-labs/containerlab">srl-labs/containerlab</a> <span class="lang">Go · 3k stars</span> <a class="state merged" href="https://github.com/srl-labs/containerlab/pull/3669" aria-label="Merged: pull request #3669 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#git-merge"/></svg>Merged</a></p>
+        <h3 class="point"><button type="button" aria-expanded="true" aria-controls="fix-clab"><span>Why did cancelling a deploy sometimes leave the cleanup <em>hanging forever</em>?</span></button></h3>
+        <div class="detail" id="fix-clab">
+          <div class="detail-in">
+            <dl class="trace">
+              <div><dt>Cause</dt><dd>The cleanup kept handing nodes to delete workers that had already stopped. Nobody was left to take them, so it waited forever.</dd></div>
+              <div><dt>Fix</dt><dd>Stop handing out nodes once the deploy is cancelled. Shipped with a regression test.</dd></div>
+              <div><dt>Result</dt><dd>Merged the same day it was opened: <a href="https://github.com/srl-labs/containerlab/pull/3669">pull request #3669</a>.</dd></div>
+            </dl>
+            <p class="more"><a href="containerlab-3669.html">Read the write-up: problem, fix and test →</a></p>
+          </div>
+        </div>
       </li>
-      <li>
-        <h3><a href="https://github.com/kubernetes/kubernetes">kubernetes/kubernetes</a> <span class="lang">Go</span> <span class="state">In review</span></h3>
-        <p>The PodNodeSelector admission plugin answered a missing namespace with a 500 instead of a 404, because every lookup error was replaced with "does not exist". The fix keeps the real error and adds a unit test: <a href="https://github.com/kubernetes/kubernetes/pull/144732">pull request #144732</a>.</p>
+      <li class="proj">
+        <p class="repo"><a href="https://github.com/kubernetes-sigs/jobset">kubernetes-sigs/jobset</a> <span class="lang">Go</span> <a class="state merged" href="https://github.com/kubernetes-sigs/jobset/pull/1429" aria-label="Merged: pull request #1429 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#git-merge"/></svg>Merged</a></p>
+        <h3 class="point"><button type="button" aria-expanded="true" aria-controls="fix-jobset"><span>Why did one failed restart rule <em>crash</em> the JobSet controller?</span></button></h3>
+        <div class="detail" id="fix-jobset">
+          <div class="detail-in">
+            <dl class="trace">
+              <div><dt>Cause</dt><dd>A printf-style log call. logr reads the extra argument as half of a key/value pair, and the development-mode logger the controller runs with panics on that.</dd></div>
+              <div><dt>Fix</dt><dd>Pass the action as a key/value pair. A unit test with the development-mode logger fails without the fix and passes with it.</dd></div>
+              <div><dt>Result</dt><dd>Approved and merged within a day: <a href="https://github.com/kubernetes-sigs/jobset/pull/1429">pull request #1429</a>.</dd></div>
+            </dl>
+          </div>
+        </div>
       </li>
-      <li>
-        <h3><a href="https://github.com/openconfig/kne">openconfig/kne</a> <span class="lang">Go</span> <a class="state merged" href="https://github.com/openconfig/kne/pull/829" aria-label="Merged: pull request #829 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M5.45 5.154A4.25 4.25 0 0 0 9.25 7.5h1.378a2.251 2.251 0 1 1 0 1.5H9.25A5.734 5.734 0 0 1 5 7.123v3.505a2.25 2.25 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.95-.218ZM4.25 13.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm8.5-4.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5ZM5 3.25a.75.75 0 1 0 0 .005V3.25Z"/></svg>Merged</a></h3>
-        <p>When a health-check watch failed, the error always blamed the wrong object type and dropped the real cause. It now returns that cause, still checkable with <code>errors.Is</code>, and stops its watches. Six new test cases; approved and merged the same day it was opened: <a href="https://github.com/openconfig/kne/pull/829">pull request #829</a>.</p>
+      <li class="proj">
+        <p class="repo"><a href="https://github.com/kubernetes/kubernetes">kubernetes/kubernetes</a> <span class="lang">Go</span> <span class="state">In review</span></p>
+        <h3 class="point"><button type="button" aria-expanded="true" aria-controls="fix-k8s"><span>Why did a missing namespace come back as a <em>500</em> instead of a 404?</span></button></h3>
+        <div class="detail" id="fix-k8s">
+          <div class="detail-in">
+            <dl class="trace">
+              <div><dt>Cause</dt><dd>The PodNodeSelector admission plugin replaced every namespace lookup error with “does not exist”, so its check for NotFound could never be true.</dd></div>
+              <div><dt>Fix</dt><dd>Return the lookup error unchanged. A unit test fails on the old code and passes with the fix.</dd></div>
+              <div><dt>Result</dt><dd>In review: <a href="https://github.com/kubernetes/kubernetes/pull/144732">pull request #144732</a>.</dd></div>
+            </dl>
+          </div>
+        </div>
       </li>
-      <li>
-        <h3><a href="https://github.com/openconfig/kne">openconfig/kne</a> <span class="lang">Go</span> <a class="state merged" href="https://github.com/openconfig/kne/pull/830" aria-label="Merged: pull request #830 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M5.45 5.154A4.25 4.25 0 0 0 9.25 7.5h1.378a2.251 2.251 0 1 1 0 1.5H9.25A5.734 5.734 0 0 1 5 7.123v3.505a2.25 2.25 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.95-.218ZM4.25 13.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm8.5-4.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5ZM5 3.25a.75.75 0 1 0 0 .005V3.25Z"/></svg>Merged</a></h3>
-        <p><code>kne delete</code> blamed a missing topology when the API server was unreachable. It now reports the real lookup error, with a regression test: <a href="https://github.com/openconfig/kne/pull/830">pull request #830</a>, for <a href="https://github.com/openconfig/kne/issues/828">issue #828</a>.</p>
+      <li class="proj">
+        <p class="repo"><a href="https://github.com/openconfig/kne">openconfig/kne</a> <span class="lang">Go</span> <a class="state merged" href="https://github.com/openconfig/kne/pull/829" aria-label="Merged: pull request #829 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#git-merge"/></svg>Merged</a></p>
+        <h3 class="point"><button type="button" aria-expanded="true" aria-controls="fix-kne-829"><span>Why did a failed health check always blame the <em>wrong object</em>?</span></button></h3>
+        <div class="detail" id="fix-kne-829">
+          <div class="detail-in">
+            <dl class="trace">
+              <div><dt>Cause</dt><dd>The error printed the type it expected instead of the one that arrived, and dropped the watch's real error.</dd></div>
+              <div><dt>Fix</dt><dd>Return the real cause, still checkable with <code>errors.Is</code>, and stop the watches. Six new test cases.</dd></div>
+              <div><dt>Result</dt><dd>Approved and merged the same day it was opened: <a href="https://github.com/openconfig/kne/pull/829">pull request #829</a>.</dd></div>
+            </dl>
+          </div>
+        </div>
+      </li>
+      <li class="proj">
+        <p class="repo"><a href="https://github.com/openconfig/kne">openconfig/kne</a> <span class="lang">Go</span> <a class="state merged" href="https://github.com/openconfig/kne/pull/830" aria-label="Merged: pull request #830 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#git-merge"/></svg>Merged</a></p>
+        <h3 class="point"><button type="button" aria-expanded="true" aria-controls="fix-kne-830"><span>Why did <code>kne delete</code> say the topology <em>did not exist</em> when the cluster was only unreachable?</span></button></h3>
+        <div class="detail" id="fix-kne-830">
+          <div class="detail-in">
+            <dl class="trace">
+              <div><dt>Cause</dt><dd>Every error from the namespace lookup was reported as “does not exist”, even “connection refused”.</dd></div>
+              <div><dt>Fix</dt><dd>Say “does not exist” only for NotFound, and wrap every other error. Shipped with a regression test.</dd></div>
+              <div><dt>Result</dt><dd>Merged: <a href="https://github.com/openconfig/kne/pull/830">pull request #830</a>, for <a href="https://github.com/openconfig/kne/issues/828">issue #828</a>.</dd></div>
+            </dl>
+          </div>
+        </div>
       </li>
     </ul>
+    <svg hidden aria-hidden="true"><symbol id="git-merge" viewBox="0 0 16 16"><path d="M5.45 5.154A4.25 4.25 0 0 0 9.25 7.5h1.378a2.251 2.251 0 1 1 0 1.5H9.25A5.734 5.734 0 0 1 5 7.123v3.505a2.25 2.25 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.95-.218ZM4.25 13.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm8.5-4.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5ZM5 3.25a.75.75 0 1 0 0 .005V3.25Z"/></symbol></svg>
+    <script>
+      // Keep exactly one item open. Collapsed panels use hidden="until-found" so find-in-page still reaches them.
+      (() => {
+        const items = [...document.querySelectorAll('.oss-list .proj')];
+        const setOpen = (li, on) => {
+          li.classList.toggle('is-open', on);
+          const button = li.querySelector('.point button');
+          button.setAttribute('aria-expanded', on);
+          button.setAttribute('aria-disabled', on);
+          li.querySelector('.detail').hidden = on ? false : 'until-found';
+        };
+        // keepInPlace: after a hover switch, scroll so the hovered row stays under the pointer
+        const open = (target, keepInPlace) => {
+          if (target.classList.contains('is-open')) return;
+          const before = target.getBoundingClientRect().top;
+          items.forEach(li => setOpen(li, li === target));
+          // instant, or the page's smooth scrolling would slide the row away from the pointer first
+          if (keepInPlace) window.scrollBy({ top: target.getBoundingClientRect().top - before, behavior: 'instant' });
+        };
+        items.forEach((li, i) => setOpen(li, i === 0));
+
+        // Open on real mouse movement only, after a short rest, so wheel-scrolling past the list
+        // under a still pointer does not open every row it crosses.
+        let timer, pending, lastX, lastY;
+        for (const li of items) {
+          li.addEventListener('pointermove', e => {
+            if (e.pointerType !== 'mouse' || (e.clientX === lastX && e.clientY === lastY)) return;
+            lastX = e.clientX;
+            lastY = e.clientY;
+            if (pending === li || li.classList.contains('is-open')) return;
+            clearTimeout(timer);
+            pending = li;
+            timer = setTimeout(() => { pending = null; open(li, true); }, 120);
+          });
+          li.addEventListener('pointerleave', () => { clearTimeout(timer); pending = null; });
+          li.addEventListener('focusin', () => open(li, false));
+          li.addEventListener('click', e => { if (!e.target.closest('a')) open(li, false); });
+        }
+        document.querySelector('.oss-list').addEventListener('beforematch', e => {
+          const li = e.target.closest('.proj');
+          if (li) open(li, false);
+        });
+      })();
+    </script>
   </section>
 
   <section class="feature" id="work" aria-labelledby="eli3">
@@ -307,7 +422,6 @@
 
 <script>
   // Reveal one step per click, then ask which step didn't click. Without JS every step stays visible.
-  document.documentElement.classList.add('js');
   const steps = [...document.querySelectorAll('#steps li')];
   const next = document.getElementById('next');
   const ask = document.getElementById('ask');
