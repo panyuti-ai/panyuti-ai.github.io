@@ -128,7 +128,6 @@
     color: inherit; font: inherit; letter-spacing: inherit; text-align: start; cursor: pointer;
   }
   .point button:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
-  .point button[aria-disabled="true"] { cursor: default; }
   /* chevron right before the question: points right when closed, down when open */
   .js .point button::before {
     content: ""; flex: none; width: .42em; height: .42em; margin-right: .2em; translate: 0 -.12em;
@@ -137,7 +136,8 @@
   .js .proj.is-open .point button::before { rotate: 45deg; }
   .point code { font-size: .85em; }
 
-  .js .proj:not(.is-open) { margin: 0; border: 0; border-bottom: 1px solid rgba(17,17,17,.25); background: none; box-shadow: none; padding: 18px 0; cursor: pointer; }
+  .js .proj { cursor: pointer; }
+  .js .proj:not(.is-open) { margin: 0; border: 0; border-bottom: 1px solid rgba(17,17,17,.25); background: none; box-shadow: none; padding: 18px 0; }
   .js .proj:not(.is-open) .repo { font-size: 20px; }
   .js .proj:not(.is-open) .point { margin-top: 6px; font-size: 17px; font-weight: 700; color: #2a2723; }
   .js .proj:not(.is-open) .point em { color: inherit; }
@@ -158,6 +158,8 @@
   .state.merged:hover { background: #6639ba; border-color: #6639ba; text-decoration: none; }
   .state.merged:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
   .trace { margin: 20px 0 0; }
+  /* Keep the panel's inner margins inside it, so its height animation starts from a true zero */
+  .detail-in { display: flow-root; }
   .trace div { display: grid; grid-template-columns: 96px 1fr; gap: 16px; padding: 12px 0; border-top: 1px solid rgba(17,17,17,.2); }
   .trace dt { font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); padding-top: 4px; }
   .trace dd { margin: 0; font-size: clamp(17px, 2vw, 19px); font-weight: 700; line-height: 1.4; max-width: 720px; }
@@ -207,7 +209,7 @@
   <section class="oss" id="open-source" aria-labelledby="oss-title">
     <h2 class="kicker" id="oss-title">Open source</h2>
     <p class="oss-hint">Click or tap a fix to see the cause and the result.</p>
-    <!-- One item open at a time: a click, a tap, or Enter/Space on its question opens it. Without JS every item stays open.
+    <!-- A click, a tap, or Enter/Space on its question opens an item; its question closes it again. Without JS every item stays open.
          git-merge icon: GitHub Octicons, MIT License, (c) GitHub, Inc. -->
     <ul class="oss-list">
       <li class="proj">
@@ -279,34 +281,119 @@
     </ul>
     <svg hidden aria-hidden="true"><symbol id="git-merge" viewBox="0 0 16 16"><path d="M5.45 5.154A4.25 4.25 0 0 0 9.25 7.5h1.378a2.251 2.251 0 1 1 0 1.5H9.25A5.734 5.734 0 0 1 5 7.123v3.505a2.25 2.25 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.95-.218ZM4.25 13.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm8.5-4.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5ZM5 3.25a.75.75 0 1 0 0 .005V3.25Z"/></symbol></svg>
     <script>
-      // Keep exactly one item open. Collapsed panels use hidden="until-found" so find-in-page still reaches them.
+      // Each item opens and closes on its own; opening one never closes another, so nothing else on
+      // the page moves. Collapsed panels use hidden="until-found" so find-in-page still reaches them.
       (() => {
         const items = [...document.querySelectorAll('.oss-list .proj')];
+        const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+        // The panel and the scroll share one timing so they move as one: 0.8 s, easing in and out.
+        // The browser's own smooth scrolling is faster and its speed cannot be set, so both are
+        // stepped by hand, frame by frame.
+        const duration = 800;
+        const ease = t => t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2;
+        // Calls onFrame with the eased progress (0 to 1) on every frame, then onDone.
+        // Returns a function that stops it early, without calling onDone.
+        const tween = (onFrame, onDone) => {
+          const startTime = performance.now();
+          let id = 0;
+          const step = now => {
+            const t = Math.min((now - startTime) / duration, 1);
+            onFrame(ease(t));
+            if (t < 1) id = requestAnimationFrame(step);
+            else onDone?.();
+          };
+          id = requestAnimationFrame(step);
+          return () => cancelAnimationFrame(id);
+        };
+
+        const button = li => li.querySelector('.point button');
+        const panel = li => li.querySelector('.detail');
+        const isExpanded = li => button(li).getAttribute('aria-expanded') === 'true';
         const setOpen = (li, on) => {
           li.classList.toggle('is-open', on);
-          const button = li.querySelector('.point button');
-          button.setAttribute('aria-expanded', on);
-          button.setAttribute('aria-disabled', on);
-          li.querySelector('.detail').hidden = on ? false : 'until-found';
+          button(li).setAttribute('aria-expanded', on);
+          panel(li).hidden = on ? false : 'until-found';
         };
-        // keepInPlace: when the open card above collapses, scroll so the clicked row stays where it was
-        const open = (target, keepInPlace) => {
-          if (target.classList.contains('is-open')) return;
-          const before = target.getBoundingClientRect().top;
-          items.forEach(li => setOpen(li, li === target));
-          // instant, or the page's smooth scrolling would slide the row away first
-          if (keepInPlace) window.scrollBy({ top: target.getBoundingClientRect().top - before, behavior: 'instant' });
+
+        let stopGlide = () => {};
+        const glideBy = distance => {
+          stopGlide();
+          if (reduceMotion.matches) {
+            window.scrollBy({ top: distance, behavior: 'instant' });
+            return;
+          }
+          const start = window.scrollY;
+          stopGlide = tween(p => window.scrollTo({ top: start + distance * p, behavior: 'instant' }));
         };
+        // The reader's own scrolling always wins over a glide in progress
+        for (const type of ['wheel', 'touchstart', 'keydown']) addEventListener(type, () => stopGlide(), { passive: true });
+
+        // Panel height animations, one per item, so a card can reverse mid-way
+        const stopResize = new Map();
+        const halt = li => {
+          stopResize.get(li)?.();
+          stopResize.delete(li);
+        };
+        // The height the panel shows right now, mid-animation included
+        const shownHeight = li => panel(li).hidden ? 0 : panel(li).getBoundingClientRect().height;
+        const resize = (li, from, to, onDone) => {
+          halt(li);
+          const el = panel(li);
+          const finish = () => {
+            el.style.removeProperty('height');
+            el.style.removeProperty('overflow');
+            stopResize.delete(li);
+            onDone?.();
+          };
+          if (reduceMotion.matches) {
+            finish();
+            return;
+          }
+          el.style.overflow = 'clip';
+          el.style.height = `${from}px`;
+          stopResize.set(li, tween(p => { el.style.height = `${from + (to - from) * p}px`; }, finish));
+        };
+
+        const expand = li => {
+          const from = shownHeight(li);
+          halt(li);
+          panel(li).style.removeProperty('height');
+          setOpen(li, true);
+          // Measure the card at its full size before the panel starts small, then glide so it ends
+          // in the middle of the screen; a card taller than the screen ends at the top instead.
+          const box = li.getBoundingClientRect();
+          const gap = 24;
+          const fits = box.height + 2 * gap <= window.innerHeight;
+          resize(li, from, panel(li).getBoundingClientRect().height);
+          glideBy(fits ? box.top - (window.innerHeight - box.height) / 2 : box.top - gap);
+        };
+        // Keep the card style until the panel has shrunk, then switch to the collapsed row
+        const collapse = li => {
+          button(li).setAttribute('aria-expanded', false);
+          resize(li, shownHeight(li), 0, () => setOpen(li, false));
+        };
+
         items.forEach((li, i) => setOpen(li, i === 0));
 
-        // Open on click only, never on hover or focus, so moving the pointer or tabbing across the
-        // list does not reshape the page. Enter and Space on the question button also fire click.
+        // Click only, never hover or focus, so moving the pointer or tabbing across the list does not
+        // reshape the page. A click anywhere on an item toggles it, except on a link or at the end of
+        // a drag that selected text. Enter and Space on the question button also fire click.
         for (const li of items) {
-          li.addEventListener('click', e => { if (!e.target.closest('a')) open(li, true); });
+          li.addEventListener('click', e => {
+            if (e.target.closest('a')) return;
+            if (!getSelection().isCollapsed && li.contains(getSelection().anchorNode)) return;
+            if (isExpanded(li)) collapse(li);
+            else expand(li);
+          });
         }
+        // Find-in-page has already revealed the panel; stop any animation and mark the item open
         document.querySelector('.oss-list').addEventListener('beforematch', e => {
           const li = e.target.closest('.proj');
-          if (li) open(li, false);
+          if (!li) return;
+          halt(li);
+          panel(li).style.removeProperty('height');
+          panel(li).style.removeProperty('overflow');
+          setOpen(li, true);
         });
       })();
     </script>
