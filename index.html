@@ -191,12 +191,20 @@
     </div>
     <ul class="oss-more">
       <li>
+        <h3><a href="https://github.com/kubernetes-sigs/jobset">kubernetes-sigs/jobset</a> <span class="lang">Go</span> <a class="state merged" href="https://github.com/kubernetes-sigs/jobset/pull/1429" aria-label="Merged: pull request #1429 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M5.45 5.154A4.25 4.25 0 0 0 9.25 7.5h1.378a2.251 2.251 0 1 1 0 1.5H9.25A5.734 5.734 0 0 1 5 7.123v3.505a2.25 2.25 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.95-.218ZM4.25 13.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm8.5-4.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5ZM5 3.25a.75.75 0 1 0 0 .005V3.25Z"/></svg>Merged</a></h3>
+        <p>When a failure policy action failed, the JobSet controller panicked instead of returning the error. The cause was a printf-style call to logr, which reads extra arguments as key/value pairs and panics in development mode. A unit test with the development-mode logger fails without the fix and passes with it: <a href="https://github.com/kubernetes-sigs/jobset/pull/1429">pull request #1429</a>.</p>
+      </li>
+      <li>
+        <h3><a href="https://github.com/kubernetes/kubernetes">kubernetes/kubernetes</a> <span class="lang">Go</span> <span class="state">In review</span></h3>
+        <p>The PodNodeSelector admission plugin answered a missing namespace with a 500 instead of a 404, because every lookup error was replaced with "does not exist". The fix keeps the real error and adds a unit test: <a href="https://github.com/kubernetes/kubernetes/pull/144732">pull request #144732</a>.</p>
+      </li>
+      <li>
         <h3><a href="https://github.com/openconfig/kne">openconfig/kne</a> <span class="lang">Go</span> <a class="state merged" href="https://github.com/openconfig/kne/pull/829" aria-label="Merged: pull request #829 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M5.45 5.154A4.25 4.25 0 0 0 9.25 7.5h1.378a2.251 2.251 0 1 1 0 1.5H9.25A5.734 5.734 0 0 1 5 7.123v3.505a2.25 2.25 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.95-.218ZM4.25 13.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm8.5-4.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5ZM5 3.25a.75.75 0 1 0 0 .005V3.25Z"/></svg>Merged</a></h3>
         <p>When a health-check watch failed, the error always blamed the wrong object type and dropped the real cause. It now returns that cause, still checkable with <code>errors.Is</code>, and stops its watches. Six new test cases; approved and merged the same day it was opened: <a href="https://github.com/openconfig/kne/pull/829">pull request #829</a>.</p>
       </li>
       <li>
-        <h3><a href="https://github.com/openconfig/kne">openconfig/kne</a> <span class="lang">Go</span> <span class="state">In review</span></h3>
-        <p><code>kne delete</code> blamed a missing topology when the API server was unreachable. The fix is in review with all checks passing: <a href="https://github.com/openconfig/kne/pull/830">pull request #830</a>, for <a href="https://github.com/openconfig/kne/issues/828">issue #828</a>.</p>
+        <h3><a href="https://github.com/openconfig/kne">openconfig/kne</a> <span class="lang">Go</span> <a class="state merged" href="https://github.com/openconfig/kne/pull/830" aria-label="Merged: pull request #830 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M5.45 5.154A4.25 4.25 0 0 0 9.25 7.5h1.378a2.251 2.251 0 1 1 0 1.5H9.25A5.734 5.734 0 0 1 5 7.123v3.505a2.25 2.25 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.95-.218ZM4.25 13.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm8.5-4.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5ZM5 3.25a.75.75 0 1 0 0 .005V3.25Z"/></svg>Merged</a></h3>
+        <p><code>kne delete</code> blamed a missing topology when the API server was unreachable. It now reports the real lookup error, with a regression test: <a href="https://github.com/openconfig/kne/pull/830">pull request #830</a>, for <a href="https://github.com/openconfig/kne/issues/828">issue #828</a>.</p>
       </li>
       <li>
         <h3><a href="https://github.com/openconfig/kne">openconfig/kne</a> <span class="lang">codelab</span> <span class="state">Offered</span></h3>
