@@ -101,9 +101,13 @@
   .note { margin: 14px 0 0; font-size: 14px; color: var(--muted); }
   .more { margin-top: 24px; font-weight: 800; }
   /* links inside an open-source card: the same merged purple as the tag */
-  .oss-list .trace a, .oss-list .more a { color: var(--merged); }
-  .oss-list .trace a:hover, .oss-list .more a:hover { color: #6639ba; }
+  .oss-list .trace a { color: var(--merged); }
+  .oss-list .trace a:hover { color: #6639ba; }
   .more a { margin-right: 18px; }
+  /* the write-up link: a heavy ink button, so it reads as "click to go further" */
+  .oss-list .more a { display: inline-block; padding: 10px 16px; border: 3px solid var(--ink); background: #fff; color: var(--ink); font-weight: 900; text-decoration: none; box-shadow: 4px 4px 0 var(--ink); transition: transform .12s, box-shadow .12s; }
+  .oss-list .more a:hover { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink); }
+  .oss-list .more a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 
   /* other work */
   .work { list-style: none; margin: 0; padding: 0; }
