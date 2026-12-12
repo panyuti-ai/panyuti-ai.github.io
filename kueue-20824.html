@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why an old Kueue Workload could never be evicted · Yu-Ting Pan</title>
+<meta name="description" content="A write-up of Kueue pull request #20824: a validation webhook that rejected every update of a Workload with legacy invalid PodSet metadata, the fix that validates that metadata only when it changes, the tests, and the two backports.">
+<style>
+  :root {
+    --paper: #f5f0e6;
+    --ink: #111;
+    --muted: #5b5750;
+    --hot: #e8401f;
+    --merged: #8250df;
+    --line: 3px solid var(--ink);
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", "Noto Sans TC", sans-serif;
+    line-height: 1.5;
+  }
+  a { color: inherit; }
+  code { font-family: var(--mono); font-size: .92em; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+  /* top bar, same as the home page */
+  .top { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; justify-content: space-between; align-items: center; padding: 1.25rem 0; font-weight: 700; }
+  .top > a { text-decoration: none; }
+  .top nav { display: flex; flex-wrap: wrap; gap: .25rem 1.125rem; }
+  .top a { text-decoration: none; border-bottom: 2px solid transparent; }
+  .top a:hover, .top a:focus-visible { border-color: var(--ink); }
+
+  /* the one focal event: the question */
+  .head { padding: 2.5rem 0 3rem; border-bottom: var(--line); }
+  .kicker { margin: 0 0 .75rem; font-size: .8125rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
+  h1 {
+    margin: 0; max-width: 16ch; font-weight: 900; letter-spacing: -0.04em; line-height: .95;
+    font-size: clamp(2.5rem, 1.2rem + 5.5vw, 5.75rem); text-wrap: balance;
+  }
+  h1 em { font-style: normal; color: var(--hot); }
+  .meta { margin: 1.5rem 0 0; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; color: var(--muted); font-weight: 700; }
+  .state {
+    padding: .125rem .5625rem; border: 2px solid var(--ink);
+    font-size: .75rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase;
+  }
+  /* merged pull request: GitHub's merged purple, so it reads as "merged" at a glance */
+  .state.merged { display: inline-flex; align-items: center; gap: .3125rem; background: var(--merged); border-color: var(--merged); color: #fff; text-decoration: none; }
+  .state.merged svg { width: 1.1667em; height: 1.1667em; fill: currentColor; flex: none; }
+  .state.merged:hover { background: #6639ba; border-color: #6639ba; text-decoration: none; }
+  .state.merged:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+  /* the reading column */
+  article .body { max-width: 68ch; padding-bottom: 3.5rem; }
+  .lede { margin: 2.5rem 0 0; font-size: clamp(1.25rem, 1.05rem + .8vw, 1.5rem); font-weight: 700; line-height: 1.4; text-wrap: pretty; }
+  h2 {
+    margin: 3.5rem 0 0; padding-top: 1rem; border-top: var(--line);
+    font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.125rem); font-weight: 900; letter-spacing: -0.02em; line-height: 1.1;
+  }
+  h2 .n { color: var(--hot); margin-right: .125rem; }
+  article p, article li { font-size: 1.125rem; }
+  article p { margin: 1rem 0 0; text-wrap: pretty; }
+  article p a, article li a { overflow-wrap: anywhere; }
+
+  /* code: white sheet with the page's heavy border; scrolls inside, never the page */
+  .label { margin: 1.5rem 0 0; font-size: .75rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  pre {
+    margin: .5rem 0 0; padding: 1rem 1.125rem; border: var(--line); background: #fff;
+    overflow-x: auto; font-family: var(--mono); font-size: .9375rem; line-height: 1.5; tab-size: 4;
+  }
+  pre code { font-size: 1em; }
+  pre:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
+
+  /* the hang, one step at a time */
+  .timeline { list-style: none; margin: 1.25rem 0 0; padding: 0; border: var(--line); background: #fff; counter-reset: t; }
+  .timeline li { position: relative; padding: .875rem 1.125rem .875rem 3.5rem; border-top: 1px solid rgba(17,17,17,.2); counter-increment: t; }
+  .timeline li:first-child { border-top: 0; }
+  .timeline li::before { content: counter(t); position: absolute; left: 1.125rem; top: .875rem; font-weight: 900; }
+  .timeline li.stuck { box-shadow: inset 8px 0 0 var(--hot); font-weight: 700; }
+  .timeline li.stuck::before { color: var(--hot); }
+
+  .note { margin-top: 1.5rem; padding: 1rem 1.125rem; border-left: 6px solid var(--ink); background: rgba(255,255,255,.6); }
+  .note p:first-child { margin-top: 0; }
+
+  .links { list-style: none; margin: 1rem 0 0; padding: 0; font-weight: 800; }
+  .links li { margin-top: .5rem; }
+
+  footer { padding: 1.75rem 0 2.5rem; border-top: var(--line); font-size: .875rem; color: var(--muted); }
+
+  @media (max-width: 760px) {
+    .head { padding: 1.5rem 0 2.25rem; }
+    pre { font-size: .875rem; padding: .875rem; }
+    .timeline li { padding-left: 2.75rem; }
+    .timeline li::before { left: .875rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <a href="./">Yu-Ting Pan</a>
+    <nav aria-label="Primary">
+      <a href="./#open-source">Open source</a>
+      <a href="https://github.com/panyuti-ai">GitHub</a>
+      <a href="./#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main>
+  <article>
+    <header class="head">
+      <p class="kicker">Open source · Kueue</p>
+      <h1>Why an old Workload could <em>never be evicted</em></h1>
+      <p class="meta"><!-- git-merge icon: GitHub Octicons, MIT License, (c) GitHub, Inc. --><a class="state merged" href="https://github.com/kubernetes-sigs/kueue/pull/20824" aria-label="Merged: pull request #20824 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M5.45 5.154A4.25 4.25 0 0 0 9.25 7.5h1.378a2.251 2.251 0 1 1 0 1.5H9.25A5.734 5.734 0 0 1 5 7.123v3.505a2.25 2.25 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.95-.218ZM4.25 13.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm8.5-4.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5ZM5 3.25a.75.75 0 1 0 0 .005V3.25Z"/></svg>Merged</a> <span class="state">Backported</span> <span>Pull request #20824 · Go · December 2026 · cherry-picked into release-0.20 and release-0.21</span></p>
+    </header>
+
+    <div class="body">
+      <p class="lede"><a href="https://github.com/kubernetes-sigs/kueue">Kueue</a> is a Kubernetes SIG project that decides when batch jobs may start and how much of the cluster they get. I fixed a bug where a Workload carrying old, invalid metadata could not be evicted, deactivated or deleted. This page walks through the problem, the fix, the tests and the review.</p>
+
+      <h2><span class="n">01</span> The symptom</h2>
+      <p>Kueue tracks every job with a Workload object. Each Workload has one or more PodSets, and each PodSet has a pod template with its own labels and annotations.</p>
+      <p>Take a Workload whose PodSet template has the label <code>team: "invalid value with spaces"</code> and the annotation key <code>invalid/annotation/key</code>. Neither is valid Kubernetes metadata. On such a Workload, every one of these updates failed:</p>
+      <ul>
+        <li>writing an Evicted condition,</li>
+        <li>deactivating it,</li>
+        <li>removing its finalizer.</li>
+      </ul>
+      <p>The last one hurts the most. Kueue removes its finalizer with an update, so when that update fails, a deleted Workload stays in <code>Terminating</code> and never goes away.</p>
+
+      <h2><span class="n">02</span> Why it happens</h2>
+      <p>Kubernetes sends each create and update of a Workload to Kueue's validating webhook. The feature gate <code>WorkloadValidationForPodSetMetadata</code> added a check there: the labels and annotations of each PodSet template must be valid. It is Beta and on by default since v0.18.5 and v0.19.1.</p>
+      <p>That is the right rule for new data. But a Workload can already hold invalid metadata: one stored before the check existed (the CRD accepted these values), or stored while the gate was off. And the check ran on every update, without looking at whether the metadata had changed:</p>
+      <p class="label">validatePodSet, before the fix (abridged)</p>
+<pre tabindex="0" aria-label="Metadata check before the fix"><code>if features.Enabled(features.WorkloadValidationForPodSetMetadata) {
+    allErrs = append(allErrs, ValidateLabels(ps.Template.Labels, ...)...)
+    allErrs = append(allErrs, ValidateAnnotations(ps.Template.Annotations, ...)...)
+}</code></pre>
+      <p>So the old metadata failed the check on every update, even updates that never touched it. Here is the deletion path:</p>
+      <ol class="timeline">
+        <li>A user deletes the Workload. Kubernetes marks it as deleting, but keeps it while a finalizer is set.</li>
+        <li>Kueue cleans up and sends an update that removes its finalizer.</li>
+        <li>The webhook validates the whole Workload again and finds the old invalid label.</li>
+        <li class="stuck">The update is rejected, the finalizer stays, and the Workload stays in Terminating for good. Retrying does not help: the metadata is still there.</li>
+      </ol>
+      <p>Kueue had hit the same pattern before with resource quantities: an old negative request blocked updates (<a href="https://github.com/kubernetes-sigs/kueue/issues/14373">issue #14373</a>), and the fix was to let unchanged legacy values through. The metadata check had not been given that treatment.</p>
+
+      <h2><span class="n">03</span> The fix</h2>
+      <p>On update, validate a labels or annotations map only when it differs from the map in the old PodSet with the same name. On create there is no old PodSet, so everything is still checked.</p>
+      <p class="label">validatePodSet, after the fix (abridged)</p>
+<pre tabindex="0" aria-label="Metadata check after the fix"><code>if features.Enabled(features.WorkloadValidationForPodSetMetadata) {
+    if oldPs == nil || !maps.Equal(ps.Template.Labels, oldPs.Template.Labels) {
+        allErrs = append(allErrs, ValidateLabels(ps.Template.Labels, ...)...)
+    }
+    if oldPs == nil || !maps.Equal(ps.Template.Annotations, oldPs.Template.Annotations) {
+        allErrs = append(allErrs, ValidateAnnotations(ps.Template.Annotations, ...)...)
+    }
+}</code></pre>
+      <p>Unchanged old metadata no longer blocks eviction, deactivation or finalizer removal. A new or changed invalid value is still rejected, and a PodSet that is added or renamed is checked in full, so it cannot borrow the exemption from another PodSet.</p>
+      <div class="note">
+        <p><strong>The trade-off.</strong> The comparison covers the whole map, not each entry. Once an old map changes at all, it has to be fully valid, so adding a valid label next to an unchanged invalid one is still rejected. I chose this because <code>ValidateAnnotations</code> also limits the total size of the map, and exempting single entries would have needed that size check handled separately. I said in the pull request that I could switch to per-entry exemption if the maintainers preferred it.</p>
+      </div>
+
+      <h2><span class="n">04</span> The tests</h2>
+      <p>Twelve new unit cases in <code>TestValidateWorkloadUpdate</code> cover both sides of the rule:</p>
+      <ul>
+        <li>allowed with unchanged invalid metadata: writing Evicted, deactivating (also with quota reserved), removing the finalizer, reordering PodSets, and replacing the invalid metadata with valid metadata;</li>
+        <li>still rejected: changing the invalid labels or annotations, adding a valid entry beside an invalid one, renaming the PodSet, and adding a new PodSet with invalid metadata.</li>
+      </ul>
+      <p>Two integration tests run the webhook against a real API server. Each creates a Workload while the gate is off, so the invalid metadata gets stored, then turns the gate on. The first writes Evicted, deactivates the Workload and removes its finalizer. The second changes the invalid labels and expects the update to be refused.</p>
+      <p>I also checked the tests against the old code. Without the change to the webhook, the four allowed-update unit cases fail with the label and annotation errors, and the first integration test fails at its first step. With it, all the new tests pass, and the integration suite passes 385 of 385.</p>
+
+      <h2><span class="n">05</span> Review and backports</h2>
+      <p>I opened the pull request on 9 December. A reviewer asked me to shorten a code comment that repeated documentation found elsewhere; I trimmed it in a second commit, and the reviewer gave <code>/lgtm</code>. A Kueue maintainer then gave <code>/lgtm</code> and <code>/approve</code>, and it merged on 11 December.</p>
+      <p>In the same comment the maintainer asked for the fix to be cherry-picked into the two supported release branches. The bot opened <a href="https://github.com/kubernetes-sigs/kueue/pull/21033">#21033</a> for release-0.20 and <a href="https://github.com/kubernetes-sigs/kueue/pull/21036">#21036</a> for release-0.21, the maintainer approved both, and both merged within an hour of being opened. So the fix also reaches users who are not on the newest version.</p>
+
+      <h2><span class="n">06</span> How I made it</h2>
+      <p>I worked on this with Claude Code, which helped me find the bug and draft the fix and the tests. I reviewed the change, ran the unit and integration tests myself, and checked that they fail on the old code. The pull request says that AI helped.</p>
+
+      <h2><span class="n">07</span> Links</h2>
+      <ul class="links">
+        <li><a href="https://github.com/kubernetes-sigs/kueue/pull/20824">Pull request #20824 on GitHub</a></li>
+        <li><a href="https://github.com/kubernetes-sigs/kueue/pull/21033">Backport to release-0.20: #21033</a></li>
+        <li><a href="https://github.com/kubernetes-sigs/kueue/pull/21036">Backport to release-0.21: #21036</a></li>
+        <li><a href="https://github.com/kubernetes-sigs/kueue/blob/main/pkg/webhooks/workload_webhook.go">pkg/webhooks/workload_webhook.go in Kueue</a></li>
+      </ul>
+      <p class="label">Code excerpts are abridged from Kueue, © The Kubernetes Authors, Apache License 2.0.</p>
+    </div>
+  </article>
+  </main>
+
+  <footer>© 2026 Yu-Ting Pan · <a href="./">Home</a> · <a href="https://github.com/panyuti-ai">github.com/panyuti-ai</a></footer>
+</div>
+</body>
+</html>
