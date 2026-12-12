@@ -213,6 +213,19 @@
          git-merge icon: GitHub Octicons, MIT License, (c) GitHub, Inc. -->
     <ul class="oss-list">
       <li class="proj">
+        <p class="repo"><a href="https://github.com/kubernetes-sigs/kueue">kubernetes-sigs/kueue</a> <span class="lang">Go</span> <a class="state merged" href="https://github.com/kubernetes-sigs/kueue/pull/20824" aria-label="Merged: pull request #20824 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#git-merge"/></svg>Merged</a> <span class="state">Backported</span></p>
+        <h3 class="point"><button type="button" aria-expanded="true" aria-controls="fix-kueue"><span>Why could an old Workload <em>never be evicted</em>, even after it was deleted?</span></button></h3>
+        <div class="detail" id="fix-kueue">
+          <div class="detail-in">
+            <dl class="trace">
+              <div><dt>Cause</dt><dd>A newer check validates the labels and annotations of each PodSet template. On update it checked them again even when nothing had changed, so a Workload stored before the check existed was rejected on every update, including Kueue's own: evicting, deactivating and removing its finalizer.</dd></div>
+              <div><dt>Fix</dt><dd>Validate that metadata on update only when it changes. New or changed invalid values are still rejected. Unit tests and an integration test against a real API server fail without the fix and pass with it.</dd></div>
+              <div><dt>Result</dt><dd>Merged: <a href="https://github.com/kubernetes-sigs/kueue/pull/20824">pull request #20824</a>. The maintainer also had it cherry-picked into two released versions, and both are merged: <a href="https://github.com/kubernetes-sigs/kueue/pull/21033">#21033</a> for release-0.20 and <a href="https://github.com/kubernetes-sigs/kueue/pull/21036">#21036</a> for release-0.21.</dd></div>
+            </dl>
+          </div>
+        </div>
+      </li>
+      <li class="proj">
         <p class="repo"><a href="https://github.com/srl-labs/containerlab">srl-labs/containerlab</a> <span class="lang">Go · 3k stars</span> <a class="state merged" href="https://github.com/srl-labs/containerlab/pull/3669" aria-label="Merged: pull request #3669 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#git-merge"/></svg>Merged</a></p>
         <h3 class="point"><button type="button" aria-expanded="true" aria-controls="fix-clab"><span>Why did cancelling a deploy sometimes leave the cleanup <em>hanging forever</em>?</span></button></h3>
         <div class="detail" id="fix-clab">
