@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Yu-Ting Pan</title>
-<meta name="description" content="Yu-Ting Pan, software engineer in Taiwan. Go, Kubernetes and networking; open-source fixes in Kueue, JobSet, Kubernetes, containerlab and KNE.">
+<meta name="description" content="Yu-Ting Pan, software engineer in Taiwan. Go, Kubernetes and networking; open-source fixes in Kueue, JobSet, Kubernetes, containerlab, KNE and GoBGP.">
 <script>document.documentElement.classList.add('js');</script>
 <style>
   :root {
@@ -212,6 +212,19 @@
               <div><dt>Result</dt><dd>Merged: <a href="https://github.com/kubernetes-sigs/kueue/pull/20824">pull request #20824</a>. The maintainer also had it cherry-picked into two released versions, and both are merged: <a href="https://github.com/kubernetes-sigs/kueue/pull/21033">#21033</a> for release-0.20 and <a href="https://github.com/kubernetes-sigs/kueue/pull/21036">#21036</a> for release-0.21.</dd></div>
             </dl>
             <p class="more"><a href="kueue-20824.html">Read the write-up: problem, fix and test →</a></p>
+          </div>
+        </div>
+      </li>
+      <li class="proj">
+        <p class="repo"><a href="https://github.com/osrg/gobgp">osrg/gobgp</a> <span class="lang">Go · 4k stars</span> <a class="state merged" href="https://github.com/osrg/gobgp/commit/37d7682afa50ad4636d5002f88f9bb8205d7194b" aria-label="Merged: commit 37d7682 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#git-merge"/></svg>Merged</a></p>
+        <h3 class="point"><button type="button" aria-expanded="true" aria-controls="fix-gobgp"><span>Why did a VPN route leave its VRF with <em>no route targets</em>, so no other router imported it?</span></button></h3>
+        <div class="detail" id="fix-gobgp">
+          <div class="detail-in">
+            <dl class="trace">
+              <div><dt>Cause</dt><dd>When a VRF peer sent only route targets, GoBGP stripped them and marked that attribute as deleted on the path. It then set the VRF's export route targets, but the old “deleted” mark stayed, and reads check that mark first. So the route was advertised with no route targets at all. This broke in an earlier change (#3994).</dd></div>
+              <div><dt>Fix</dt><dd>Setting an attribute now clears its “deleted” mark. Two tests fail without the fix and pass with it.</dd></div>
+              <div><dt>Result</dt><dd>The maintainer applied the commit to master (<a href="https://github.com/osrg/gobgp/commit/37d7682afa50ad4636d5002f88f9bb8205d7194b">37d7682</a>) and closed <a href="https://github.com/osrg/gobgp/pull/4010">pull request #4010</a> with “Merged, thanks.”</dd></div>
+            </dl>
           </div>
         </div>
       </li>
