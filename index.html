@@ -129,6 +129,14 @@
   .state.merged:hover { background: #6639ba; border-color: #6639ba; text-decoration: none; }
   .state.merged:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
   .trace { margin: 20px 0 0; }
+  /* one card holding several fixes in the same repo: a label above each fix */
+  .sub { margin: 28px 0 0; font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--ink); }
+  .sub + .trace { margin-top: 10px; }
+  .sub code { text-transform: none; letter-spacing: 0; font-size: 1.1em; }
+  /* tally counter: how many fixes in this repo are merged */
+  .count { align-self: center; display: inline-flex; line-height: 0; }
+  .count img { display: block; height: 22px; width: auto; }
+  .count:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
   /* Keep the panel's inner margins inside it, so its height animation starts from a true zero */
   .detail-in { display: flow-root; }
   .trace div { display: grid; grid-template-columns: 96px 1fr; gap: 16px; padding: 12px 0; border-top: 1px solid rgba(17,17,17,.2); }
@@ -269,23 +277,17 @@
         </div>
       </li>
       <li class="proj">
-        <p class="repo"><a href="https://github.com/openconfig/kne">openconfig/kne</a> <span class="lang">Go · 261 stars</span> <a class="state merged" href="https://github.com/openconfig/kne/pull/829" aria-label="Merged: pull request #829 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#git-merge"/></svg>Merged</a></p>
-        <h3 class="point"><button type="button" aria-expanded="true" aria-controls="fix-kne-829"><span>Why did a failed health check always blame the <em>wrong object</em>?</span></button></h3>
-        <div class="detail" id="fix-kne-829">
+        <p class="repo"><a href="https://github.com/openconfig/kne">openconfig/kne</a> <span class="lang">Go · 261 stars</span> <a class="count" href="https://github.com/openconfig/kne/pulls?q=is%3Apr+author%3Apanyuti-ai+is%3Amerged" aria-label="2 merged pull requests on GitHub"><img src="merged-count-2.svg" alt="" width="50" height="22"></a> <a class="state merged" href="https://github.com/openconfig/kne/pulls?q=is%3Apr+author%3Apanyuti-ai+is%3Amerged" aria-label="Merged: pull requests #829 and #830 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#git-merge"/></svg>Merged</a></p>
+        <h3 class="point"><button type="button" aria-expanded="true" aria-controls="fix-kne"><span>Why did two KNE errors point at the <em>wrong cause</em>?</span></button></h3>
+        <div class="detail" id="fix-kne">
           <div class="detail-in">
+            <p class="sub">#829 · a failed health check blamed the wrong object</p>
             <dl class="trace">
               <div><dt>Cause</dt><dd>The error printed the type it expected instead of the one that arrived, and dropped the watch's real error.</dd></div>
               <div><dt>Fix</dt><dd>Return the real cause, still checkable with <code>errors.Is</code>, and stop the watches. Six new test cases.</dd></div>
               <div><dt>Result</dt><dd>Approved and merged the same day it was opened: <a href="https://github.com/openconfig/kne/pull/829">pull request #829</a>.</dd></div>
             </dl>
-          </div>
-        </div>
-      </li>
-      <li class="proj">
-        <p class="repo"><a href="https://github.com/openconfig/kne">openconfig/kne</a> <span class="lang">Go · 261 stars</span> <a class="state merged" href="https://github.com/openconfig/kne/pull/830" aria-label="Merged: pull request #830 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#git-merge"/></svg>Merged</a></p>
-        <h3 class="point"><button type="button" aria-expanded="true" aria-controls="fix-kne-830"><span>Why did <code>kne delete</code> say the topology <em>did not exist</em> when the cluster was only unreachable?</span></button></h3>
-        <div class="detail" id="fix-kne-830">
-          <div class="detail-in">
+            <p class="sub">#830 · <code>kne delete</code> said the topology did not exist when the cluster was only unreachable</p>
             <dl class="trace">
               <div><dt>Cause</dt><dd>Every error from the namespace lookup was reported as “does not exist”, even “connection refused”.</dd></div>
               <div><dt>Fix</dt><dd>Say “does not exist” only for NotFound, and wrap every other error. Shipped with a regression test.</dd></div>
