@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Yu-Ting Pan</title>
-<meta name="description" content="Yu-Ting Pan, software engineer in Taiwan. Go, Kubernetes and networking; open-source fixes in Kueue, JobSet, Kubernetes, containerlab, KNE and GoBGP.">
+<meta name="description" content="Yu-Ting Pan, software engineer in Taiwan. Go, Kubernetes and networking; open-source fixes in Kueue, JobSet, Kubernetes, containerlab, KNE, GoBGP and orb-agent.">
 <script>document.documentElement.classList.add('js');</script>
 <style>
   :root {
@@ -220,6 +220,19 @@
               <div><dt>Result</dt><dd>Merged: <a href="https://github.com/kubernetes-sigs/kueue/pull/20824">pull request #20824</a>. The maintainer also had it cherry-picked into two released versions, and both are merged: <a href="https://github.com/kubernetes-sigs/kueue/pull/21033">#21033</a> for release-0.20 and <a href="https://github.com/kubernetes-sigs/kueue/pull/21036">#21036</a> for release-0.21.</dd></div>
             </dl>
             <p class="more"><a href="kueue-20824.html">Read the write-up: problem, fix and test →</a></p>
+          </div>
+        </div>
+      </li>
+      <li class="proj">
+        <p class="repo"><a href="https://github.com/netboxlabs/orb-agent">netboxlabs/orb-agent</a> <span class="lang">Go · 112 stars</span> <a class="state merged" href="https://github.com/netboxlabs/orb-agent/pull/919" aria-label="Merged: pull request #919 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#git-merge"/></svg>Merged</a></p>
+        <h3 class="point"><button type="button" aria-expanded="true" aria-controls="fix-orb"><span>Why did a device's copy in its own primary IP go to NetBox <em>without its asset tag</em>?</span></button></h3>
+        <div class="detail" id="fix-orb">
+          <div class="detail-in">
+            <dl class="trace">
+              <div><dt>Cause</dt><dd>orb-agent's gNMI discovery puts a copy of each device inside the device's primary IP. The asset tag, the first field NetBox's Diode uses to match a device, was set on the device only after that copy was made, and nothing filled it in later. So the device itself had its asset tag, but the copy in its IP did not.</dd></div>
+              <div><dt>Fix</dt><dd>Set the asset tag before the copy is made, next to the name and the NetBox ID, which were already set there. A test fails without the fix and passes with it.</dd></div>
+              <div><dt>Result</dt><dd>Merged within a day of opening: <a href="https://github.com/netboxlabs/orb-agent/pull/919">pull request #919</a>.</dd></div>
+            </dl>
           </div>
         </div>
       </li>
