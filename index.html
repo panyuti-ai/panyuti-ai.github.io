@@ -212,6 +212,19 @@
          git-merge icon: GitHub Octicons, MIT License, (c) GitHub, Inc. -->
     <ul class="oss-list">
       <li class="proj">
+        <p class="repo"><a href="https://github.com/kubernetes/kubernetes">kubernetes/<wbr>kubernetes</a> <span class="lang">Go · 128k stars</span> <a class="state merged" href="https://github.com/kubernetes/kubernetes/pull/145202" aria-label="Merged: pull request #145202 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#git-merge"/></svg>Merged</a></p>
+        <h3 class="point"><button type="button" aria-expanded="true" aria-controls="fix-kubeadm"><span>Why did kubeadm init <em>give up on a healthy kubelet</em> after four minutes?</span></button></h3>
+        <div class="detail" id="fix-kubeadm">
+          <div class="detail-in">
+            <dl class="trace">
+              <div><dt>Cause</dt><dd>A patch file (<code>--patches</code>) can move the kubelet's health check to another address or port. kubeadm wrote the new values to the kubelet's config file, but kept asking at the old address. Nobody answered there, so it gave up.</dd></div>
+              <div><dt>Fix</dt><dd>Apply the patches to a copy of the config, and read the address and port from that copy. The original stays untouched, because kubeadm later uploads it to the cluster. A new unit test covers a patched address and port, a port set to null, and a patch that cannot be applied.</dd></div>
+              <div><dt>Result</dt><dd>Approved and merged within three days: <a href="https://github.com/kubernetes/kubernetes/pull/145202">pull request #145202</a>, planned for Kubernetes v1.39.</dd></div>
+            </dl>
+          </div>
+        </div>
+      </li>
+      <li class="proj">
         <p class="repo"><a href="https://github.com/kubernetes-sigs/kueue">kubernetes-sigs/kueue</a> <span class="lang">Go · 3k stars</span> <a class="state merged" href="https://github.com/kubernetes-sigs/kueue/pull/20824" aria-label="Merged: pull request #20824 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#git-merge"/></svg>Merged</a> <span class="state">Backported</span></p>
         <h3 class="point"><button type="button" aria-expanded="true" aria-controls="fix-kueue"><span>Why could an old Workload <em>never be evicted</em>, even after it was deleted?</span></button></h3>
         <div class="detail" id="fix-kueue">
@@ -226,7 +239,7 @@
         </div>
       </li>
       <li class="proj">
-        <p class="repo"><a href="https://github.com/netboxlabs/orb-agent">netboxlabs/orb-agent</a> <span class="lang">Go · 112 stars</span> <a class="state merged" href="https://github.com/netboxlabs/orb-agent/pull/919" aria-label="Merged: pull request #919 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#git-merge"/></svg>Merged</a></p>
+        <p class="repo"><a href="https://github.com/netboxlabs/orb-agent">netboxlabs/orb-agent</a> <span class="lang">Go · 113 stars</span> <a class="state merged" href="https://github.com/netboxlabs/orb-agent/pull/919" aria-label="Merged: pull request #919 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#git-merge"/></svg>Merged</a></p>
         <h3 class="point"><button type="button" aria-expanded="true" aria-controls="fix-orb"><span>Why did a device's copy in its own primary IP go to NetBox <em>without its asset tag</em>?</span></button></h3>
         <div class="detail" id="fix-orb">
           <div class="detail-in">
@@ -266,7 +279,7 @@
         </div>
       </li>
       <li class="proj">
-        <p class="repo"><a href="https://github.com/kubernetes-sigs/jobset">kubernetes-sigs/jobset</a> <span class="lang">Go · 352 stars</span> <a class="state merged" href="https://github.com/kubernetes-sigs/jobset/pull/1429" aria-label="Merged: pull request #1429 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#git-merge"/></svg>Merged</a></p>
+        <p class="repo"><a href="https://github.com/kubernetes-sigs/jobset">kubernetes-sigs/jobset</a> <span class="lang">Go · 353 stars</span> <a class="state merged" href="https://github.com/kubernetes-sigs/jobset/pull/1429" aria-label="Merged: pull request #1429 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#git-merge"/></svg>Merged</a></p>
         <h3 class="point"><button type="button" aria-expanded="true" aria-controls="fix-jobset"><span>Why did one failed restart rule <em>crash</em> the JobSet controller?</span></button></h3>
         <div class="detail" id="fix-jobset">
           <div class="detail-in">
@@ -279,7 +292,7 @@
         </div>
       </li>
       <li class="proj">
-        <p class="repo"><a href="https://github.com/kubernetes/kubernetes">kubernetes/kubernetes</a> <span class="lang">Go · 128k stars</span> <span class="state">In review</span></p>
+        <p class="repo"><a href="https://github.com/kubernetes/kubernetes">kubernetes/<wbr>kubernetes</a> <span class="lang">Go · 128k stars</span> <span class="state">In review</span></p>
         <h3 class="point"><button type="button" aria-expanded="true" aria-controls="fix-k8s"><span>Why did a missing namespace come back as a <em>500</em> instead of a 404?</span></button></h3>
         <div class="detail" id="fix-k8s">
           <div class="detail-in">
