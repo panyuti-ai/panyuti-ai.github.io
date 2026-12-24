@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why a VPN route left with no route targets · Yu-Ting Pan</title>
+<meta name="description" content="A write-up of GoBGP pull request #4010: a VPN route went out without its route targets, because they were set on an attribute that was still marked as deleted. The bug, the fix and the tests.">
+<link rel="canonical" href="https://panyuti-ai.github.io/gobgp-4010.html">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://panyuti-ai.github.io/gobgp-4010.html">
+<meta property="og:title" content="Why a VPN route left with no route targets">
+<meta property="og:description" content="A write-up of GoBGP pull request #4010: a VPN route went out without its route targets, because they were set on an attribute that was still marked as deleted. The bug, the fix and the tests.">
+<meta property="og:image" content="https://panyuti-ai.github.io/write-ups/gobgp-share.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Night on the Moon. A lamp with a sign that says GoBGP #4010, solved, and behind it the Milky Way.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#05070d">
+<link rel="preload" href="moon/fonts/shantell-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="moon/fonts/b612.woff2" as="font" type="font/woff2" crossorigin>
+<script>/* the lamp was off on the last visit */ try { if (localStorage.getItem('lamp') === 'off') document.documentElement.className = 'night'; } catch {}</script>
+<link rel="stylesheet" href="write-ups/style.css">
+<script src="write-ups/lamps.js" defer blocking="render"></script>
+</head>
+<body>
+  <header class="top">
+    <a href="./">Yu-Ting Pan</a>
+    <nav aria-label="Primary">
+      <a href="./#open-source">Open source</a>
+      <a href="https://github.com/panyuti-ai">GitHub</a>
+      <a href="./#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main>
+  <article>
+    <header class="head">
+      <div class="sky">
+        <div class="view"><div class="scene" style="--x: 83.3%; --y: 67.7%; --tall-x: 75.5%; --tall-y: 72.4%">
+          <picture>
+            <source media="(max-width: 640px)" srcset="write-ups/gobgp-tall.webp" width="960" height="1480">
+            <img src="write-ups/gobgp.webp" alt="" width="2400" height="1000" fetchpriority="high">
+          </picture>
+          <picture class="glow">
+            <source media="(max-width: 640px)" srcset="write-ups/gobgp-tall-lamp.webp" width="960" height="1480">
+            <img src="write-ups/gobgp-lamp.webp" alt="" width="2400" height="1000">
+          </picture>
+          <button class="switch" type="button" aria-label="Lamp" aria-keyshortcuts="L" hidden></button>
+        </div></div>
+        <p class="kicker">Open source&nbsp;· GoBGP</p>
+        <h1>Why a VPN route left with <em>no route targets</em></h1>
+      </div>
+      <p class="meta"><!-- git-merge icon: GitHub Octicons, MIT License, (c) GitHub, Inc. --><a class="state merged" href="https://github.com/osrg/gobgp/commit/37d7682afa50ad4636d5002f88f9bb8205d7194b" aria-label="Merged: commit 37d7682 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M5.45 5.154A4.25 4.25 0 0 0 9.25 7.5h1.378a2.251 2.251 0 1 1 0 1.5H9.25A5.734 5.734 0 0 1 5 7.123v3.505a2.25 2.25 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.95-.218ZM4.25 13.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm8.5-4.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5ZM5 3.25a.75.75 0 1 0 0 .005V3.25Z"/></svg>Merged</a> <span>Pull request #4010&nbsp;· Go&nbsp;· December 2026&nbsp;· 5&nbsp;lines of fix, 64&nbsp;lines of tests</span></p>
+    </header>
+
+    <nav class="path" aria-label="On this page">
+      <ol>
+        <li><a href="#symptom">The symptom</a></li>
+        <li><a href="#cause">Why it happens</a></li>
+        <li><a href="#fix">The fix</a></li>
+        <li><a href="#tests">The tests</a></li>
+        <li><a href="#how">How I made it</a></li>
+        <li><a href="#links">Links</a></li>
+      </ol>
+    </nav>
+
+    <div class="body">
+      <p class="lede"><a href="https://github.com/osrg/gobgp">GoBGP</a> is a BGP router written in Go. BGP is how networks tell each other which addresses they can reach. I fixed a bug where a VPN route went out without the tags that say which VPN it belongs to, so the other routers did not import it. This page walks through the problem, the fix and the tests.</p>
+
+      <h2 id="symptom"><span class="n">01</span> The symptom</h2>
+      <p>One router can serve many customers and still keep them apart. Each customer gets a VRF, a routing table of their own. When the router of a customer sends a route, GoBGP turns it into a VPN route and passes it on to the other edge routers of the network.</p>
+      <p>Those routers need to know which VRFs the route is for. That is the job of route targets, small tags on the route. A VRF puts its export targets on every route that leaves, and looks for its import targets on every route that arrives. No matching tag, no import.</p>
+      <p>But when a customer's router had put route targets of its own on a route, and no other extended community, GoBGP passed the route on with no route targets at all. So the other routers did not import it. With one extended community of another kind on the route, such as a Route Origin, everything worked.</p>
+
+      <h2 id="cause"><span class="n">02</span> Why it happens</h2>
+      <p>Route targets live in one attribute of the route, the extended communities. When GoBGP makes the VPN route, it changes this attribute in two steps:</p>
+      <figure class="code"><figcaption>ToGlobal (abridged)</figcaption>
+<pre tabindex="0" role="region" aria-label="Two steps in ToGlobal"><code>path.stripRouteTargets()                    // take off the customer's tags
+path.SetExtCommunities(vrf.ExportRt, false) // put on the tags of the VRF</code></pre></figure>
+      <p>The first step was new. It came with release v4.12.0 and closes a real hole: without it, a customer could tag a route with the route target of somebody else's VRF, and the route would end up in there (<a href="https://github.com/osrg/gobgp/pull/3994">#3994</a>).</p>
+      <p>If nothing is left after the first step, the whole attribute has to go, because BGP treats an empty one as malformed. But a path in GoBGP can share its attributes with the path that it was cloned from, so it does not throw one away. It writes the type of the attribute on a list, <code>dels</code>, and whoever reads an attribute looks at that list first:</p>
+      <figure class="code"><figcaption>getPathAttr (abridged)</figcaption>
+<pre tabindex="0" role="region" aria-label="Reading an attribute"><code>if slices.Contains(p.dels, typ) {
+    return nil // on the list: treat it as deleted
+}
+for _, a := range p.pathAttrs {
+    if a.GetType() == typ {
+        return a
+    }
+}</code></pre></figure>
+      <p>Put together, this is what happened to a route with nothing but one route target:</p>
+      <ol class="timeline" role="list">
+        <li>The route arrives with the tag <code>65000:200</code>, set by the customer's router.</li>
+        <li>The first step takes that tag off. Nothing is left, so the extended communities go on the <code>dels</code> list.</li>
+        <li>The second step stores them again, now with the tag of the VRF, <code>65000:100</code>. But nobody takes them off the list.</li>
+        <li class="stuck">Everyone who reads the route looks at the list first and takes the attribute for deleted. The right tag is stored, but the route goes out without it.</li>
+      </ol>
+      <p>With a second extended community on the route, the first step leaves something behind. Then the attribute is replaced and not deleted, and it never gets on the list.</p>
+
+      <h2 id="fix"><span class="n">03</span> The fix</h2>
+      <p>Setting an attribute now takes it off the list:</p>
+      <figure class="code"><figcaption>setPathAttr, after the fix (abridged)</figcaption>
+<pre tabindex="0" role="region" aria-label="setPathAttr after the fix"><code>func (path *Path) setPathAttr(a bgp.PathAttributeInterface) {
+    path.attrsHash.Store(0)
+<mark>    if slices.Contains(path.dels, a.GetType()) {
+</mark><mark>        path.dels = slices.DeleteFunc(path.dels,
+</mark><mark>            func(t bgp.BGPAttrType) bool { return t == a.GetType() })
+</mark><mark>    }
+</mark>    ...
+}</code></pre></figure>
+      <p>The fix is in <code>setPathAttr</code> and not in the code for VRFs. So it holds for every attribute that is deleted and then set again on the same path, not only for this one.</p>
+      <div class="note">
+        <p><strong>What stays the same.</strong> The tags of the customer's router still come off, so the hole that #3994 closed stays closed. Only the tags of the VRF are back.</p>
+      </div>
+
+      <h2 id="tests"><span class="n">04</span> The tests</h2>
+      <p><code>TestSetPathAttrAfterDelete</code> is about the list alone. It deletes the extended communities twice, sets them again, and reads them back in both ways that GoBGP has for it. Twice, because then the type is on the list twice, and a fix that removes only one entry would still hide the attribute. It does all of this on a path and on a clone of a path.</p>
+      <p><code>TestToGlobalPeerRouteTargetsOnly</code> replays the story from above. A route in the VRF <code>red</code> has nothing but the tag of the customer's router, and it has to come out with exactly one tag, the one of the VRF. Both tests fail without the fix.</p>
+
+      <h2 id="how"><span class="n">05</span> How I made it</h2>
+      <p>Claude Code helped me find the bug and draft the fix and the tests. I reviewed the code and ran the tests myself. The pull request says so, and the commit has an <code>Assisted-by</code> line, as GoBGP asks for in its rules for contributors. On 17 December the maintainer applied the commit to the master branch.</p>
+
+      <h2 id="links"><span class="n">06</span> Links</h2>
+      <ul class="links" role="list">
+        <li><a href="https://github.com/osrg/gobgp/pull/4010">Pull request #4010 on GitHub</a></li>
+        <li><a href="https://github.com/osrg/gobgp/commit/37d7682afa50ad4636d5002f88f9bb8205d7194b">The commit on master: 37d7682</a></li>
+        <li><a href="https://github.com/osrg/gobgp/pull/3994">The change that takes off the tags of a peer: #3994</a></li>
+        <li><a href="https://github.com/osrg/gobgp/blob/master/internal/pkg/table/path.go">internal/pkg/table/path.go in GoBGP</a></li>
+      </ul>
+      <p class="label">Code excerpts are abridged from GoBGP, © 2014 Nippon Telegraph and Telephone Corporation, Apache License 2.0.</p>
+    </div>
+  </article>
+  </main>
+
+  <!-- "npm run build" in moon-src/ fills this in, from moon/facts.json -->
+  <nav class="walk" aria-label="More lamps">
+    <a href="kueue-20824.html" aria-keyshortcuts="ArrowLeft">
+      <span class="near" style="--x: 83.1%; --y: 64.4%; --tall-x: 75.4%; --tall-y: 71.3%">
+          <picture>
+            <source media="(max-width: 640px)" srcset="write-ups/kueue-tall.webp" width="960" height="1480">
+            <img loading="lazy" src="write-ups/kueue.webp" alt="" width="2400" height="1000">
+          </picture>
+          <picture class="glow">
+            <source media="(max-width: 640px)" srcset="write-ups/kueue-tall-lamp.webp" width="960" height="1480">
+            <img loading="lazy" src="write-ups/kueue-lamp.webp" alt="" width="2400" height="1000">
+          </picture>
+      </span>
+      <small>Previous lamp, Kueue #20824</small>
+      <b>Why an old Workload could never be evicted</b>
+    </a>
+    <a href="orb-agent-919.html" aria-keyshortcuts="ArrowRight">
+      <span class="near" style="--x: 80.1%; --y: 53.1%; --tall-x: 71.6%; --tall-y: 60.3%">
+          <picture>
+            <source media="(max-width: 640px)" srcset="write-ups/orb-agent-tall.webp" width="960" height="1480">
+            <img loading="lazy" src="write-ups/orb-agent.webp" alt="" width="2400" height="1000">
+          </picture>
+          <picture class="glow">
+            <source media="(max-width: 640px)" srcset="write-ups/orb-agent-tall-lamp.webp" width="960" height="1480">
+            <img loading="lazy" src="write-ups/orb-agent-lamp.webp" alt="" width="2400" height="1000">
+          </picture>
+      </span>
+      <small>Next lamp, orb-agent #919</small>
+      <b>Why a copy of a device lost its asset tag</b>
+    </a>
+    <script type="speculationrules">{ "prefetch": [{ "where": { "selector_matches": ".walk a" }, "eagerness": "moderate" }] }</script>
+  </nav>
+
+  <footer>© 2026 Yu-Ting Pan&nbsp;· <a href="./">Home</a>&nbsp;· <a href="https://github.com/panyuti-ai">github.com/panyuti-ai</a></footer>
+
+</body>
+</html>

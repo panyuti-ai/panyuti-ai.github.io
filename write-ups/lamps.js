@@ -17,9 +17,28 @@
   show();
   lamp.hidden = false;
   lamp.addEventListener('click', flip);
+  // and with the arrow keys you walk to the lamps beside this one, unless code that is wider than its box needs them
+  const [before, after] = document.querySelectorAll('.walk a');
   addEventListener('keydown', e => {
-    if (e.key.toLowerCase() === 'l' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) flip();
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key.toLowerCase() === 'l') flip();
+    else if (!e.shiftKey && !e.target.closest?.('pre')) ({ ArrowLeft: before, ArrowRight: after })[e.key]?.click();
   });
+
+  // on the way, the small picture of a lamp and the big one on its own page are the same thing. each page names the one it has on screen
+  const meet = (way, other) => {
+    if (!way) return;
+    const page = url => url?.split('#')[0],
+      small = [before, after].find(a => a && page(a.href) === page(other))?.firstElementChild,
+      seen = x => x && x.getBoundingClientRect().bottom > 0 && x.getBoundingClientRect().top < innerHeight,
+      names = { lamp: [small, document.querySelector('.sky')].find(seen), top: [document.querySelector('.top')].find(seen) },
+      call = given => Object.entries(names).forEach(([name, x]) => x && (x.style.viewTransitionName = given ? name : ''));
+    call(true);
+    // the browser may give up on the way. then the other page is simply there
+    Promise.allSettled([way.ready, way.finished]).then(() => call(false));
+  };
+  addEventListener('pageswap', e => meet(e.viewTransition, e.activation?.entry?.url));
+  addEventListener('pagereveal', e => meet(e.viewTransition, window.navigation?.activation?.from?.url));
 
   // the small lamps: one at every heading, and the same ones as a path beside the text. each comes on when you get there, and stays on
   const heads = [...document.querySelectorAll('h2')],

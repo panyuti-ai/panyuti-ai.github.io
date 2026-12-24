@@ -41,7 +41,7 @@ exports.pages = (o = {}) =>
       let f = path.join(SITE, url);
       if (url.endsWith('/')) f = path.join(f, 'index.html');
       if (!f.startsWith(SITE) || !fs.existsSync(f) || fs.statSync(f).isDirectory())
-        return end(404, { 'content-type': TYPE['.html'] }, '<!DOCTYPE html><title>Site not found</title><h1>404</h1>');
+        return end(404, { 'content-type': TYPE['.html'] }, fs.readFileSync(path.join(SITE, '404.html')));
       let b = fs.readFileSync(f);
       if (o.change) b = o.change(url, b) ?? b;
       const tag = '"' + crypto.createHash('md5').update(b).digest('hex').slice(0, 16) + '"',

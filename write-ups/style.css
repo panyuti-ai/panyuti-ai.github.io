@@ -206,7 +206,7 @@ article {
   height: 100%;
 }
 /* the light of the lamp is a picture of its own, added to the dark one */
-.scene .glow img {
+.glow img {
   mix-blend-mode: screen;
   mix-blend-mode: plus-lighter;
   transition: opacity 0.35s;
@@ -357,6 +357,7 @@ h1 em {
   grid-row: 2 / span 2;
   align-self: start;
   position: sticky;
+  z-index: 1; /* above the pictures at the end: below them, Safari's engine cannot mix their light any more */
   top: 0;
   padding: 34px 0;
 }
@@ -594,6 +595,71 @@ pre mark.old::before {
   color: var(--muted);
 }
 
+/* the way to the lamps beside this one. they are dark until you turn to one of them */
+.walk {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  width: min(988px, 100% - 56px);
+  margin: 0 auto 64px;
+}
+.walk a {
+  display: grid;
+  align-content: start;
+  color: var(--ink);
+  text-decoration: none;
+  border-radius: 12px;
+}
+.walk small {
+  margin-top: 16px;
+  font-size: 14.5px;
+  color: var(--muted);
+}
+.walk b {
+  font:
+    25px/1.25 Hand,
+    cursive;
+  text-wrap: balance;
+}
+.near {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 12px;
+  background: #05070d;
+}
+/* the same picture as at the top of that page, but closer to the lamp */
+.near img {
+  --wide: 1.75;
+  --high: 1.2963; /* the height of the picture, measured in heights of this window */
+  position: absolute;
+  width: calc(100% * var(--wide));
+  height: calc(100% * var(--high));
+  left: calc(-1 * clamp(0%, var(--x) * var(--wide) - 68%, 100% * var(--wide) - 100%));
+  top: calc(-1 * clamp(0%, var(--y) * var(--high) - 48%, 100% * var(--high) - 100%));
+}
+.near.door img {
+  mix-blend-mode: normal;
+}
+.near.house img {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@media (hover: hover) {
+  .walk .glow img {
+    opacity: 0;
+  }
+  .walk a:hover b {
+    color: var(--hover);
+  }
+}
+.walk a:is(:hover, :focus-visible) .glow img {
+  opacity: 1;
+}
+
 /* the lamps lead back to the house */
 footer {
   padding: 0 0 max(30px, env(safe-area-inset-bottom));
@@ -677,6 +743,21 @@ footer::before {
   .note {
     padding: 14px 16px 16px;
   }
+  .walk {
+    grid-template-columns: 1fr;
+    gap: 34px;
+    width: auto;
+    margin-inline: 22px;
+  }
+  .walk b {
+    font-size: 23px;
+  }
+  .near img {
+    --x: var(--tall-x);
+    --y: var(--tall-y);
+    --wide: 1;
+    --high: 2.7407;
+  }
   footer {
     padding-inline: 22px;
   }
@@ -695,15 +776,30 @@ footer::before {
   }
 }
 
-/* arriving: the lamp comes on, and following a link walks there instead of jumping */
+/* arriving: the lamp comes on, and following a link walks there instead of jumping. from one lamp to the next, the small picture you
+   have chosen grows into the big one, see lamps.js. browsers that cannot do this just open the page */
 @media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+  ::view-transition-group(lamp) {
+    animation-duration: 0.6s;
+    animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
+  }
+  ::view-transition-old(lamp),
+  ::view-transition-new(lamp) {
+    height: 100%;
+    object-fit: cover;
+    object-position: 80% 60%;
+    overflow: clip;
+  }
   html {
     scroll-behavior: smooth;
   }
-  html:not(.night) .glow img {
+  html:not(.night) .scene .glow img {
     animation: light 1.3s 0.35s backwards;
   }
-  html.by-hand:not(.night) .glow img {
+  html.by-hand:not(.night) .scene .glow img {
     animation-duration: 0.8s;
     animation-delay: 0s;
   }
@@ -767,6 +863,7 @@ footer::before {
   .view,
   .top,
   .path,
+  .walk,
   .sky::after,
   footer::before {
     display: none;

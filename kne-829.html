@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why a health check blamed the wrong object · Yu-Ting Pan</title>
+<meta name="description" content="A write-up of KNE pull request #829: when a health check failed, the message named the type that the code had hoped for and lost the real cause. The bug, the fix and the tests.">
+<link rel="canonical" href="https://panyuti-ai.github.io/kne-829.html">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://panyuti-ai.github.io/kne-829.html">
+<meta property="og:title" content="Why a health check blamed the wrong object">
+<meta property="og:description" content="A write-up of KNE pull request #829: when a health check failed, the message named the type that the code had hoped for and lost the real cause. The bug, the fix and the tests.">
+<meta property="og:image" content="https://panyuti-ai.github.io/write-ups/kne-829-share.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Night on the Moon. A lamp with a sign that says KNE #829, solved, and behind it three small round houses and a yellow duck.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#05070d">
+<link rel="preload" href="moon/fonts/shantell-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="moon/fonts/b612.woff2" as="font" type="font/woff2" crossorigin>
+<script>/* the lamp was off on the last visit */ try { if (localStorage.getItem('lamp') === 'off') document.documentElement.className = 'night'; } catch {}</script>
+<link rel="stylesheet" href="write-ups/style.css">
+<script src="write-ups/lamps.js" defer blocking="render"></script>
+</head>
+<body>
+  <header class="top">
+    <a href="./">Yu-Ting Pan</a>
+    <nav aria-label="Primary">
+      <a href="./#open-source">Open source</a>
+      <a href="https://github.com/panyuti-ai">GitHub</a>
+      <a href="./#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main>
+  <article>
+    <header class="head">
+      <div class="sky">
+        <div class="view"><div class="scene" style="--x: 84.0%; --y: 60.8%; --tall-x: 80.2%; --tall-y: 73.1%">
+          <picture>
+            <source media="(max-width: 640px)" srcset="write-ups/kne-829-tall.webp" width="960" height="1480">
+            <img src="write-ups/kne-829.webp" alt="" width="2400" height="1000" fetchpriority="high">
+          </picture>
+          <picture class="glow">
+            <source media="(max-width: 640px)" srcset="write-ups/kne-829-tall-lamp.webp" width="960" height="1480">
+            <img src="write-ups/kne-829-lamp.webp" alt="" width="2400" height="1000">
+          </picture>
+          <button class="switch" type="button" aria-label="Lamp" aria-keyshortcuts="L" hidden></button>
+        </div></div>
+        <p class="kicker">Open source&nbsp;· KNE</p>
+        <h1>Why a health check blamed <em>the wrong object</em></h1>
+      </div>
+      <p class="meta"><!-- git-merge icon: GitHub Octicons, MIT License, (c) GitHub, Inc. --><a class="state merged" href="https://github.com/openconfig/kne/pull/829" aria-label="Merged: pull request #829 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M5.45 5.154A4.25 4.25 0 0 0 9.25 7.5h1.378a2.251 2.251 0 1 1 0 1.5H9.25A5.734 5.734 0 0 1 5 7.123v3.505a2.25 2.25 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.95-.218ZM4.25 13.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm8.5-4.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5ZM5 3.25a.75.75 0 1 0 0 .005V3.25Z"/></svg>Merged</a> <span>Pull request #829&nbsp;· Go&nbsp;· December 2026&nbsp;· merged in about 12&nbsp;hours</span></p>
+    </header>
+
+    <nav class="path" aria-label="On this page">
+      <ol>
+        <li><a href="#symptom">The symptom</a></li>
+        <li><a href="#cause">Why it happens</a></li>
+        <li><a href="#fix">The fix</a></li>
+        <li><a href="#tests">The tests</a></li>
+        <li><a href="#how">How I found it</a></li>
+        <li><a href="#links">Links</a></li>
+      </ol>
+    </nav>
+
+    <div class="body">
+      <p class="lede"><a href="https://github.com/openconfig/kne">KNE</a>, Kubernetes Network Emulation, runs whole networks of virtual routers in a Kubernetes cluster. I fixed a health check that failed for one reason and named another. This page walks through the problem, the fix and the tests.</p>
+
+      <h2 id="symptom"><span class="n">01</span> The symptom</h2>
+      <p><code>kne deploy</code> gets a cluster ready for such networks. It installs a network plugin and the controllers for the routers you want, and then waits until all of them are healthy. For that it opens a watch, a connection on which Kubernetes reports every change.</p>
+      <p>A watch can fail. Then one last event says why, for example <code>too old resource version</code>. KNE turned every such reason into the same message:</p>
+      <figure class="code"><figcaption>What KNE said</figcaption>
+<pre tabindex="0" role="region" aria-label="Error message"><code>invalid object type: *v1.Deployment</code></pre></figure>
+      <p>But a Deployment is exactly what KNE was waiting for. The message calls the right thing wrong, and does not say what really happened.</p>
+
+      <h2 id="cause"><span class="n">02</span> Why it happens</h2>
+      <p>Every event has an object inside. The code takes the Deployment out like this:</p>
+      <figure class="code"><figcaption>deploymentHealthy, before the fix (abridged)</figcaption>
+<pre tabindex="0" role="region" aria-label="Type check before the fix"><code>d, ok := e.Object.(*appsv1.Deployment)
+if !ok {
+<mark class="old">    return fmt.Errorf("invalid object type: %T", d)
+</mark>}</code></pre></figure>
+      <p><code>e.Object</code> is what arrived. If it is not a Deployment, <code>ok</code> is false and <code>d</code> stays empty. But an empty <code>d</code> still has its type, <code>*v1.Deployment</code>, and <code>%T</code> prints the type. So the message always named what the code had hoped for, and never what had come.</p>
+      <p>There were more ways to lose the reason close by:</p>
+      <ul>
+        <li>The last event of a failed watch holds a status with the reason, not a Deployment. It ran into this same line, and the status was thrown away.</li>
+        <li>If the watch could not be opened at all, the message said that, but not why.</li>
+        <li>The watch was never closed.</li>
+      </ul>
+      <p>The check for the network plugin was written in almost the same way.</p>
+
+      <h2 id="fix"><span class="n">03</span> The fix</h2>
+      <figure class="code"><figcaption>deploymentHealthy, after the fix (abridged)</figcaption>
+<pre tabindex="0" role="region" aria-label="Health check after the fix"><code>w, err := c.AppsV1().Deployments(name).Watch(ctx, metav1.ListOptions{})
+if err != nil {
+<mark class="old">    return fmt.Errorf("failed to create watcher for deployment %q", name)
+</mark><mark>    return fmt.Errorf("failed to create watcher for deployment %q: %w", name, err)
+</mark>}
+<mark>defer w.Stop()
+</mark>...
+<mark>if e.Type == watch.Error {
+</mark><mark>    return fmt.Errorf("watch failed before %q healthy: %w",
+</mark><mark>        name, apierrors.FromObject(e.Object))
+</mark><mark>}
+</mark>d, ok := e.Object.(*appsv1.Deployment)
+if !ok {
+<mark class="old">    return fmt.Errorf("invalid object type: %T", d)
+</mark><mark>    return fmt.Errorf("invalid object type: %T", e.Object)
+</mark>}</code></pre></figure>
+      <p>The same failure now reads like this:</p>
+      <figure class="code"><figcaption>What KNE says now</figcaption>
+<pre tabindex="0" role="region" aria-label="New error message"><code>watch failed before "lemming-operator" healthy: too old resource version: 1 (2)</code></pre></figure>
+      <p>The <code>%w</code> keeps the original error inside the new one. So a caller can still ask <code>apierrors.IsResourceExpired</code> and get the right answer, which would not work with the words alone. The check for the network plugin got the same changes.</p>
+      <div class="note">
+        <p><strong>What it does not fix.</strong> When a watch ends early, KNE still gives up instead of opening a new one. That is a change of its own, so I left it out and offered it as a follow-up. This fix makes sure that you are told the real reason.</p>
+      </div>
+
+      <h2 id="tests"><span class="n">04</span> The tests</h2>
+      <p><code>TestHealthyWatchFailures</code> has six cases, three for each of the two checks: the watch cannot be opened, the watch reports an error, and an object of the wrong type arrives. Each case looks at the message, checks that the original error is still inside where there is one, and checks that the watch was closed.</p>
+      <p>All six fail on the old code. With the fix they pass, also twenty times in a row with the race detector on.</p>
+
+      <h2 id="how"><span class="n">05</span> How I found it</h2>
+      <p>I found this by reading the code, with the help of Claude Code, and confirmed it with the tests. I have not seen it happen on a real cluster. I reviewed and ran everything myself, and the pull request says that AI helped.</p>
+
+      <h2 id="links"><span class="n">06</span> Links</h2>
+      <ul class="links" role="list">
+        <li><a href="https://github.com/openconfig/kne/pull/829">Pull request #829 on GitHub</a></li>
+        <li><a href="https://github.com/openconfig/kne/blob/main/deploy/deploy.go">deploy/deploy.go in KNE</a></li>
+      </ul>
+      <p class="label">Code excerpts are abridged from KNE, an OpenConfig project, Apache License 2.0.</p>
+    </div>
+  </article>
+  </main>
+
+  <!-- "npm run build" in moon-src/ fills this in, from moon/facts.json -->
+  <nav class="walk" aria-label="More lamps">
+    <a href="containerlab-3669.html" aria-keyshortcuts="ArrowLeft">
+      <span class="near" style="--x: 83.9%; --y: 62%; --tall-x: 80.8%; --tall-y: 72.5%">
+          <picture>
+            <source media="(max-width: 640px)" srcset="write-ups/containerlab-tall.webp" width="960" height="1480">
+            <img loading="lazy" src="write-ups/containerlab.webp" alt="" width="2400" height="1000">
+          </picture>
+          <picture class="glow">
+            <source media="(max-width: 640px)" srcset="write-ups/containerlab-tall-lamp.webp" width="960" height="1480">
+            <img loading="lazy" src="write-ups/containerlab-lamp.webp" alt="" width="2400" height="1000">
+          </picture>
+      </span>
+      <small>Previous lamp, containerlab #3669</small>
+      <b>Why cancelling a deploy could hang forever</b>
+    </a>
+    <a href="kne-830.html" aria-keyshortcuts="ArrowRight">
+      <span class="near" style="--x: 83.0%; --y: 65.2%; --tall-x: 80.1%; --tall-y: 71.1%">
+          <picture>
+            <source media="(max-width: 640px)" srcset="write-ups/kne-830-tall.webp" width="960" height="1480">
+            <img loading="lazy" src="write-ups/kne-830.webp" alt="" width="2400" height="1000">
+          </picture>
+          <picture class="glow">
+            <source media="(max-width: 640px)" srcset="write-ups/kne-830-tall-lamp.webp" width="960" height="1480">
+            <img loading="lazy" src="write-ups/kne-830-lamp.webp" alt="" width="2400" height="1000">
+          </picture>
+      </span>
+      <small>Next lamp, KNE #830</small>
+      <b>Why “does not exist” meant no connection</b>
+    </a>
+    <script type="speculationrules">{ "prefetch": [{ "where": { "selector_matches": ".walk a" }, "eagerness": "moderate" }] }</script>
+  </nav>
+
+  <footer>© 2026 Yu-Ting Pan&nbsp;· <a href="./">Home</a>&nbsp;· <a href="https://github.com/panyuti-ai">github.com/panyuti-ai</a></footer>
+
+</body>
+</html>

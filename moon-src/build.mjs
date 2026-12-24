@@ -1,6 +1,7 @@
 // Puts the whole site together.
 //
-//   node build.mjs             ../           what goes online: index.html, the icons, and everything else as small files in moon/
+//   node build.mjs             ../           what goes online: index.html, the icons, and everything else as small files in moon/.
+//                                            it also fills in the end of every write-up and the list of all pages, sitemap.xml
 //                              out/          index.html and one.html, the same site inside one file (for tests, or to open by double click)
 //   node build.mjs --dev       the same, but the program stays readable, so that errors make sense
 //   node build.mjs --preview   out/preview/  for a private preview: another mail address, no version marks, and the .bin files
@@ -144,6 +145,83 @@ const words = p => ({
   SHARETEXT: `${p.HERO.join(' ')} ${facts.desc.replace(/^[^,]+, software engineer in Taiwan\. /, '')}`.replace(/"/g, '&quot;'),
 });
 
+// who this is, in the way search engines read it. nothing in it that the page does not say itself
+const who = p =>
+  JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'WebSite', name: p.NAME, url: HOME },
+      {
+        '@type': 'Person',
+        name: p.NAME,
+        jobTitle: 'Software engineer',
+        homeLocation: { '@type': 'Country', name: 'Taiwan' },
+        knowsAbout: ['Go', 'Kubernetes', 'Networking'],
+        url: HOME,
+        sameAs: ['https://github.com/panyuti-ai'],
+      },
+    ],
+  });
+
+// a write-up ends with the way to the two lamps beside it. before the first one is the house, and behind the last one the ground that
+// nobody has drawn yet. title and pictures come from those pages, so when you walk over, the picture is already there
+function walk(dir, lamps) {
+  const pages = lamps
+    .filter(f => f.more && !f.wait)
+    .map(f => {
+      const html = fs.readFileSync(path.join(dir, f.more), 'utf8'),
+        [, at, pictures] = /<div class="scene" style="(.*?)">(.*?)<button/s.exec(html);
+      return { html, to: f.more, at, about: `${f.name} ${f.pr}`, title: /<h1>(.*?)<\/h1>/s.exec(html)[1].replace(/<.*?>/g, ''), pictures };
+    });
+  const image = (name, w, h) => `src="${name}" alt="" width="${w}" height="${h}"`,
+    door = end => `<picture${end && ' class="glow"'}>
+            <source media="(max-width: 640px)" srcset="write-ups/door-tall${end}.webp" width="960" height="1480">
+            <img ${image(`write-ups/door${end}.webp`, 2400, 1000)}>
+          </picture>`,
+    house = {
+      to: './',
+      about: 'The path starts here',
+      title: 'Back to the house',
+      kind: ' house',
+      pictures: `<img ${image('moon/share.jpg', 1200, 630)}>`,
+    },
+    ground = {
+      to: './#open-source',
+      about: 'The path ends here, for now',
+      title: 'All the fixes in one list',
+      kind: ' door',
+      at: '--x: 21%; --y: 78.3%; --tall-x: 39.6%; --tall-y: 79.9%',
+      pictures: door('') + '\n          ' + door('-open'),
+    };
+  const card = ({ to, at, about, title, kind = '', pictures }, which, key) => `
+    <a href="${to}" aria-keyshortcuts="Arrow${key}">
+      <span class="near${kind}"${at ? ` style="${at}"` : ''}>
+          ${pictures.trim().replaceAll('<img ', '<img loading="lazy" ').replace(' fetchpriority="high"', '')}
+      </span>
+      <small>${kind ? about : `${which} lamp, ${about}`}</small>
+      <b>${title}</b>
+    </a>`;
+  // whoever points at one of them will probably go there: the browser may fetch that page already
+  const EARLY = `
+    <script type="speculationrules">{ "prefetch": [{ "where": { "selector_matches": ".walk a" }, "eagerness": "moderate" }] }</script>`;
+  pages.forEach(({ html, to }, i) => {
+    const beside = card(pages[i - 1] || house, 'Previous', 'Left') + card(pages[i + 1] || ground, 'Next', 'Right'),
+      place = /(<nav class="walk".*?>).*?(\n *<\/nav>)/s;
+    if (!place.test(html)) throw new Error(`${to} has no place for the lamps beside it: <nav class="walk">`);
+    fs.writeFileSync(
+      path.join(dir, to),
+      html.replace(place, (_, a, b) => a + beside + EARLY + b),
+    );
+  });
+  // every page there is, for search engines. ../robots.txt tells them about this list
+  const list = ['', ...pages.map(x => x.to)].map(to => `  <url><loc>${HOME}${to}</loc></url>\n`).join('');
+  write(
+    dir,
+    'sitemap.xml',
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${list}</urlset>\n`,
+  );
+}
+
 async function web(dir) {
   fs.mkdirSync(dir, { recursive: true });
   const js = await program(dir),
@@ -153,7 +231,7 @@ async function web(dir) {
     Object.entries(FONTS).map(([k, n]) => [k, file(dir, `moon/fonts/${n}.woff2`, fs.readFileSync(at('fonts', k + '.woff2')))]),
   );
   const [ICONSVG, ICONPNG, ICONICO] = ['icon.svg', 'icon-180.png', 'favicon.ico'].map(n => file(dir, n, ICONS[n]));
-  const put = { ...words(p), HOME, MOONJS: moonjs, ICONSVG, ICONPNG, ICONICO, FONTHAND: fonts.hand, FONTB6: fonts.b6 };
+  const put = { ...words(p), HOME, WHO: who(p), MOONJS: moonjs, ICONSVG, ICONPNG, ICONICO, FONTHAND: fonts.hand, FONTB6: fonts.b6 };
   let html = page('web', { ...put, CSS: style(k => fonts[k]) }),
     list = JSON.stringify(facts, null, 2) + '\n';
   if (PREVIEW) {
@@ -167,6 +245,7 @@ async function web(dir) {
   if (PREVIEW) write(dir, 'moon/facts.json', list);
   else write(dir, 'moon/index.html', read('src/moved.html'));
   for (const n of ['licenses.txt', 'share.jpg']) write(dir, 'moon/' + n, fs.readFileSync(at('src', n)));
+  if (!PREVIEW) walk(dir, p.LAMPS);
 }
 
 async function one(dir) {

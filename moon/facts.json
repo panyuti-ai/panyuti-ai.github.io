@@ -19,6 +19,7 @@
         "Pull request #145202"
       ],
       "extra": "Merged within three days, planned for v1.39.",
+      "more": "kubernetes-145202.html",
       "code": [
         [
           "-",
@@ -100,6 +101,7 @@
         "Commit 37d7682"
       ],
       "extra": "The maintainer applied the commit to master and closed <a href=\"https://github.com/osrg/gobgp/pull/4010\">pull request #4010</a> with “Merged, thanks.”",
+      "more": "gobgp-4010.html",
       "code": [
         [
           "+",
@@ -172,8 +174,8 @@
       "fix": 1,
       "test": 53,
       "when": "9 December 2026",
-      "q": "Why did one failed restart rule crash the JobSet controller?",
-      "short": "One failed restart rule crashed the whole controller.",
+      "q": "Why did one failed restart rule make the JobSet controller panic?",
+      "short": "One failed restart rule made the controller panic.",
       "cause": "A printf-style log call. logr reads the extra argument as half of a key/value pair, and the development-mode logger the controller runs with panics on that.",
       "did": "Pass the action as a key/value pair. A unit test with the development-mode logger fails without the fix and passes with it.",
       "link": [
@@ -181,6 +183,7 @@
         "Pull request #1429"
       ],
       "extra": "Approved and merged within a day.",
+      "more": "jobset-1429.html",
       "code": [
         [
           "-",
@@ -213,6 +216,7 @@
         "Pull request #919"
       ],
       "extra": "Merged within a day of opening.",
+      "more": "orb-agent-919.html",
       "code": [
         [
           "+",
@@ -265,6 +269,7 @@
         "Pull request #829"
       ],
       "extra": "Approved and merged the same day it was opened.",
+      "more": "kne-829.html",
       "code": [
         [
           "-",
@@ -297,6 +302,7 @@
         "Pull request #830"
       ],
       "extra": "For <a href=\"https://github.com/openconfig/kne/issues/828\">issue #828</a>.",
+      "more": "kne-830.html",
       "code": [
         [
           "+",
@@ -337,6 +343,7 @@
         "Pull request #837"
       ],
       "extra": "",
+      "more": "kne-837.html",
       "code": [
         [
           "-",

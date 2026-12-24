@@ -24,7 +24,7 @@
 <link rel="preload" href="moon/fonts/b612.woff2" as="font" type="font/woff2" crossorigin>
 <script>/* the lamp was off on the last visit */ try { if (localStorage.getItem('lamp') === 'off') document.documentElement.className = 'night'; } catch {}</script>
 <link rel="stylesheet" href="write-ups/style.css">
-<script src="write-ups/lamps.js" defer></script>
+<script src="write-ups/lamps.js" defer blocking="render"></script>
 </head>
 <body>
   <header class="top">
@@ -142,6 +142,39 @@
     </div>
   </article>
   </main>
+
+  <!-- "npm run build" in moon-src/ fills this in, from moon/facts.json -->
+  <nav class="walk" aria-label="More lamps">
+    <a href="jobset-1429.html" aria-keyshortcuts="ArrowLeft">
+      <span class="near" style="--x: 83.1%; --y: 66.4%; --tall-x: 78.1%; --tall-y: 72.7%">
+          <picture>
+            <source media="(max-width: 640px)" srcset="write-ups/jobset-tall.webp" width="960" height="1480">
+            <img loading="lazy" src="write-ups/jobset.webp" alt="" width="2400" height="1000">
+          </picture>
+          <picture class="glow">
+            <source media="(max-width: 640px)" srcset="write-ups/jobset-tall-lamp.webp" width="960" height="1480">
+            <img loading="lazy" src="write-ups/jobset-lamp.webp" alt="" width="2400" height="1000">
+          </picture>
+      </span>
+      <small>Previous lamp, JobSet #1429</small>
+      <b>Why one log line made a controller panic</b>
+    </a>
+    <a href="gobgp-4010.html" aria-keyshortcuts="ArrowRight">
+      <span class="near" style="--x: 83.3%; --y: 67.7%; --tall-x: 75.5%; --tall-y: 72.4%">
+          <picture>
+            <source media="(max-width: 640px)" srcset="write-ups/gobgp-tall.webp" width="960" height="1480">
+            <img loading="lazy" src="write-ups/gobgp.webp" alt="" width="2400" height="1000">
+          </picture>
+          <picture class="glow">
+            <source media="(max-width: 640px)" srcset="write-ups/gobgp-tall-lamp.webp" width="960" height="1480">
+            <img loading="lazy" src="write-ups/gobgp-lamp.webp" alt="" width="2400" height="1000">
+          </picture>
+      </span>
+      <small>Next lamp, GoBGP #4010</small>
+      <b>Why a VPN route left with no route targets</b>
+    </a>
+    <script type="speculationrules">{ "prefetch": [{ "where": { "selector_matches": ".walk a" }, "eagerness": "moderate" }] }</script>
+  </nav>
 
   <footer>© 2026 Yu-Ting Pan&nbsp;· <a href="./">Home</a>&nbsp;· <a href="https://github.com/panyuti-ai">github.com/panyuti-ai</a></footer>
 

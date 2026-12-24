@@ -1491,6 +1491,12 @@ input[type='range'] {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+/* on the way to a write-up and back, one page melts into the other */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   #panel[open] {
     animation: none;

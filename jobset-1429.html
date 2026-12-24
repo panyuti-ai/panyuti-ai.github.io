@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why one log line made a controller panic · Yu-Ting Pan</title>
+<meta name="description" content="A write-up of JobSet pull request #1429: a log call with half a key/value pair turned an ordinary error into a panic. The bug, the fix of one line, and the test.">
+<link rel="canonical" href="https://panyuti-ai.github.io/jobset-1429.html">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://panyuti-ai.github.io/jobset-1429.html">
+<meta property="og:title" content="Why one log line made a controller panic">
+<meta property="og:description" content="A write-up of JobSet pull request #1429: a log call with half a key/value pair turned an ordinary error into a panic. The bug, the fix of one line, and the test.">
+<meta property="og:image" content="https://panyuti-ai.github.io/write-ups/jobset-share.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Night on the Moon. A lamp with a sign that says JobSet #1429, solved, and behind it a red and white rocket.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#05070d">
+<link rel="preload" href="moon/fonts/shantell-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="moon/fonts/b612.woff2" as="font" type="font/woff2" crossorigin>
+<script>/* the lamp was off on the last visit */ try { if (localStorage.getItem('lamp') === 'off') document.documentElement.className = 'night'; } catch {}</script>
+<link rel="stylesheet" href="write-ups/style.css">
+<script src="write-ups/lamps.js" defer blocking="render"></script>
+</head>
+<body>
+  <header class="top">
+    <a href="./">Yu-Ting Pan</a>
+    <nav aria-label="Primary">
+      <a href="./#open-source">Open source</a>
+      <a href="https://github.com/panyuti-ai">GitHub</a>
+      <a href="./#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main>
+  <article>
+    <header class="head">
+      <div class="sky">
+        <div class="view"><div class="scene" style="--x: 83.1%; --y: 66.4%; --tall-x: 78.1%; --tall-y: 72.7%">
+          <picture>
+            <source media="(max-width: 640px)" srcset="write-ups/jobset-tall.webp" width="960" height="1480">
+            <img src="write-ups/jobset.webp" alt="" width="2400" height="1000" fetchpriority="high">
+          </picture>
+          <picture class="glow">
+            <source media="(max-width: 640px)" srcset="write-ups/jobset-tall-lamp.webp" width="960" height="1480">
+            <img src="write-ups/jobset-lamp.webp" alt="" width="2400" height="1000">
+          </picture>
+          <button class="switch" type="button" aria-label="Lamp" aria-keyshortcuts="L" hidden></button>
+        </div></div>
+        <p class="kicker">Open source&nbsp;· JobSet</p>
+        <h1>Why one log line made a <em>controller panic</em></h1>
+      </div>
+      <p class="meta"><!-- git-merge icon: GitHub Octicons, MIT License, (c) GitHub, Inc. --><a class="state merged" href="https://github.com/kubernetes-sigs/jobset/pull/1429" aria-label="Merged: pull request #1429 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M5.45 5.154A4.25 4.25 0 0 0 9.25 7.5h1.378a2.251 2.251 0 1 1 0 1.5H9.25A5.734 5.734 0 0 1 5 7.123v3.505a2.25 2.25 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.95-.218ZM4.25 13.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm8.5-4.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5ZM5 3.25a.75.75 0 1 0 0 .005V3.25Z"/></svg>Merged</a> <span>Pull request #1429&nbsp;· Go&nbsp;· December 2026&nbsp;· merged in about 12&nbsp;hours</span></p>
+    </header>
+
+    <nav class="path" aria-label="On this page">
+      <ol>
+        <li><a href="#symptom">The symptom</a></li>
+        <li><a href="#cause">Why it happens</a></li>
+        <li><a href="#fix">The fix</a></li>
+        <li><a href="#test">The test</a></li>
+        <li><a href="#how">How I made it</a></li>
+        <li><a href="#links">Links</a></li>
+      </ol>
+    </nav>
+
+    <div class="body">
+      <p class="lede"><a href="https://github.com/kubernetes-sigs/jobset">JobSet</a> is a Kubernetes SIG project that runs a group of jobs as one, for example to train an AI model on many machines. I fixed a line that was only meant to write an error into the log but made the controller panic instead. This page walks through the problem, the fix and the test.</p>
+
+      <h2 id="symptom"><span class="n">01</span> The symptom</h2>
+      <p>A JobSet can have rules for what to do when one of its jobs fails. The rule <code>RestartJob</code>, for example, starts only the failed job again and leaves the others alone. It is an alpha feature behind a feature gate, so it is off unless you turn it on.</p>
+      <p>Turn the gate on, create a JobSet with such a rule, and turn the gate off again. When a job fails now, the controller cannot follow the rule. It should return an error that says so. Instead it panicked, and this is what it returned:</p>
+      <figure class="code"><figcaption>The error of the controller</figcaption>
+<pre tabindex="0" role="region" aria-label="Error message"><code>panic: odd number of arguments passed as key-value pairs for logging [recovered]</code></pre></figure>
+      <p>Nothing in there is about a job, a rule or a gate. The real reason is in the log as well, one entry earlier, but it is not the error that the controller works with. controller-runtime, the library below it, catches the panic, so the process stays up. Then it tries again and panics again, with a stack trace in the log every time.</p>
+
+      <h2 id="cause"><span class="n">02</span> Why it happens</h2>
+      <p>This is the place, in <code>executeFailurePolicy</code>:</p>
+      <figure class="code"><figcaption>executeFailurePolicy, before the fix (abridged)</figcaption>
+<pre tabindex="0" role="region" aria-label="Log call before the fix"><code>if err := applyFailurePolicyRuleAction(...); err != nil {
+<mark class="old">    log.Error(err, "applying FailurePolicyRuleAction %v", failurePolicyRuleAction)
+</mark>    return err
+}</code></pre></figure>
+      <p>It reads like <code>fmt.Printf</code>: a text with a <code>%v</code>, and the value that goes there. But this logger is logr, and logr does not fill in texts. After the message it wants pairs: a name and its value, a name and its value. This call gives it half a pair.</p>
+      <p>What happens with half a pair depends on how the logger was built. In production mode it writes a complaint into the log. In development mode it panics, so that the mistake cannot be overlooked. The <code>main.go</code> of JobSet sets <code>Development: true</code>.</p>
+      <ol class="timeline" role="list">
+        <li>A job fails. Its rule says <code>RestartJob</code>, but the gate is off.</li>
+        <li><code>applyFailurePolicyRuleAction</code> returns the right error.</li>
+        <li><code>executeFailurePolicy</code> wants to log this error before it passes it on. The logger finds half a pair and panics.</li>
+        <li class="stuck">The line <code>return err</code> is never reached. The right error is lost, and the next try ends the same way.</li>
+      </ol>
+      <p>Nothing had warned about it. The compiler accepts the call, because these arguments can be of any type. <code>go vet</code> has nothing to say about it. And all the older tests of the package pass with this line in place.</p>
+
+      <h2 id="fix"><span class="n">03</span> The fix</h2>
+      <p>Give the logger a whole pair:</p>
+      <figure class="code"><figcaption>executeFailurePolicy, after the fix (abridged)</figcaption>
+<pre tabindex="0" role="region" aria-label="Log call after the fix"><code>if err := applyFailurePolicyRuleAction(...); err != nil {
+<mark class="old">    log.Error(err, "applying FailurePolicyRuleAction %v", failurePolicyRuleAction)
+</mark><mark>    log.Error(err, "applying FailurePolicyRuleAction", "action", failurePolicyRuleAction)
+</mark>    return err
+}</code></pre></figure>
+      <p>Now the error is logged and returned. I looked for the same mistake in the rest of the repository and found no other. A linter called <code>loggercheck</code> finds it without running anything, but the project does not use it. I kept that out of the bug fix and offered it as a follow-up.</p>
+      <div class="note">
+        <p><strong>Why nobody saw it.</strong> This line only runs when something else has already gone wrong. On a good day nobody comes past it. On a bad day it stands in front of the thing that you are looking for.</p>
+      </div>
+
+      <h2 id="test"><span class="n">04</span> The test</h2>
+      <p><code>TestExecuteFailurePolicyReturnsActionError</code> turns the gate off, lets a job fail under each of the two rules that need it, and checks two things: nothing panics, and the right error comes back.</p>
+      <p>The logger is the important part. The test uses one in development mode, as <code>main.go</code> does:</p>
+      <figure class="code"><figcaption>The logger of the test</figcaption>
+<pre tabindex="0" role="region" aria-label="Logger of the test"><code>ctx := ctrl.LoggerInto(context.Background(),
+    zap.New(zap.UseDevMode(true), zap.WriteTo(io.Discard)))</code></pre></figure>
+      <p>Without this line, the test passes on the old code too, and shows nothing.</p>
+
+      <h2 id="how"><span class="n">05</span> How I made it</h2>
+      <p>Claude Code helped me review the code, find this line, write the test and draft the description. I reproduced the panic, checked that the new test fails without the fix, and went through every line of the change. The pull request says that AI helped.</p>
+
+      <h2 id="links"><span class="n">06</span> Links</h2>
+      <ul class="links" role="list">
+        <li><a href="https://github.com/kubernetes-sigs/jobset/pull/1429">Pull request #1429 on GitHub</a></li>
+        <li><a href="https://github.com/kubernetes-sigs/jobset/blob/main/pkg/controllers/failure_policy.go">pkg/controllers/failure_policy.go in JobSet</a></li>
+      </ul>
+      <p class="label">Code excerpts are abridged from JobSet, © The Kubernetes Authors, Apache License 2.0.</p>
+    </div>
+  </article>
+  </main>
+
+  <!-- "npm run build" in moon-src/ fills this in, from moon/facts.json -->
+  <nav class="walk" aria-label="More lamps">
+    <a href="kne-830.html" aria-keyshortcuts="ArrowLeft">
+      <span class="near" style="--x: 83.0%; --y: 65.2%; --tall-x: 80.1%; --tall-y: 71.1%">
+          <picture>
+            <source media="(max-width: 640px)" srcset="write-ups/kne-830-tall.webp" width="960" height="1480">
+            <img loading="lazy" src="write-ups/kne-830.webp" alt="" width="2400" height="1000">
+          </picture>
+          <picture class="glow">
+            <source media="(max-width: 640px)" srcset="write-ups/kne-830-tall-lamp.webp" width="960" height="1480">
+            <img loading="lazy" src="write-ups/kne-830-lamp.webp" alt="" width="2400" height="1000">
+          </picture>
+      </span>
+      <small>Previous lamp, KNE #830</small>
+      <b>Why “does not exist” meant no connection</b>
+    </a>
+    <a href="kueue-20824.html" aria-keyshortcuts="ArrowRight">
+      <span class="near" style="--x: 83.1%; --y: 64.4%; --tall-x: 75.4%; --tall-y: 71.3%">
+          <picture>
+            <source media="(max-width: 640px)" srcset="write-ups/kueue-tall.webp" width="960" height="1480">
+            <img loading="lazy" src="write-ups/kueue.webp" alt="" width="2400" height="1000">
+          </picture>
+          <picture class="glow">
+            <source media="(max-width: 640px)" srcset="write-ups/kueue-tall-lamp.webp" width="960" height="1480">
+            <img loading="lazy" src="write-ups/kueue-lamp.webp" alt="" width="2400" height="1000">
+          </picture>
+      </span>
+      <small>Next lamp, Kueue #20824</small>
+      <b>Why an old Workload could never be evicted</b>
+    </a>
+    <script type="speculationrules">{ "prefetch": [{ "where": { "selector_matches": ".walk a" }, "eagerness": "moderate" }] }</script>
+  </nav>
+
+  <footer>© 2026 Yu-Ting Pan&nbsp;· <a href="./">Home</a>&nbsp;· <a href="https://github.com/panyuti-ai">github.com/panyuti-ai</a></footer>
+
+</body>
+</html>

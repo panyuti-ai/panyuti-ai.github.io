@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why a copy of a device lost its asset tag · Yu-Ting Pan</title>
+<meta name="description" content="A write-up of orb-agent pull request #919: the copy of a device inside its own primary IP went to NetBox without the asset tag, because the tag was set after the copy was made. The bug, the fix and the test.">
+<link rel="canonical" href="https://panyuti-ai.github.io/orb-agent-919.html">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://panyuti-ai.github.io/orb-agent-919.html">
+<meta property="og:title" content="Why a copy of a device lost its asset tag">
+<meta property="og:description" content="A write-up of orb-agent pull request #919: the copy of a device inside its own primary IP went to NetBox without the asset tag, because the tag was set after the copy was made. The bug, the fix and the test.">
+<meta property="og:image" content="https://panyuti-ai.github.io/write-ups/orb-agent-share.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Night on the Moon. A lamp with a sign that says orb-agent #919, solved, and far behind it a white house, a rocket and more lamps.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#05070d">
+<link rel="preload" href="moon/fonts/shantell-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="moon/fonts/b612.woff2" as="font" type="font/woff2" crossorigin>
+<script>/* the lamp was off on the last visit */ try { if (localStorage.getItem('lamp') === 'off') document.documentElement.className = 'night'; } catch {}</script>
+<link rel="stylesheet" href="write-ups/style.css">
+<script src="write-ups/lamps.js" defer blocking="render"></script>
+</head>
+<body>
+  <header class="top">
+    <a href="./">Yu-Ting Pan</a>
+    <nav aria-label="Primary">
+      <a href="./#open-source">Open source</a>
+      <a href="https://github.com/panyuti-ai">GitHub</a>
+      <a href="./#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main>
+  <article>
+    <header class="head">
+      <div class="sky">
+        <div class="view"><div class="scene" style="--x: 80.1%; --y: 53.1%; --tall-x: 71.6%; --tall-y: 60.3%">
+          <picture>
+            <source media="(max-width: 640px)" srcset="write-ups/orb-agent-tall.webp" width="960" height="1480">
+            <img src="write-ups/orb-agent.webp" alt="" width="2400" height="1000" fetchpriority="high">
+          </picture>
+          <picture class="glow">
+            <source media="(max-width: 640px)" srcset="write-ups/orb-agent-tall-lamp.webp" width="960" height="1480">
+            <img src="write-ups/orb-agent-lamp.webp" alt="" width="2400" height="1000">
+          </picture>
+          <button class="switch" type="button" aria-label="Lamp" aria-keyshortcuts="L" hidden></button>
+        </div></div>
+        <p class="kicker">Open source&nbsp;· orb-agent</p>
+        <h1>Why a copy of a device <em>lost its asset tag</em></h1>
+      </div>
+      <p class="meta"><!-- git-merge icon: GitHub Octicons, MIT License, (c) GitHub, Inc. --><a class="state merged" href="https://github.com/netboxlabs/orb-agent/pull/919" aria-label="Merged: pull request #919 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M5.45 5.154A4.25 4.25 0 0 0 9.25 7.5h1.378a2.251 2.251 0 1 1 0 1.5H9.25A5.734 5.734 0 0 1 5 7.123v3.505a2.25 2.25 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.95-.218ZM4.25 13.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm8.5-4.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5ZM5 3.25a.75.75 0 1 0 0 .005V3.25Z"/></svg>Merged</a> <span>Pull request #919&nbsp;· Go&nbsp;· December 2026&nbsp;· merged in about 10&nbsp;hours</span></p>
+    </header>
+
+    <nav class="path" aria-label="On this page">
+      <ol>
+        <li><a href="#symptom">The symptom</a></li>
+        <li><a href="#cause">Why it happens</a></li>
+        <li><a href="#fix">The fix</a></li>
+        <li><a href="#test">The test</a></li>
+        <li><a href="#how">How I made it</a></li>
+        <li><a href="#links">Links</a></li>
+      </ol>
+    </nav>
+
+    <div class="body">
+      <p class="lede"><a href="https://github.com/netboxlabs/orb-agent">orb-agent</a> finds the devices in a network and records them in NetBox. I fixed a bug where one copy of a device was sent without its asset tag, the first thing that is used to tell which device it is. This page walks through the problem, the fix and the test.</p>
+
+      <h2 id="symptom"><span class="n">01</span> The symptom</h2>
+      <p>An asset tag is the sticker on a machine: a number that belongs to this one and to no other. You can set it in the config of orb-agent, or tell orb-agent where to read it from the device.</p>
+      <p>What orb-agent finds goes to Diode, the part of NetBox that takes in new data. For each device that arrives, Diode has to decide which device in NetBox it is, and the asset tag is the first field it uses for that.</p>
+      <p>In the gNMI discovery of orb-agent, one message holds the same device twice. There is the device itself. It has a primary IP address, the address sits on an interface, and the interface belongs to a device: the same one again, as a copy. NetBox needs this, because it only accepts a primary IP that is assigned to an interface of the same device.</p>
+      <p>The device on the outside had the asset tag. The copy on the inside did not. So for the copy, Diode could go by other fields than the one that you had chosen.</p>
+
+      <h2 id="cause"><span class="n">02</span> Why it happens</h2>
+      <p>orb-agent puts a device together step by step, and the steps were in the wrong order:</p>
+      <ol class="timeline" role="list">
+        <li>orb-agent has read the device: its name, its interfaces, its addresses.</li>
+        <li>It settles the name and the NetBox ID, if there is one.</li>
+        <li><code>AssignPrimaryIP</code> finds the primary IP and puts a copy of the device inside.</li>
+        <li class="stuck">Only now does the device get its asset tag. The copy has already been made, and it never gets one.</li>
+      </ol>
+      <figure class="code"><figcaption>The steps in the code, before the fix (abridged)</figcaption>
+<pre tabindex="0" role="region" aria-label="Order of the steps before the fix"><code>if blankName {
+    dev.Name = nil
+}
+...
+primaryIP := mapping.AssignPrimaryIP(entities, targetHostIP(t.Host)) // makes the copy
+if dev != nil {
+    ...
+<mark class="old">    if assetTag != "" {
+</mark><mark class="old">        dev.AssetTag = &amp;assetTag
+</mark><mark class="old">    }
+</mark>}</code></pre></figure>
+      <p>A copy shows one moment. What you set on the original later does not reach it. A comment in this place already said so for the name and the NetBox ID, but the asset tag was not part of it.</p>
+      <p>Nothing repaired the copy later, either. There is a step that tidies up such inner copies before everything is sent, <code>PruneNestedRefs</code>, but it leaves the device itself alone, with all that is inside.</p>
+
+      <h2 id="fix"><span class="n">03</span> The fix</h2>
+      <p>Set the asset tag before the copy is made:</p>
+      <figure class="code"><figcaption>The steps in the code, after the fix (abridged)</figcaption>
+<pre tabindex="0" role="region" aria-label="Order of the steps after the fix"><code>if blankName {
+    dev.Name = nil
+}
+<mark>if dev != nil &amp;&amp; assetTag != "" {
+</mark><mark>    dev.AssetTag = &amp;assetTag
+</mark><mark>}
+</mark>...
+primaryIP := mapping.AssignPrimaryIP(entities, targetHostIP(t.Host)) // the copy has it</code></pre></figure>
+      <p>The comment there now names all three things that have to be settled first: the name, the asset tag and the NetBox ID.</p>
+      <div class="note">
+        <p><strong>What remains.</strong> The order of the steps still matters. The next field that says which device it is has to be set before the copy, too. The comment is there for whoever adds it.</p>
+      </div>
+
+      <h2 id="test"><span class="n">04</span> The test</h2>
+      <p><code>TestRunnerAssetTagOnPrimaryIPDevice</code> lets orb-agent discover a pretend switch. The switch says that its name is <code>r1</code> and that it has the address 10.0.0.1/24. The config gives it the asset tag <code>RACK42-SLOT3</code>. Then the test opens the message that would have gone out, goes to the copy inside the primary IP, and looks for the tag.</p>
+      <p>There already was a test for the asset tag, but it looked at the device on the outside, and that one was right all along. The new test fails without the fix and passes with it.</p>
+
+      <h2 id="how"><span class="n">05</span> How I made it</h2>
+      <p>I worked on this with Claude Code, which helped me find the bug and write the fix and the test.</p>
+
+      <h2 id="links"><span class="n">06</span> Links</h2>
+      <ul class="links" role="list">
+        <li><a href="https://github.com/netboxlabs/orb-agent/pull/919">Pull request #919 on GitHub</a></li>
+        <li><a href="https://github.com/netboxlabs/orb-agent/blob/develop/orb-discovery/gnmi-discovery/policy/runner.go">gnmi-discovery/policy/runner.go in orb-agent</a></li>
+      </ul>
+      <p class="label">Code excerpts are abridged from orb-agent, © 2024 NetBox Labs, Inc., Apache License 2.0.</p>
+    </div>
+  </article>
+  </main>
+
+  <!-- "npm run build" in moon-src/ fills this in, from moon/facts.json -->
+  <nav class="walk" aria-label="More lamps">
+    <a href="gobgp-4010.html" aria-keyshortcuts="ArrowLeft">
+      <span class="near" style="--x: 83.3%; --y: 67.7%; --tall-x: 75.5%; --tall-y: 72.4%">
+          <picture>
+            <source media="(max-width: 640px)" srcset="write-ups/gobgp-tall.webp" width="960" height="1480">
+            <img loading="lazy" src="write-ups/gobgp.webp" alt="" width="2400" height="1000">
+          </picture>
+          <picture class="glow">
+            <source media="(max-width: 640px)" srcset="write-ups/gobgp-tall-lamp.webp" width="960" height="1480">
+            <img loading="lazy" src="write-ups/gobgp-lamp.webp" alt="" width="2400" height="1000">
+          </picture>
+      </span>
+      <small>Previous lamp, GoBGP #4010</small>
+      <b>Why a VPN route left with no route targets</b>
+    </a>
+    <a href="kne-837.html" aria-keyshortcuts="ArrowRight">
+      <span class="near" style="--x: 78.1%; --y: 69.5%; --tall-x: 35.8%; --tall-y: 82.6%">
+          <picture>
+            <source media="(max-width: 640px)" srcset="write-ups/kne-837-tall.webp" width="960" height="1480">
+            <img loading="lazy" src="write-ups/kne-837.webp" alt="" width="2400" height="1000">
+          </picture>
+          <picture class="glow">
+            <source media="(max-width: 640px)" srcset="write-ups/kne-837-tall-lamp.webp" width="960" height="1480">
+            <img loading="lazy" src="write-ups/kne-837-lamp.webp" alt="" width="2400" height="1000">
+          </picture>
+      </span>
+      <small>Next lamp, KNE #837</small>
+      <b>Why three nodes became one wrong name</b>
+    </a>
+    <script type="speculationrules">{ "prefetch": [{ "where": { "selector_matches": ".walk a" }, "eagerness": "moderate" }] }</script>
+  </nav>
+
+  <footer>© 2026 Yu-Ting Pan&nbsp;· <a href="./">Home</a>&nbsp;· <a href="https://github.com/panyuti-ai">github.com/panyuti-ai</a></footer>
+
+</body>
+</html>

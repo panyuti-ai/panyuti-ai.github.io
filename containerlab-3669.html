@@ -24,7 +24,7 @@
 <link rel="preload" href="moon/fonts/b612.woff2" as="font" type="font/woff2" crossorigin>
 <script>/* the lamp was off on the last visit */ try { if (localStorage.getItem('lamp') === 'off') document.documentElement.className = 'night'; } catch {}</script>
 <link rel="stylesheet" href="write-ups/style.css">
-<script src="write-ups/lamps.js" defer></script>
+<script src="write-ups/lamps.js" defer blocking="render"></script>
 </head>
 <body>
   <header class="top">
@@ -158,6 +158,32 @@ wg.Wait()</code></pre></figure>
     </div>
   </article>
   </main>
+
+  <!-- "npm run build" in moon-src/ fills this in, from moon/facts.json -->
+  <nav class="walk" aria-label="More lamps">
+    <a href="./" aria-keyshortcuts="ArrowLeft">
+      <span class="near house">
+          <img loading="lazy" src="moon/share.jpg" alt="" width="1200" height="630">
+      </span>
+      <small>The path starts here</small>
+      <b>Back to the house</b>
+    </a>
+    <a href="kne-829.html" aria-keyshortcuts="ArrowRight">
+      <span class="near" style="--x: 84.0%; --y: 60.8%; --tall-x: 80.2%; --tall-y: 73.1%">
+          <picture>
+            <source media="(max-width: 640px)" srcset="write-ups/kne-829-tall.webp" width="960" height="1480">
+            <img loading="lazy" src="write-ups/kne-829.webp" alt="" width="2400" height="1000">
+          </picture>
+          <picture class="glow">
+            <source media="(max-width: 640px)" srcset="write-ups/kne-829-tall-lamp.webp" width="960" height="1480">
+            <img loading="lazy" src="write-ups/kne-829-lamp.webp" alt="" width="2400" height="1000">
+          </picture>
+      </span>
+      <small>Next lamp, KNE #829</small>
+      <b>Why a health check blamed the wrong object</b>
+    </a>
+    <script type="speculationrules">{ "prefetch": [{ "where": { "selector_matches": ".walk a" }, "eagerness": "moderate" }] }</script>
+  </nav>
 
   <footer>© 2026 Yu-Ting Pan&nbsp;· <a href="./">Home</a>&nbsp;· <a href="https://github.com/panyuti-ai">github.com/panyuti-ai</a></footer>
 

@@ -26,13 +26,15 @@ The next build also writes the new fix into `index.html`, for visitors without J
 
 A write-up is a page of its own, in plain HTML. Copy [`kueue-20824.html`](../kueue-20824.html), change the words, and put the name of the new page into `moon/facts.json`, as `"more"` of that fix. For its pictures, add a view to `photos.mjs` and run `node photos.mjs` with the name of that view. It goes to the lamp of that fix, takes them, and tells where the light is, for `--x` and `--y` in the page.
 
+Then run `npm run build`. It puts the two lamps beside this one at the end of the page, the new one at the end of theirs, and the page into `sitemap.xml`.
+
 ## Change something else
 
 This needs [Node.js](https://nodejs.org) 22 or newer.
 
 ```sh
 npm install      # gets three.js, which draws, esbuild, which packs the code, and resvg, which turns the icon into a picture for phones
-npm run build    # writes ../index.html, the icons and ../moon/, everything that goes online
+npm run build    # writes ../index.html, the icons and ../moon/, and fills in the end of every write-up
 npm start        # shows it on http://localhost:8080
 npm test         # opens the real page and plays with it, about twelve minutes
 ```
@@ -49,7 +51,7 @@ The tests also need [Playwright](https://playwright.dev) with its Chromium.
 | `src/player.js`, `outdoors.js`, `rover.js`, `games.js`, `helm.js`, `stars.js` | walking and the things to do |
 | `src/panels.js`, `term.js`, `ui.js`, `page.html`, `style.css` | everything you can read |
 | `icon.mjs` | the icon, a patch with one stitch for every merged fix |
-| `photos.mjs` | the pictures of the write-ups, taken on this Moon |
+| `photos.mjs` | the pictures of the write-ups and of `404.html`, taken on this Moon |
 | `data/` | pictures, star places, and light that was worked out before |
 | `light/` | works that light out again. Only needed after a shape or a lamp has moved |
 | `test/` | the tests |

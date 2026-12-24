@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Not drawn yet · Yu-Ting Pan</title>
+<meta name="robots" content="noindex">
+<!-- GitHub shows this page for every address that does not exist, however deep. so all addresses in it begin at the top -->
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="theme-color" content="#05070d">
+<link rel="preload" href="/moon/fonts/shantell-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/moon/fonts/b612.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/write-ups/style.css">
+<style>
+/* the ground at the end of the path, that nobody has drawn yet. when somebody comes, the door there becomes real and opens */
+html {
+  background: #05070d;
+  color-scheme: dark;
+}
+.sky {
+  min-height: 100svh;
+  padding-block: clamp(76px, 14svh, 140px) 40px;
+}
+.sky::after {
+  display: none;
+}
+.sky h1 {
+  font-size: clamp(36px, min(9.2vw, 9svh), 108px);
+  max-width: 8em;
+}
+.sky p:not(.kicker) {
+  position: relative;
+  max-width: 25em;
+  margin: clamp(12px, 2.4svh, 22px) 0 0;
+  line-height: 1.6;
+  text-shadow: 0 1px 8px #000;
+}
+.sky p a {
+  color: #fff;
+}
+.scene {
+  --x: 21%;
+  --y: 78.3%;
+  left: calc((100cqw - var(--w)) * 0.1);
+  top: calc(100cqh - var(--h));
+}
+@property --grown {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 90%;
+}
+.real {
+  position: absolute;
+  inset: 0;
+  mask-image: radial-gradient(circle at var(--x) var(--y), #000 calc(var(--grown, 90%) - 20%), transparent var(--grown, 90%));
+}
+.door {
+  position: absolute;
+  inset: 55.5% 73% 0 12%;
+  border-radius: 12px;
+  outline-color: #fff;
+  outline-offset: -4px;
+}
+.door::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(closest-side, #ffdf9e, transparent);
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.door:is(:hover, :focus-visible)::after {
+  opacity: 0.4;
+}
+@media (max-aspect-ratio: 1/1) {
+  .scene {
+    --shape: 0.6486;
+    --x: 39.6%;
+    --y: 79.9%;
+    left: calc((100cqw - var(--w)) * 0.3);
+  }
+  .door {
+    inset: 58.5% 45% 0 23.5%;
+  }
+}
+/* a phone so small that the top line needs two lines */
+@media (max-width: 350px) {
+  .sky {
+    padding-top: 100px;
+  }
+  .sky p:not(.kicker) {
+    font-size: 15px;
+    line-height: 1.5;
+  }
+}
+/* a phone on its side */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .sky p:not(.kicker) {
+    max-width: 40em;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .real {
+    animation: grow 2.6s 0.9s cubic-bezier(0.5, 0, 0.3, 1) backwards;
+  }
+}
+@keyframes grow {
+  from {
+    --grown: 0%;
+  }
+}
+</style>
+</head>
+<body>
+  <header class="top">
+    <a href="/">Yu-Ting Pan</a>
+    <nav aria-label="Primary">
+      <a href="/#open-source">Open source</a>
+      <a href="https://github.com/panyuti-ai">GitHub</a>
+      <a href="/#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main class="sky">
+    <div class="view"><div class="scene">
+      <picture>
+        <source media="(max-aspect-ratio: 1/1)" srcset="/write-ups/door-tall.webp" width="960" height="1480">
+        <img src="/write-ups/door.webp" alt="" width="2400" height="1000" fetchpriority="high">
+      </picture>
+      <picture class="real">
+        <source media="(max-aspect-ratio: 1/1)" srcset="/write-ups/door-tall-open.webp" width="960" height="1480">
+        <img src="/write-ups/door-open.webp" alt="" width="2400" height="1000">
+      </picture>
+      <a class="door" href="/" aria-label="The door home"></a>
+    </div></div>
+    <p class="kicker">404&nbsp;· Page not found</p>
+    <h1>This part is <em>not drawn yet</em></h1>
+    <p>There is no page at this address. The link may be old, or a letter may be missing. The door takes you home. Or see <a href="/#open-source">all my fixes in one list</a>.</p>
+  </main>
+</body>
+</html>

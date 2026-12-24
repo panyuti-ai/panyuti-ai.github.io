@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why kubeadm gave up on a healthy kubelet · Yu-Ting Pan</title>
+<meta name="description" content="A write-up of Kubernetes pull request #145202: kubeadm init kept asking for the kubelet at an address that a patch had changed, and failed after four minutes. The bug, the fix, the test and the review.">
+<link rel="canonical" href="https://panyuti-ai.github.io/kubernetes-145202.html">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://panyuti-ai.github.io/kubernetes-145202.html">
+<meta property="og:title" content="Why kubeadm gave up on a healthy kubelet">
+<meta property="og:description" content="A write-up of Kubernetes pull request #145202: kubeadm init kept asking for the kubelet at an address that a patch had changed, and failed after four minutes. The bug, the fix, the test and the review.">
+<meta property="og:image" content="https://panyuti-ai.github.io/write-ups/kubernetes-share.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Night on the Moon. A lamp with a sign that says Kubernetes #145202, solved, and behind it the Earth, the Milky Way and ground that is still a blue drawing.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#05070d">
+<link rel="preload" href="moon/fonts/shantell-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="moon/fonts/b612.woff2" as="font" type="font/woff2" crossorigin>
+<script>/* the lamp was off on the last visit */ try { if (localStorage.getItem('lamp') === 'off') document.documentElement.className = 'night'; } catch {}</script>
+<link rel="stylesheet" href="write-ups/style.css">
+<script src="write-ups/lamps.js" defer blocking="render"></script>
+</head>
+<body>
+  <header class="top">
+    <a href="./">Yu-Ting Pan</a>
+    <nav aria-label="Primary">
+      <a href="./#open-source">Open source</a>
+      <a href="https://github.com/panyuti-ai">GitHub</a>
+      <a href="./#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main>
+  <article>
+    <header class="head">
+      <div class="sky">
+        <div class="view"><div class="scene" style="--x: 84.8%; --y: 59.1%; --tall-x: 77.9%; --tall-y: 65.4%">
+          <picture>
+            <source media="(max-width: 640px)" srcset="write-ups/kubernetes-tall.webp" width="960" height="1480">
+            <img src="write-ups/kubernetes.webp" alt="" width="2400" height="1000" fetchpriority="high">
+          </picture>
+          <picture class="glow">
+            <source media="(max-width: 640px)" srcset="write-ups/kubernetes-tall-lamp.webp" width="960" height="1480">
+            <img src="write-ups/kubernetes-lamp.webp" alt="" width="2400" height="1000">
+          </picture>
+          <button class="switch" type="button" aria-label="Lamp" aria-keyshortcuts="L" hidden></button>
+        </div></div>
+        <p class="kicker">Open source&nbsp;· Kubernetes</p>
+        <h1>Why kubeadm gave up on a <em>healthy kubelet</em></h1>
+      </div>
+      <p class="meta"><!-- git-merge icon: GitHub Octicons, MIT License, (c) GitHub, Inc. --><a class="state merged" href="https://github.com/kubernetes/kubernetes/pull/145202" aria-label="Merged: pull request #145202 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M5.45 5.154A4.25 4.25 0 0 0 9.25 7.5h1.378a2.251 2.251 0 1 1 0 1.5H9.25A5.734 5.734 0 0 1 5 7.123v3.505a2.25 2.25 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.95-.218ZM4.25 13.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm8.5-4.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5ZM5 3.25a.75.75 0 1 0 0 .005V3.25Z"/></svg>Merged</a> <span>Pull request #145202&nbsp;· Go&nbsp;· December 2026&nbsp;· planned for v1.39</span></p>
+    </header>
+
+    <nav class="path" aria-label="On this page">
+      <ol>
+        <li><a href="#symptom">The symptom</a></li>
+        <li><a href="#cause">Why it happens</a></li>
+        <li><a href="#fix">The fix</a></li>
+        <li><a href="#test">The test</a></li>
+        <li><a href="#review">The review</a></li>
+        <li><a href="#how">How I made it</a></li>
+        <li><a href="#links">Links</a></li>
+      </ol>
+    </nav>
+
+    <div class="body">
+      <p class="lede"><a href="https://github.com/kubernetes/kubernetes/tree/master/cmd/kubeadm">kubeadm</a> is the tool that sets up a Kubernetes cluster. I fixed a bug where <code>kubeadm init</code> waited four minutes for a kubelet that was running fine, and then gave up. This page walks through the problem, the fix, the test and the review.</p>
+
+      <h2 id="symptom"><span class="n">01</span> The symptom</h2>
+      <p>Every machine in a cluster runs a kubelet, the program that starts the containers there. <code>kubeadm init</code> sets up the first machine: it writes the config file of the kubelet, starts the kubelet, and then keeps asking its health check, <code>/healthz</code>, until the answer is good.</p>
+      <p>The health check listens on <code>127.0.0.1:10248</code> unless you want something else. One way to change it is a patch, a small file in a folder that you pass with <code>--patches</code>. This one is called <code>kubeletconfiguration.yaml</code>:</p>
+      <figure class="code"><figcaption>A patch for the config of the kubelet</figcaption>
+<pre tabindex="0" role="region" aria-label="Patch file"><code>healthzBindAddress: 127.0.0.2
+healthzPort: 10300</code></pre></figure>
+      <p>The kubelet does what the patch says, and answers on port 10300. But kubeadm goes on asking on port 10248, where nobody is listening. After four minutes it prints an error and stops, on a machine where nothing is wrong.</p>
+
+      <h2 id="cause"><span class="n">02</span> Why it happens</h2>
+      <p><code>kubeadm init</code> works in phases, one after the other. The patch got lost between two of them:</p>
+      <ol class="timeline" role="list">
+        <li><code>kubelet-start</code> takes the kubelet config that kubeadm holds in memory. It applies the patch to a copy and writes that copy to the config file of the kubelet.</li>
+        <li>The kubelet reads the file. Its health check now listens at the new address.</li>
+        <li><code>wait-control-plane</code> comes next. It takes the address from the config in memory, and nobody ever applied the patch there.</li>
+        <li class="stuck">It asks at the old address twice a second, for four minutes, while the kubelet answers at the new one. Then <code>kubeadm init</code> fails.</li>
+      </ol>
+      <p><code>kubeadm join</code>, which adds more machines to the cluster, had the same bug, and it was fixed there in 2024 (<a href="https://github.com/kubernetes/kubernetes/pull/126224">#126224</a>). <code>kubeadm init</code> still had it.</p>
+
+      <h2 id="fix"><span class="n">03</span> The fix</h2>
+      <p>The short way would be to apply the patch to the config in memory, as <code>kubeadm join</code> does. But <code>kubeadm init</code> still needs that config. The next phase, <code>upload-config</code>, stores it in the cluster, and every machine that joins later starts from it. A patch that was meant for one machine would have reached all of them.</p>
+      <p>So the new function patches a copy, takes two values out of it, and leaves the original alone:</p>
+      <figure class="code"><figcaption>The new function (abridged)</figcaption>
+<pre tabindex="0" role="region" aria-label="New function"><code>func getKubeletHealthzAddressAndPort(
+    cfg *kubeadmapi.ClusterConfiguration, patchesDir string) (string, int32, error) {
+    if len(patchesDir) != 0 {
+        cfg = cfg.DeepCopy()
+        if err := kubeletphase.ApplyPatchesToConfig(cfg, patchesDir); err != nil {
+            return "", 0, errors.Wrap(err, ...)
+        }
+    }
+    ...
+    return kubeletConfigTyped.HealthzBindAddress,
+        ptr.Deref(kubeletConfigTyped.HealthzPort, constants.KubeletHealthzPort), nil
+}</code></pre></figure>
+      <p>The phase now waits at the address that comes back:</p>
+      <figure class="code"><figcaption>runWaitControlPlanePhase (abridged)</figcaption>
+<pre tabindex="0" role="region" aria-label="Changed call"><code><mark>healthzAddress, healthzPort, err := getKubeletHealthzAddressAndPort(
+</mark><mark>    &amp;data.Cfg().ClusterConfiguration, data.PatchesDir())
+</mark>...
+<mark class="old">if err := waiter.WaitForKubelet(kubeletConfigTyped.HealthzBindAddress,
+</mark><mark class="old">    *kubeletConfigTyped.HealthzPort); err != nil {
+</mark><mark>if err := waiter.WaitForKubelet(healthzAddress, healthzPort); err != nil {
+</mark></code></pre></figure>
+      <p>A patch can also set the port to <code>null</code>. The kubelet then uses its default, 10248, and so does the new function.</p>
+      <div class="note">
+        <p><strong>What it does not cover.</strong> A patch that removes these fields, instead of changing them, still leaves the old values in memory. That comes from <code>ApplyPatchesToConfig</code>, which <code>kubeadm join</code> uses too. So I left it out of this fix and wrote it down in the pull request.</p>
+      </div>
+
+      <h2 id="test"><span class="n">04</span> The test</h2>
+      <p>The new unit test asks the function for the address and the port in four cases: without a patch, with a patch that changes both, with a patch that sets the port to <code>null</code>, and with a patch that cannot be applied and has to end in an error.</p>
+      <p>After every case it also checks that the original config still holds its old values. This is what guards the copy. Without the line <code>cfg = cfg.DeepCopy()</code>, the test fails:</p>
+      <figure class="code"><figcaption>The test, without the copy</figcaption>
+<pre tabindex="0" role="region" aria-label="Failing test"><code>the KubeletConfiguration in the ClusterConfiguration changed to 127.0.0.2:10300,
+expected it to stay 127.0.0.3:10299</code></pre></figure>
+
+      <h2 id="review"><span class="n">05</span> The review</h2>
+      <p>I opened the pull request on 20 December. On 23 December a kubeadm maintainer went through it, and I answered the same day. Most of the requests made the change smaller: fewer comments in the code, an error message that does not guess the reason, one function that returns only the address, the port and an error, and a test for just that function instead of the whole waiting.</p>
+      <p>The line with <code>DeepCopy</code> came out of the review, too. The maintainer asked why I built a second config when there already was one. I said that I did not want to change the shared one, and asked if I could use <code>cfg.DeepCopy()</code> instead. The answer was yes. I put everything into one commit, got <code>/lgtm</code> and <code>/approve</code>, and it merged less than three hours later.</p>
+
+      <h2 id="how"><span class="n">06</span> How I made it</h2>
+      <p>I worked on this with Claude Code, which helped me look for the bug, write the fix and the test, and review the change. I went through the change and the test results myself, and the pull request says that AI helped.</p>
+
+      <h2 id="links"><span class="n">07</span> Links</h2>
+      <ul class="links" role="list">
+        <li><a href="https://github.com/kubernetes/kubernetes/pull/145202">Pull request #145202 on GitHub</a></li>
+        <li><a href="https://github.com/kubernetes/kubernetes/pull/126224">The same fix for kubeadm join: #126224</a></li>
+        <li><a href="https://github.com/kubernetes/kubeadm/issues/3091">The report about kubeadm join: kubeadm issue #3091</a></li>
+        <li><a href="https://github.com/kubernetes/kubernetes/blob/master/cmd/kubeadm/app/cmd/phases/init/waitcontrolplane.go">phases/init/waitcontrolplane.go in Kubernetes</a></li>
+      </ul>
+      <p class="label">Code excerpts are abridged from Kubernetes, © The Kubernetes Authors, Apache License 2.0.</p>
+    </div>
+  </article>
+  </main>
+
+  <!-- "npm run build" in moon-src/ fills this in, from moon/facts.json -->
+  <nav class="walk" aria-label="More lamps">
+    <a href="kne-837.html" aria-keyshortcuts="ArrowLeft">
+      <span class="near" style="--x: 78.1%; --y: 69.5%; --tall-x: 35.8%; --tall-y: 82.6%">
+          <picture>
+            <source media="(max-width: 640px)" srcset="write-ups/kne-837-tall.webp" width="960" height="1480">
+            <img loading="lazy" src="write-ups/kne-837.webp" alt="" width="2400" height="1000">
+          </picture>
+          <picture class="glow">
+            <source media="(max-width: 640px)" srcset="write-ups/kne-837-tall-lamp.webp" width="960" height="1480">
+            <img loading="lazy" src="write-ups/kne-837-lamp.webp" alt="" width="2400" height="1000">
+          </picture>
+      </span>
+      <small>Previous lamp, KNE #837</small>
+      <b>Why three nodes became one wrong name</b>
+    </a>
+    <a href="./#open-source" aria-keyshortcuts="ArrowRight">
+      <span class="near door" style="--x: 21%; --y: 78.3%; --tall-x: 39.6%; --tall-y: 79.9%">
+          <picture>
+            <source media="(max-width: 640px)" srcset="write-ups/door-tall.webp" width="960" height="1480">
+            <img loading="lazy" src="write-ups/door.webp" alt="" width="2400" height="1000">
+          </picture>
+          <picture class="glow">
+            <source media="(max-width: 640px)" srcset="write-ups/door-tall-open.webp" width="960" height="1480">
+            <img loading="lazy" src="write-ups/door-open.webp" alt="" width="2400" height="1000">
+          </picture>
+      </span>
+      <small>The path ends here, for now</small>
+      <b>All the fixes in one list</b>
+    </a>
+    <script type="speculationrules">{ "prefetch": [{ "where": { "selector_matches": ".walk a" }, "eagerness": "moderate" }] }</script>
+  </nav>
+
+  <footer>© 2026 Yu-Ting Pan&nbsp;· <a href="./">Home</a>&nbsp;· <a href="https://github.com/panyuti-ai">github.com/panyuti-ai</a></footer>
+
+</body>
+</html>
