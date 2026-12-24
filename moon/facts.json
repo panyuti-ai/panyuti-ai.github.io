@@ -1,0 +1,442 @@
+{
+  "fix": [
+    {
+      "id": "kubeadm",
+      "name": "Kubernetes",
+      "repo": "kubernetes/kubernetes",
+      "what": "runs containers across many machines",
+      "stars": "128k",
+      "pr": "#145202",
+      "fix": 28,
+      "test": 108,
+      "when": "23 December 2026",
+      "q": "Why did <code>kubeadm init</code> give up on a kubelet that was perfectly healthy?",
+      "short": "The setup kept asking at the wrong door, and gave up after four minutes.",
+      "cause": "With <code>--patches</code> you can give the kubelet another address for its health check. The patch reached the kubelet, but not the step that waits for it. So <code>kubeadm init</code> kept asking at the old address and failed after four minutes.",
+      "did": "Read the address and the port from a patched copy of the config. The original stays as it was, because kubeadm uploads it to the cluster later. A new unit test checks four cases.",
+      "link": [
+        "kubernetes/kubernetes/pull/145202",
+        "Pull request #145202"
+      ],
+      "extra": "Merged within three days, planned for v1.39.",
+      "code": [
+        [
+          "-",
+          "if err := waiter.WaitForKubelet(kubeletConfigTyped.HealthzBindAddress, *kubeletConfigTyped.HealthzPort); err != nil {"
+        ],
+        [
+          "+",
+          "healthzAddress, healthzPort, err := getKubeletHealthzAddressAndPort(&data.Cfg().ClusterConfiguration, data.PatchesDir())"
+        ],
+        [
+          " ",
+          "…"
+        ],
+        [
+          "+",
+          "if err := waiter.WaitForKubelet(healthzAddress, healthzPort); err != nil {"
+        ]
+      ],
+      "play": [
+        "wrongdoor",
+        "Watch it happen"
+      ],
+      "bad": "It asks at the old address until the time is up",
+      "good": "It asks where the kubelet really is, and goes on"
+    },
+    {
+      "id": "kueue",
+      "name": "Kueue",
+      "repo": "kubernetes-sigs/kueue",
+      "what": "job queueing for Kubernetes",
+      "stars": "3k",
+      "pr": "#20824",
+      "fix": 15,
+      "test": 204,
+      "when": "11 December 2026",
+      "q": "Why could an old Workload never be evicted, even after it was deleted?",
+      "short": "An old job could never be removed from the cluster.",
+      "cause": "A newer check validates the labels and annotations of each PodSet template. It ran on every update, even when nothing in them had changed. So a Workload stored before the check existed was rejected every time, including Kueue's own updates to evict it, deactivate it or remove its finalizer.",
+      "did": "Validate that metadata on update only when it changes. New or changed invalid values are still rejected. Unit tests and an integration test against a real API server fail without the fix and pass with it.",
+      "link": [
+        "kubernetes-sigs/kueue/pull/20824",
+        "Pull request #20824"
+      ],
+      "extra": "Backported to two released versions: <a href=\"https://github.com/kubernetes-sigs/kueue/pull/21033\">#21033</a> for release-0.20 and <a href=\"https://github.com/kubernetes-sigs/kueue/pull/21036\">#21036</a> for release-0.21.",
+      "more": "kueue-20824.html",
+      "code": [
+        [
+          "+",
+          "if oldPs == nil || !maps.Equal(ps.Template.Labels, oldPs.Template.Labels) {"
+        ],
+        [
+          " ",
+          "\tallErrs = append(allErrs, metav1validation.ValidateLabels(…)...)"
+        ],
+        [
+          "+",
+          "}"
+        ]
+      ],
+      "bad": "Rejected on every update, so it stays forever",
+      "good": "Nothing changed, so it is let through and evicted"
+    },
+    {
+      "id": "gobgp",
+      "name": "GoBGP",
+      "repo": "osrg/gobgp",
+      "what": "a BGP router written in Go",
+      "stars": "4k",
+      "pr": "#4010",
+      "fix": 5,
+      "test": 64,
+      "when": "17 December 2026",
+      "q": "Why did a VPN route leave its VRF with no route targets, so no other router imported it?",
+      "short": "A route went out without its address label, so nobody took it.",
+      "cause": "When a VRF peer sent only route targets, GoBGP stripped them and marked that attribute as deleted on the path. It then set the VRF's export route targets, but the old “deleted” mark stayed, and reads check that mark first. This broke in an earlier change (#3994).",
+      "did": "Setting an attribute now clears its “deleted” mark. Two tests fail without the fix and pass with it.",
+      "link": [
+        "osrg/gobgp/commit/37d7682afa50ad4636d5002f88f9bb8205d7194b",
+        "Commit 37d7682"
+      ],
+      "extra": "The maintainer applied the commit to master and closed <a href=\"https://github.com/osrg/gobgp/pull/4010\">pull request #4010</a> with “Merged, thanks.”",
+      "code": [
+        [
+          "+",
+          "if slices.Contains(path.dels, a.GetType()) {"
+        ],
+        [
+          "+",
+          "\tpath.dels = slices.DeleteFunc(path.dels, func(t bgp.BGPAttrType) bool { return t == a.GetType() })"
+        ],
+        [
+          "+",
+          "}"
+        ]
+      ],
+      "bad": "It leaves with no route target, and nobody imports it",
+      "good": "It keeps its route target and gets imported"
+    },
+    {
+      "id": "containerlab",
+      "name": "containerlab",
+      "repo": "srl-labs/containerlab",
+      "what": "network labs built from containers",
+      "stars": "3k",
+      "pr": "#3669",
+      "fix": 18,
+      "test": 41,
+      "when": "6 December 2026",
+      "q": "Why did cancelling a deploy sometimes leave the cleanup hanging forever?",
+      "short": "Cancel a deploy, and the cleanup could hang forever.",
+      "cause": "The cleanup kept handing nodes to delete workers that had already stopped. Nobody was left to take them, so it waited forever.",
+      "did": "Stop handing out nodes once the deploy is cancelled. Shipped with a regression test.",
+      "link": [
+        "srl-labs/containerlab/pull/3669",
+        "Pull request #3669"
+      ],
+      "extra": "Merged the same day it was opened.",
+      "more": "containerlab-3669.html",
+      "code": [
+        [
+          "-",
+          "concurrentChan <- n"
+        ],
+        [
+          "+",
+          "select {"
+        ],
+        [
+          "+",
+          "case concurrentChan <- n:"
+        ],
+        [
+          "+",
+          "case <-ctx.Done():"
+        ],
+        [
+          "+",
+          "}"
+        ]
+      ],
+      "bad": "The next node waits for a worker that is gone",
+      "good": "The rest are skipped and the cleanup returns"
+    },
+    {
+      "id": "jobset",
+      "name": "JobSet",
+      "repo": "kubernetes-sigs/jobset",
+      "what": "runs groups of jobs, for example to train AI models",
+      "stars": "353",
+      "pr": "#1429",
+      "fix": 1,
+      "test": 53,
+      "when": "9 December 2026",
+      "q": "Why did one failed restart rule crash the JobSet controller?",
+      "short": "One failed restart rule crashed the whole controller.",
+      "cause": "A printf-style log call. logr reads the extra argument as half of a key/value pair, and the development-mode logger the controller runs with panics on that.",
+      "did": "Pass the action as a key/value pair. A unit test with the development-mode logger fails without the fix and passes with it.",
+      "link": [
+        "kubernetes-sigs/jobset/pull/1429",
+        "Pull request #1429"
+      ],
+      "extra": "Approved and merged within a day.",
+      "code": [
+        [
+          "-",
+          "log.Error(err, \"applying FailurePolicyRuleAction %v\", failurePolicyRuleAction)"
+        ],
+        [
+          "+",
+          "log.Error(err, \"applying FailurePolicyRuleAction\", \"action\", failurePolicyRuleAction)"
+        ]
+      ],
+      "bad": "The controller panics while writing its log",
+      "good": "It writes the log and returns the error"
+    },
+    {
+      "id": "orb-agent",
+      "name": "orb-agent",
+      "repo": "netboxlabs/orb-agent",
+      "what": "finds network devices and records them in NetBox",
+      "stars": "113",
+      "pr": "#919",
+      "fix": 6,
+      "test": 43,
+      "when": "17 December 2026",
+      "q": "Why did a device's copy in its own primary IP go to NetBox without its asset tag?",
+      "short": "A copy was made one step too early and lost its asset tag.",
+      "cause": "orb-agent's gNMI discovery puts a copy of each device inside the device's primary IP. The asset tag, the first field NetBox's Diode uses to match a device, was set only after that copy was made, and nothing filled it in later.",
+      "did": "Set the asset tag before the copy is made, next to the name and the NetBox ID, which were already set there. A test fails without the fix and passes with it.",
+      "link": [
+        "netboxlabs/orb-agent/pull/919",
+        "Pull request #919"
+      ],
+      "extra": "Merged within a day of opening.",
+      "code": [
+        [
+          "+",
+          "if dev != nil && assetTag != \"\" {"
+        ],
+        [
+          "+",
+          "\tdev.AssetTag = &assetTag"
+        ],
+        [
+          "+",
+          "}"
+        ],
+        [
+          " ",
+          "…"
+        ],
+        [
+          "-",
+          "if assetTag != \"\" {"
+        ],
+        [
+          "-",
+          "\tdev.AssetTag = &assetTag"
+        ],
+        [
+          "-",
+          "}"
+        ]
+      ],
+      "bad": "Copied first, tagged later: the copy has no tag",
+      "good": "Tagged first, copied later: both have the tag"
+    },
+    {
+      "id": "kne-829",
+      "name": "KNE",
+      "repo": "openconfig/kne",
+      "what": "emulated networks on Kubernetes",
+      "stars": "261",
+      "pr": "#829",
+      "fix": 14,
+      "test": 93,
+      "when": "7 December 2026",
+      "q": "Why did a failed health check blame the wrong object?",
+      "short": "A health check failed and blamed the wrong thing.",
+      "cause": "The error printed the type it expected instead of the one that arrived, and dropped the watch's real error.",
+      "did": "Return the real cause, still checkable with <code>errors.Is</code>, and stop the watches. Six new test cases.",
+      "link": [
+        "openconfig/kne/pull/829",
+        "Pull request #829"
+      ],
+      "extra": "Approved and merged the same day it was opened.",
+      "code": [
+        [
+          "-",
+          "return fmt.Errorf(\"invalid object type: %T\", d)"
+        ],
+        [
+          "+",
+          "return fmt.Errorf(\"invalid object type: %T\", e.Object)"
+        ]
+      ],
+      "bad": "The message names the type it was hoping for",
+      "good": "The message carries the real cause"
+    },
+    {
+      "id": "kne-830",
+      "name": "KNE",
+      "repo": "openconfig/kne",
+      "what": "emulated networks on Kubernetes",
+      "stars": "261",
+      "pr": "#830",
+      "fix": 4,
+      "test": 24,
+      "when": "8 December 2026",
+      "q": "Why did <code>kne delete</code> say the topology did not exist when the cluster was only unreachable?",
+      "short": "It said “does not exist” when it only had no connection.",
+      "cause": "Every error from the namespace lookup was reported as “does not exist”, even “connection refused”.",
+      "did": "Say “does not exist” only for NotFound, and wrap every other error. Shipped with a regression test.",
+      "link": [
+        "openconfig/kne/pull/830",
+        "Pull request #830"
+      ],
+      "extra": "For <a href=\"https://github.com/openconfig/kne/issues/828\">issue #828</a>.",
+      "code": [
+        [
+          "+",
+          "if apierrors.IsNotFound(err) {"
+        ],
+        [
+          " ",
+          "\treturn fmt.Errorf(\"topology %q does not exist in cluster\", m.topo.Name)"
+        ],
+        [
+          "+",
+          "}"
+        ],
+        [
+          "+",
+          "return fmt.Errorf(\"failed to get namespace for topology %q: %w\", m.topo.Name, err)"
+        ]
+      ],
+      "bad": "You go looking for something that never went missing",
+      "good": "You learn the connection is the problem"
+    },
+    {
+      "id": "kne-837",
+      "name": "KNE",
+      "repo": "openconfig/kne",
+      "what": "emulated networks on Kubernetes",
+      "stars": "261",
+      "pr": "#837",
+      "fix": 29,
+      "test": 75,
+      "when": "21 December 2026",
+      "q": "Why did <code>kne deploy</code> with Google Artifact Registry fail on multi-node clusters?",
+      "short": "Several node names stuck together into one wrong name.",
+      "cause": "kind prints one node name per line, but the code split the list on spaces, so several nodes became one bogus name.",
+      "did": "Read the list line by line, and skip kind's notices and its load balancer container. The new tests fail on the old code; also checked by hand on a real three-node cluster.",
+      "link": [
+        "openconfig/kne/pull/837",
+        "Pull request #837"
+      ],
+      "extra": "",
+      "code": [
+        [
+          "-",
+          "for _, n := range strings.Split(string(out), \" \") {"
+        ],
+        [
+          "+",
+          "for _, line := range strings.Split(string(out), \"\\n\") {"
+        ]
+      ],
+      "bad": "Three names stick together and match no node",
+      "good": "Each name reaches its own node"
+    },
+    {
+      "id": "kubernetes",
+      "name": "Kubernetes",
+      "repo": "kubernetes/kubernetes",
+      "what": "runs containers across many machines",
+      "stars": "128k",
+      "pr": "#144732",
+      "fix": 3,
+      "test": 68,
+      "when": "",
+      "wait": true,
+      "q": "Why did a missing namespace come back as a 500 instead of a 404?",
+      "short": "“Not found” came back as “the server broke”.",
+      "cause": "The PodNodeSelector admission plugin replaced every namespace lookup error with “does not exist”, so its check for NotFound could never be true.",
+      "did": "Return the lookup error unchanged. A unit test fails on the old code and passes with the fix.",
+      "link": [
+        "kubernetes/kubernetes/pull/144732",
+        "Pull request #144732"
+      ],
+      "extra": "",
+      "code": [
+        [
+          "-",
+          "if err != nil {"
+        ],
+        [
+          "-",
+          "\treturn nil, fmt.Errorf(\"namespace %s does not exist\", name)"
+        ],
+        [
+          "-",
+          "}"
+        ],
+        [
+          "+",
+          "return p.client.CoreV1().Namespaces().Get(context.TODO(), name, metav1.GetOptions{})"
+        ]
+      ],
+      "bad": "500: it looks like the server broke",
+      "good": "404: there is no such namespace"
+    }
+  ],
+  "tools": [
+    {
+      "name": "eli3",
+      "kind": "a Claude Code skill",
+      "url": "https://github.com/panyuti-ai/eli3-until-i-understand",
+      "q": "Why does a simple explanation still not click?",
+      "d": "Readable is not the same as understandable. <code>/eli3</code> explains a new field in five steps, always in the same order, with one analogy all the way through. Then it asks which step didn't click and explains only that step again."
+    },
+    {
+      "name": "heist-crew",
+      "kind": "a Claude Code plugin",
+      "url": "https://github.com/panyuti-ai/heist-crew",
+      "q": "Am I asking AI for too little?",
+      "d": "Turns an ordinary request into a more ambitious one and asks before running it. Then a separate judge agent, which never sees how the work was made, grades the result against criteria fixed before the work started."
+    },
+    {
+      "name": "anti-ai-slop-design",
+      "kind": "a Claude skill",
+      "url": "https://github.com/panyuti-ai/anti-ai-slop-design",
+      "q": "Why does AI design always look the same?",
+      "d": "I turned a public interview with a designer who builds Claude's design tools into ten rules: give context, ask for breadth, then converge."
+    }
+  ],
+  "cert": [
+    [
+      "https://coursera.org/verify/specialization/YJT2PAKYDBRK",
+      "AI Infrastructure"
+    ],
+    [
+      "https://coursera.org/verify/specialization/XLO0JYTLBAC4",
+      "AI Infrastructure: Deployment, Networking, and Storage"
+    ],
+    [
+      "https://coursera.org/verify/specialization/3L1XK2Q4ICVG",
+      "Architecting with Google Kubernetes Engine"
+    ]
+  ],
+  "mail": "panyouting1124@gmail.com",
+  "about": "I like walking into a field I don't know yet. When a question won't leave me alone, I build the answer with AI agents. When the lesson is worth keeping, I turn it into a skill so the agent knows it next time.",
+  "work": [
+    "Go, JavaScript (Node.js, Express, PostgreSQL) and Python",
+    "Kubernetes and networking",
+    "Claude Code every day, Codex CLI next to it",
+    "MCP and LLM APIs"
+  ],
+  "desc": "Yu-Ting Pan, software engineer in Taiwan. Go, Kubernetes and networking; open-source fixes in Kubernetes, Kueue, JobSet, containerlab, KNE, GoBGP and orb-agent.",
+  "note": "Code lines are quoted from the linked pull requests and belong to their projects."
+}
