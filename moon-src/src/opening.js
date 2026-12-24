@@ -17,6 +17,7 @@ export async function opening(a) {
     S0 = -0.17,
     S1 = -0.72;
   a.intro = true;
+  a.pets?.wait();
   a.mode('cine');
   P.mode = 'cine';
   P.area = 'out';

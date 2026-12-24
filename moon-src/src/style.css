@@ -320,6 +320,11 @@ kbd,
   transition: opacity 0.35s;
 }
 .busy #tags,
+.busy #pets,
+.golf #pets,
+.helm #pets,
+.star #pets,
+.shot #pets,
 .shot #tags,
 .shot #top,
 .shot #hero,
@@ -343,6 +348,18 @@ kbd,
   will-change: transform;
   -webkit-user-select: none;
   user-select: none;
+}
+/* a dot takes clicks near itself, but not where its words are hidden: there may be a cat */
+.tag {
+  --dot: calc(50% + var(--s, 0px)) calc(100% - 16px);
+  clip-path: circle(600px at var(--dot));
+}
+.tag.low {
+  --dot: calc(50% + var(--s, 0px)) 16px;
+}
+.tag.dot:not(:hover, .on, :focus-visible) {
+  clip-path: circle(27px at var(--dot));
+  transition: clip-path 0s 0.25s;
 }
 .tag i {
   width: 14px;
@@ -457,6 +474,7 @@ kbd,
   opacity: 0;
 }
 #hint kbd,
+.pet kbd,
 .keys kbd {
   display: inline-block;
   border: 1.5px solid rgba(255, 255, 255, 0.55);
@@ -738,6 +756,75 @@ kbd,
 @media (max-width: 1260px) {
   .star #hint {
     bottom: calc(max(24px, env(safe-area-inset-bottom)) + 56px);
+  }
+}
+/* who comes along: two faces. a ring of light means that this one is with you */
+#pets {
+  position: absolute;
+  left: max(28px, env(safe-area-inset-left));
+  bottom: calc(max(24px, env(safe-area-inset-bottom)) + max(46px, var(--hint, 0px)) + 12px);
+  display: flex;
+  gap: 8px;
+}
+.pet {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 14px 5px 5px;
+  border-radius: 99px;
+  background: var(--night);
+  text-align: left;
+  line-height: 1.2;
+  touch-action: manipulation;
+  transition:
+    background 0.15s,
+    transform 0.1s;
+}
+.pet img {
+  display: block;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.4);
+  filter: saturate(0.75) brightness(0.82);
+  transition:
+    box-shadow 0.25s,
+    filter 0.25s;
+}
+.pet[aria-pressed='true'] img {
+  box-shadow:
+    0 0 0 3px var(--lamp),
+    0 0 16px 3px rgba(255, 210, 122, 0.45);
+  filter: none;
+}
+.pet b,
+.pet small {
+  display: block;
+  white-space: nowrap;
+}
+.pet small {
+  font-size: 13px;
+  opacity: 0.88;
+}
+.pet[aria-pressed='true'] small {
+  color: var(--lamp);
+  opacity: 1;
+}
+@media (hover: hover) {
+  .pet:hover {
+    background: rgba(40, 50, 70, 0.9);
+  }
+}
+.pet:active {
+  transform: scale(0.97);
+}
+.pet kbd {
+  margin: 0;
+  opacity: 0.85;
+}
+@media (max-width: 980px) {
+  #pets {
+    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 56px + max(46px, var(--hint, 0px)) + 12px);
   }
 }
 /* the white plate: same as the signs in the house */
@@ -1231,6 +1318,31 @@ input[type='range'] {
   .tag span {
     padding: 9px 15px;
   }
+  /* a finger only gets the faces, beside the jump button */
+  #pets {
+    left: auto;
+    right: calc(var(--gap) + 104px);
+    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 82px);
+    gap: 10px;
+  }
+  .pet {
+    padding: 2px;
+    background: rgba(9, 13, 22, 0.5);
+  }
+  .pet img {
+    width: 48px;
+    height: 48px;
+  }
+  .pet kbd {
+    display: none;
+  }
+  .pet span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 .stay:not(.drive) #pad,
 .busy #pad,
@@ -1308,8 +1420,22 @@ input[type='range'] {
   #body {
     padding: 6px 20px 26px;
   }
-  .open #bar {
+  .open #bar,
+  .open #pets {
     display: none;
+  }
+}
+@media (pointer: fine) and (max-width: 860px) {
+  #pets {
+    left: 18px;
+    bottom: calc(max(18px, env(safe-area-inset-bottom)) + 54px + max(46px, var(--hint, 0px)) + 10px);
+  }
+}
+@media (pointer: coarse) and (max-width: 374px) {
+  #pets {
+    flex-direction: column;
+    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 58px);
+    gap: 8px;
   }
 }
 @media (max-width: 520px) {

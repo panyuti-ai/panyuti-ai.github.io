@@ -2,10 +2,24 @@
 import { house } from './house.js';
 import { yard, shell, lampPost } from './yard.js';
 import { field } from './field.js';
-import { H, bank } from './plan.js';
+import { AIR, H, bank } from './plan.js';
 import { V } from './kit.js';
 import { helm, pod, pad } from './pods.js';
 const E = V(0.115, 0.235, -1).normalize();
+// points on a grid, each asks six times: from the left, right, below, above, front and back
+function air() {
+  const pos = [],
+    nor = [],
+    at = ([a, b, n], i) => a + ((b - a) * i) / (n - 1);
+  for (let y = 0; y < AIR.y[2]; y++)
+    for (let z = 0; z < AIR.z[2]; z++)
+      for (let x = 0; x < AIR.x[2]; x++)
+        for (let side = 0; side < 6; side++) {
+          pos.push(at(AIR.x, x), at(AIR.y, y), at(AIR.z, z));
+          nor.push(...[0, 1, 2].map(i => (i === side >> 1 ? (side & 1 ? -1 : 1) : 0)));
+        }
+  return { pos, nor };
+}
 export function bakeable(name) {
   if (name === 'yard') return yard();
   if (name === 'field') return field();
@@ -24,5 +38,6 @@ export function bakeable(name) {
   };
   w.def('block', { albedo: [0.3, 0.3, 0.3], kind: 'glass', cast: true });
   shell(w, 'block');
+  if (name === 'air') w.air = air();
   return w;
 }

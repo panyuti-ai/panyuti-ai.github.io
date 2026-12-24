@@ -2,7 +2,7 @@
 
 The source of [panyuti-ai.github.io](https://panyuti-ai.github.io), a small house on the Moon that you walk through yourself.
 
-There are no 3D model files in here. The shapes, their surfaces and the sounds are made by the code in `src/`, and [three.js](https://threejs.org) draws them. Only the pictures of the Earth and the Milky Way, the places of the stars and the letters come from somewhere else, see [`src/licenses.txt`](src/licenses.txt).
+There are no bought or downloaded 3D models in here. The shapes, their surfaces and the sounds are made by the code in `src/`, and [three.js](https://threejs.org) draws them. The two animals are made by the code in `pets/`, in [Blender](https://www.blender.org). Only the pictures of the Earth and the Milky Way, the places of the stars and the letters come from somewhere else, see [`src/licenses.txt`](src/licenses.txt).
 
 ## Add a fix
 
@@ -36,7 +36,7 @@ This needs [Node.js](https://nodejs.org) 22 or newer.
 npm install      # gets three.js, which draws, esbuild, which packs the code, and resvg, which turns the icon into a picture for phones
 npm run build    # writes ../index.html, the icons and ../moon/, and fills in the end of every write-up
 npm start        # shows it on http://localhost:8080
-npm test         # opens the real page and plays with it, about twelve minutes
+npm test         # opens the real page and plays with it, about a quarter of an hour
 ```
 
 The tests also need [Playwright](https://playwright.dev) with its Chromium.
@@ -49,9 +49,11 @@ The tests also need [Playwright](https://playwright.dev) with its Chromium.
 | `src/house.js`, `yard.js`, `field.js`, `pods.js`, `me.js`, `land.js` | the shapes |
 | `src/ground.js`, `terrain.js`, `sky.js`, `stage.js` | craters, stars, the Earth, light and shadow |
 | `src/player.js`, `outdoors.js`, `rover.js`, `games.js`, `helm.js`, `stars.js` | walking and the things to do |
+| `src/pets.js`, `pet.js`, `moves.js`, `fur.js`, `looks.js` | Mocha and the puppy: who comes along, what they do, how they move, their fur |
 | `src/panels.js`, `term.js`, `ui.js`, `page.html`, `style.css` | everything you can read |
 | `icon.mjs` | the icon, a patch with one stitch for every merged fix |
 | `photos.mjs` | the pictures of the write-ups and of `404.html`, taken on this Moon |
 | `data/` | pictures, star places, and light that was worked out before |
 | `light/` | works that light out again. Only needed after a shape or a lamp has moved |
+| `pets/` | makes the two animals in Blender. Only needed to change how they are built |
 | `test/` | the tests |

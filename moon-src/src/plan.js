@@ -10,6 +10,8 @@ export const H = {
   lock: { x0: 3.0, x1: 5.15, hz: 0.8, h: 2.36 },
   ground: -0.25,
 };
+// where the light in the air of the room and the airlock was measured, for the animals: first point, last point, how many
+export const AIR = { x: [-2.4, 4.95, 15], y: [0.18, 1.06, 3], z: [-0.75, 4.05, 11] };
 export const PLACE = {
   house: [0, 1.6],
   porch: [6.3, 2.92],

@@ -4,12 +4,14 @@
 //   node light/bake.mjs pad lamp          writes data/pad.light and data/lamp.light
 //   node light/bake.mjs --quick yard      a rough version within seconds, to look at
 //
-// Everything there is: house yard lamp field helm pod pad
+// Everything there is: house yard lamp field helm pod pad air
+// air is the light in the middle of the room, for the animals that walk through it
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
+import { AIR } from '../src/plan.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const at = (...p) => path.join(ROOT, ...p);
@@ -82,6 +84,35 @@ function smooth(world, count, ...lights) {
   }
 }
 
+// points inside a wall or a table see nothing. they get the light of the points beside them
+function fill(count, ...lights) {
+  const [X, Y, Z] = [AIR.x[2], AIR.y[2], AIR.z[2]],
+    dark = Array.from({ length: count / 6 }, (_, i) => {
+      const o = i * 18;
+      return lights.reduce((s, l) => s + l.subarray(o, o + 18).reduce((a, b) => a + b, 0), 0) < 0.35;
+    });
+  for (let round = 0; round < 20 && dark.includes(true); round++) {
+    const was = [...dark];
+    for (let i = 0; i < was.length; i++) {
+      if (!was[i]) continue;
+      const x = i % X,
+        z = ((i / X) | 0) % Z,
+        y = (i / X / Z) | 0,
+        near = [];
+      if (x > 0) near.push(i - 1);
+      if (x < X - 1) near.push(i + 1);
+      if (z > 0) near.push(i - X);
+      if (z < Z - 1) near.push(i + X);
+      if (y > 0) near.push(i - X * Z);
+      if (y < Y - 1) near.push(i + X * Z);
+      const good = near.filter(k => !was[k]);
+      if (!good.length) continue;
+      for (const l of lights) for (let c = 0; c < 18; c++) l[i * 18 + c] = good.reduce((s, k) => s + l[k * 18 + c], 0) / good.length;
+      dark[i] = false;
+    }
+  }
+}
+
 // five bytes for every point: red, green, blue and how bright all three are, then the light from the sky
 function pack(count, lamps, sky) {
   const out = Buffer.alloc(count * 5),
@@ -106,13 +137,16 @@ for (const name of names) {
     world = bakeable(name);
   if (quick) world.bake = { gather: 110, bounces: 1 };
   else if (BIG.has(name)) world.bake = { gather: world.bake.gather * 6, bounces: world.bake.bounces + 1 };
-  const count = world.points ?? [...world.batch.values()].reduce((s, b) => s + b.n, 0);
+  const shapes = [...world.batch.values()].reduce((s, b) => s + b.n, 0),
+    count = world.air ? world.air.pos.length / 3 : (world.points ?? shapes),
+    wanted = light => (world.air ? light.subarray(shapes * 3) : light);
   world.sky = () => [0, 0, 0];
-  const lamps = run(world, name);
+  const lamps = wanted(run(world, name));
   world.lights = [];
   world.sky = world.sky2;
-  const sky = run(world, name);
-  smooth(world, count, lamps, sky);
+  const sky = wanted(run(world, name));
+  if (world.air) fill(count, lamps, sky);
+  else smooth(world, count, lamps, sky);
   const out = pack(count, lamps, sky);
   fs.writeFileSync(at('data', name + '.light'), out);
   console.log(name, count, 'points', Math.round(out.length / 1024), 'KB', Math.round((Date.now() - start) / 1000), 's');

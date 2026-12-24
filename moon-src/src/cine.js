@@ -34,12 +34,19 @@ export class Cine {
   wait(s) {
     return this.tween(s, () => {});
   }
+  // wait until something has happened, but not longer than s
+  until(done, s) {
+    return new Promise(ok => {
+      if (this.fast || done()) ok();
+      else this.list.push({ t: 0, s, fn: () => {}, e: ease.line, ok, done });
+    });
+  }
   step(dt) {
     if (this.list.length)
       for (const a of [...this.list]) {
         if (!this.list.includes(a)) continue;
         a.t += dt;
-        const k = this.fast ? 1 : Math.min(1, a.t / a.s);
+        const k = this.fast || a.done?.() ? 1 : Math.min(1, a.t / a.s);
         a.fn(a.e(k), a.t);
         if (k === 1) {
           const i = this.list.indexOf(a);

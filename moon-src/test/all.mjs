@@ -1,6 +1,6 @@
 // Runs the tests, four at a time, and shows what is wrong. Each test opens the real page in Chromium and plays with it.
 //
-//   npm test                      everything, about twelve minutes
+//   npm test                      everything, about a quarter of an hour
 //   npm test -- words "lap 2"     only these
 //
 // The tests need Playwright and its browser: npm install --no-save playwright && npx playwright install chromium
@@ -28,6 +28,8 @@ const ALL = [
   // the things to do
   ...['smoke-in', 'smoke-out', 'play1', 'play2', 'play3', 'play4', 'helm a', 'helm b', 'helm c', 'helm d'],
   ...['drive', 'out1', 'lock', 'marks', 'tele', 'cap', 'quiet', 'sits', 'sits phone', 'black', 'calm', 'snd', 'many'],
+  // Mocha and the puppy
+  ...['keys', 'doors', 'call', 'stroke', 'ride', 'walk', 'views', 'sleep', 'calm', 'gone'].map(c => `pets ${c}`),
   // somebody who presses everything in any order
   ...['monkey 11 90', 'monkey 12 90', 'monkey 13 90 touch'],
 ];

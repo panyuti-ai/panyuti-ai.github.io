@@ -418,6 +418,10 @@ export class World {
       nv += b.n;
       ni += b.idx.length;
     }
+    // points in the air belong to no shape. they only ask how much light arrives there
+    const air = this.air || { pos: [], nor: [] },
+      shapes = nv;
+    nv += air.pos.length / 3;
     const P = new Float32Array(nv * 3),
       N = new Float32Array(nv * 3),
       A = new Float32Array(nv * 3),
@@ -434,6 +438,9 @@ export class World {
       for (const i of b.idx) I[k++] = i + v;
       v += b.n;
     }
+    P.set(air.pos, shapes * 3);
+    N.set(air.nor, shapes * 3);
+    F.fill(1, shapes);
     const L = new Float32Array(this.lights.length * 16);
     this.lights.forEach((l, i) => L.set([l.type, ...l.p, ...l.u, ...l.v, ...l.c, l.r, l.two, l.reach], i * 16));
     const sw = 64,

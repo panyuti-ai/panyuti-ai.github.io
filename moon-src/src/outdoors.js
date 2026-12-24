@@ -1337,6 +1337,7 @@ export class Outdoors {
         w.z = t.z;
         w.y = w.g(w.x, w.z);
         w.air = false;
+        a.pets?.put();
       }),
     );
     a.mode('walk');

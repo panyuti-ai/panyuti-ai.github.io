@@ -36,6 +36,10 @@ const NAMES = {
   'earth-day-big.webp': 'pictures/earth-day-big.webp',
   'earth-night-clouds-big.webp': 'pictures/earth-night-clouds-big.webp',
   'stars.bin': 'pictures/stars.bin',
+  'mocha.pet': 'pets/mocha.bin',
+  'dog.pet': 'pets/puppy.bin',
+  'mocha-face.webp': 'pets/mocha.webp',
+  'dog-face.webp': 'pets/puppy.webp',
 };
 const FONTS = { hand: 'shantell-sans', b6: 'b612', b6b: 'b612-bold', bm: 'b612-mono', kai: 'lxgw-wenkai-tc' };
 
@@ -46,15 +50,15 @@ const file = (dir, name, data) => {
   return PREVIEW ? name : `${name}?v=${hash(data)}`;
 };
 
-// pictures, star places and light. on the web: files in moon/. in one file: inside the program
+// pictures, star places, light and animals. on the web: files in moon/. in one file: inside the program
 const heavy = dir => ({
   name: 'heavy',
   setup(b) {
-    b.onLoad({ filter: /\.(webp|bin|light)$/ }, a => {
+    b.onLoad({ filter: /\.(webp|bin|light|pet)$/ }, a => {
       const base = path.basename(a.path),
         light = base.endsWith('.light'),
         raw = fs.readFileSync(a.path),
-        data = light ? zlib.gzipSync(raw, { level: 9 }) : raw;
+        data = light || base.endsWith('.pet') ? zlib.gzipSync(raw, { level: 9 }) : raw;
       if (dir && !(PREVIEW && !base.endsWith('.webp')))
         return {
           contents: `export default ${JSON.stringify({ url: file(dir, `moon/${light ? `light/${base.replace('.light', '.bin')}` : NAMES[base]}`, data), size: data.length })}`,

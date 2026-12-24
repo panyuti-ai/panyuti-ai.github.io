@@ -7,6 +7,7 @@ import { Cine, ease } from './cine.js';
 import { Ui, $, $$, store, esc, el } from './ui.js';
 import { Indoors, taipei } from './indoors.js';
 import { Outdoors } from './outdoors.js';
+import { Pets } from './pets.js';
 import { Sound } from './sound.js';
 import { Term } from './term.js';
 import { P as PANEL, places } from './panels.js';
@@ -57,12 +58,18 @@ export class App {
     const sc = (this.sc = new Scene(this.cv, a, { ...o.gl, lamps: LAMPS.length, later: true, pre }));
     await sc.run(k => step(0.6 + k * 0.3), pause);
     this.size();
-    this.ui = new Ui({ act: (k, v, b) => this.act(k, v, b), pick: s => this.pick(s), focus: s => this.face(s) });
+    this.ui = new Ui({
+      act: (k, v, b) => this.act(k, v, b),
+      pick: s => this.pick(s),
+      focus: s => this.face(s),
+      pets: () => this.pets?.shapes() || [],
+    });
     this.P = new Player(sc, this.cine, { calm: store.get('calm', this.reduce.matches), on: (k, v) => this.event(k, v) });
     this.term = new Term(this);
     this.inside = new Indoors(this);
     this.outside = new Outdoors(this);
-    this.spots = [...this.inside.spots, ...this.outside.spots];
+    this.pets = await this.animals(a.pets);
+    this.spots = [...this.inside.spots, ...this.outside.spots, ...(this.pets?.spots || [])];
     sc.lampAt.forEach((l, i) => {
       l.on = LAMPS[i].wait ? 0.5 : 1;
     });
@@ -75,9 +82,9 @@ export class App {
       use: () => this.use(),
       back: () => this.back(),
       moved: () => this.moved(),
-      down: e => this.outside.down?.(e),
+      down: e => (this.m === 'pet' ? this.pets.point(e) : this.outside.down?.(e)),
       start: e => this.m === 'helm' && this.outside.helm.down(...this.xy(e)),
-      up: e => this.outside.up?.(e),
+      up: e => (this.m === 'pet' ? this.pets.lift() : this.outside.up?.(e)),
     });
     this.touchPad();
     this.nav();
@@ -90,6 +97,17 @@ export class App {
       /* older browser: it compiles while drawing */
     }
     step(1);
+  }
+  // Mocha and the puppy. if something is wrong with them, the Moon is there without them
+  async animals(files) {
+    if (!files) return null;
+    try {
+      return await new Pets(this, files).ready();
+    } catch (e) {
+      console.warn('The animals stay asleep:', e?.stack || e);
+      $('#pets').hidden = true;
+      return null;
+    }
   }
   // the slow sums run beside the page. where that is not allowed, they run here
   ground(step) {
@@ -256,6 +274,7 @@ export class App {
     if (m === 'walk') b.push([out ? 'goin' : 'goout', out ? 'Go inside' : 'Go outside', 'main'], ...(this.outside?.more() || []), ...std);
     else if (m === 'egg')
       b.push(['up', 'Get up', 'main'], ['nextrec', this.snd.track < 0 ? 'Put on a record' : 'Next record'], ['photo', 'Postcard'], snd);
+    else if (m === 'pet') b.push(['rise', 'Stand up', 'main'], ['photo', 'Postcard'], snd);
     else if (m === 'panel') b.push(...(this.W > 860 ? std : []));
     else b.push(...(this.outside.bar?.(m, snd) || []));
     const k = JSON.stringify(b);
@@ -283,7 +302,9 @@ export class App {
             : '<kbd>space</kbd> jump, you are light here'
           : m === 'egg'
             ? '<kbd>drag</kbd> look around'
-            : this.outside.hint?.(m) || '',
+            : m === 'pet'
+              ? 'Stroke the fur with the mouse, or hold <kbd>space</kbd>'
+              : this.outside.hint?.(m) || '',
     );
   }
   nav() {
@@ -333,6 +354,7 @@ export class App {
       sound: () => this.sound(),
       help: () => this.help(),
       up: () => this.unseat(),
+      rise: () => this.pets.rise(),
       nextrec: () => (I.record(), this.bar()),
       fix: () => {
         if (!this.ui.isOpen)
@@ -392,7 +414,8 @@ export class App {
   // ---- picking things
   hit(x, y) {
     let best = null,
-      bd = 1;
+      bd = 1,
+      far = 0;
     const c = this.sc.cam,
       k = this.H / 2 / Math.tan((c.fov * Math.PI) / 360),
       v = V();
@@ -410,15 +433,19 @@ export class App {
       if (q < bd) {
         bd = q;
         best = s;
+        far = d;
       }
     }
-    return best;
+    // an animal stands in front of it
+    const p = this.pets?.at(x, y);
+    return p && !(best && far < p.d) ? p.s : best;
   }
   xy(e) {
     const r = this.cv.getBoundingClientRect();
     return [e.clientX - r.left, e.clientY - r.top];
   }
   point(e) {
+    if (this.m === 'pet') return this.pets.point(e);
     if (e.pointerType === 'touch' || this.P.held) return;
     const s = this.m === 'walk' || this.m === 'helm' ? this.hit(...this.xy(e)) : null;
     if (this.ui.hover !== s) this.ui.hover = s;
@@ -434,6 +461,7 @@ export class App {
       this.ui.close();
       return;
     }
+    if (this.m === 'pet') return this.pets.tap(x, y);
     if (this.outside.tap?.(x, y, e)) return;
     if (this.m === 'panel') {
       this.ui.close();
@@ -492,7 +520,7 @@ export class App {
         v.set(...(s.pos ? s.pos() : s.at)).sub(c.position);
         const d = v.length();
         if (d > 7) continue;
-        const k = 1 - v.normalize().dot(f) + d * 0.03;
+        const k = 1 - v.normalize().dot(f) + d * 0.03 + (s.mute ? 0.12 : 0);
         if (k < q) {
           q = k;
           b = s;
@@ -510,6 +538,10 @@ export class App {
       return;
     }
     if (this.outside.space?.(down)) return;
+    if (this.m === 'pet') {
+      this.pets.hand.auto = down;
+      return;
+    }
     if (this.m === 'egg') {
       if (down) this.unseat();
       return;
@@ -520,11 +552,13 @@ export class App {
     if (this.intro) return;
     this.ui.cls('quiet', true);
     if (this.m === 'egg') this.unseat();
+    if (this.m === 'pet') this.pets.rise();
   }
   back() {
     if (this.cine.busy) this.cine.skip();
     else if (this.ui.isOpen) this.ui.close();
     else if (this.m === 'egg') this.unseat();
+    else if (this.m === 'pet') this.pets.rise();
     else this.outside.back?.();
   }
   // with a Chinese input method on, the browser does not say which letter it was. then the place of the key on the keyboard counts
@@ -571,6 +605,9 @@ export class App {
       BracketRight: () => this.sun(1),
       KeyG: () => this.gravity(),
       KeyN: () => this.sound(),
+      KeyZ: () => this.pets?.call(0),
+      KeyX: () => this.pets?.call(1),
+      KeyV: () => this.pets?.call(),
       Slash: () => this.help(),
     }[k];
     if (f && !(e.target.closest?.('dialog') && k === 'KeyE')) {
@@ -767,6 +804,7 @@ export class App {
     this.ui.say('');
     if (P.seat) this.unseat(true);
     this.outside.quit?.();
+    this.pets?.quit();
     if (I)
       return this.cine.play(() =>
         this.blink(() => {
@@ -775,6 +813,7 @@ export class App {
           P.stand(I[0], I[1], 'room');
           P.face(I[2], true);
           P.fov = P.fovT = this.fit(56);
+          this.pets?.put();
           this.mode('walk');
         }),
       );
@@ -806,8 +845,18 @@ export class App {
         })
         .then(() => this.mode('walk'));
   }
+  // you and the animals use the same doors. whoever needs one wider open gets it
+  wish(door, k, who) {
+    const all = ((this.doors ??= {})[door] ??= {});
+    all[who] = k;
+    return Math.max(...Object.values(all));
+  }
+  innerDoor(k, who = 'you') {
+    this.sc.house.turn('doorIn', [0, 0, 0], [0, 0, 1.14 * this.wish('in', k, who)]);
+  }
   // two skins, one door: the inner side belongs to the room, the outer side to the yard
-  outerDoor(k) {
+  outerDoor(k, who = 'you') {
+    k = this.wish('out', k, who);
     const d = [0.17 * Math.min(1, k * 6), 0, -1.2 * ease.soft(Math.max(0, (k - 0.1) / 0.9))];
     this.sc.house.turn('doorOut', [0, 0, 0], d);
     this.sc.yard.turn('doorOut', [0, 0, 0], d);
@@ -838,9 +887,12 @@ export class App {
           this.noAir();
           P.stand(6.6, 2.92, 'out');
           P.face([3.2, 1.5, -12], true);
+          this.pets?.put();
         });
         return;
       }
+      // whoever comes along runs ahead. F.at tells them how far we are, see filmOut in pet.js
+      const F = this.pets?.start('filmOut', [6.62, z - 0.05], [2.6, 2.1, -14]);
       await P.fly([1.72, 1.55, 2.62], [2.7, 1.5, 2.12], T(1.3));
       snd.fx('click');
       const pv = h.w.pivot.helmet,
@@ -867,10 +919,18 @@ export class App {
       P.fly([1.95, 1.55, z], [3.2, 1.45, z], T(0.9));
       await c.wait(T(0.35));
       snd.fx('door');
-      await c.tween(T(1.0), k => h.turn('doorIn', [0, 0, 0], [0, 0, 1.14 * k]));
-      await P.fly([4.05, 1.55, z], [5.2, 1.5, z], T(1.7));
+      await c.tween(T(1.0), k => this.innerDoor(k));
+      if (F) {
+        F.at = 1;
+        await P.fly([3.45, 1.24, z], [4.75, 0.36, z], T(2.1));
+        await c.until(() => F.all(2), 2.5);
+      } else await P.fly([4.05, 1.55, z], [5.2, 1.5, z], T(1.7));
       snd.fx('door');
-      await c.tween(T(0.8), k => h.turn('doorIn', [0, 0, 0], [0, 0, 1.14 * (1 - k)]));
+      await c.tween(T(0.8), k => this.innerDoor(1 - k));
+      if (F) {
+        F.at = 2;
+        await c.wait(0.35 + 0.55 * F.n);
+      }
       ui.say('Letting the air out.', 2.4);
       snd.fx('vent');
       snd.space('out', 3.2);
@@ -893,10 +953,19 @@ export class App {
       snd.fx('door');
       P.area = 'out';
       this.exp = 2.3;
+      if (F) {
+        F.at = 3;
+        P.fly([3.5, 1.4, z], [7.4, 0.55, z], T(1.3));
+      }
       await c.tween(T(1.3), slide, ease.line);
       const w = this.outside;
       w.hello?.();
-      await P.fly([5.95, 1.55, z], [16, 1.9, z + 0.4], T(1.6), { ease: ease.soft });
+      if (F) {
+        F.at = 4;
+        await c.until(() => F.all(3), 3.2);
+        await P.fly([5.95, 1.55, z], [8.6, 0.1, z - 1], T(1.6), { ease: ease.soft });
+        F.at = 5;
+      } else await P.fly([5.95, 1.55, z], [16, 1.9, z + 0.4], T(1.6), { ease: ease.soft });
       await P.fly([6.62, 1.55, z - 0.05], [2.6, 2.1, -14], T(2.1), { fov: this.fit(60) });
       c.tween(0.9, k => slide(1 - k), ease.line);
       if (first) await c.wait(0.4);
@@ -905,10 +974,11 @@ export class App {
       P.face([2.6, 2.1, -14], true);
     });
     h.parts.helmet.visible = false;
-    h.turn('doorIn');
+    this.innerDoor(0);
     this.outerDoor(0);
     S.amber.value = 0;
     this.snd.space('out', 0.3);
+    this.pets?.end();
     P.fovT = this.fit(56);
     this.mode('walk', first ? 'One sixth of your weight. Try a jump.' : '');
     this.outside.arrived?.();
@@ -932,14 +1002,20 @@ export class App {
           P.stand(1.6, 2.7, 'room');
           P.face([0, 1.5, -2], true);
           this.inAir();
+          this.pets?.put();
         });
         return;
       }
-      const slide = k => this.outerDoor(k);
-      await P.fly([6.5, 1.55, z], [5.1, 1.5, z], 1.1);
+      const slide = k => this.outerDoor(k),
+        F = this.pets?.start('filmIn', [1.7, 2.75], [0, 1.6, -2]);
+      await P.fly([6.5, 1.55, z], F ? [4.3, 0.75, z] : [5.1, 1.5, z], 1.1);
       snd.fx('door');
       await c.tween(0.8, slide, ease.line);
-      await P.fly([4.1, 1.55, z], [3.0, 1.5, z], 1.2);
+      if (F) {
+        F.at = 1;
+        await c.until(() => F.all(2), 3.2);
+        await P.fly([4.5, 1.3, z], [3.3, 0.36, z], 1.2);
+      } else await P.fly([4.1, 1.55, z], [3.0, 1.5, z], 1.2);
       await c.tween(0.6, k => slide(1 - k), ease.line);
       snd.space('room', 1.6);
       snd.fx('vent');
@@ -951,18 +1027,25 @@ export class App {
         ease.line,
       );
       S.amber.value = 0;
+      if (F) {
+        F.at = 2;
+        await c.wait(0.3 + 0.45 * F.n);
+      }
       snd.fx('door');
-      await c.tween(0.7, k => h.turn('doorIn', [0, 0, 0], [0, 0, 1.14 * k]));
+      await c.tween(0.7, k => this.innerDoor(k));
       this.exp = 1.5;
       P.area = 'room';
+      if (F) F.at = 3;
+      this.pets?.hello([1.7, 2.75], [0, 1.6, -2]);
       await P.fly([1.7, 1.55, 2.75], [0, 1.6, -2], 1.7);
-      await c.tween(0.5, k => h.turn('doorIn', [0, 0, 0], [0, 0, 1.14 * (1 - k)]));
+      await c.tween(0.5, k => this.innerDoor(1 - k));
       P.stand(1.7, 2.75, 'room');
     });
-    h.turn('doorIn');
+    this.innerDoor(0);
     this.outerDoor(0);
     S.amber.value = 0;
     this.inAir();
+    this.pets?.end();
     P.fovT = this.fit(56);
     this.mode('walk');
   }
@@ -993,6 +1076,7 @@ export class App {
     P.step(dt);
     this.inside.step(dt, this.time);
     this.outside.step(dt, this.time);
+    this.pets?.step(dt);
     this.snd.tick();
     const out = P.area === 'out',
       n = sc.night,
@@ -1060,6 +1144,7 @@ export class App {
   draw() {
     this.sc.shadowAt = null;
     this.sc.indoors = this.P.area === 'room' || this.m === 'scope';
+    this.pets?.draw();
     this.sc.draw(this.time);
   }
   touchPad() {

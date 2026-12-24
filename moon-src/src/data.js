@@ -127,6 +127,7 @@ export const CREDITS = [
   ],
   ['Constellation lines', 'd3-celestial by Olaf Frohn (BSD 3-Clause)', 'https://github.com/ofrohn/d3-celestial'],
   ['Drawing in 3D', 'three.js (MIT)', 'https://threejs.org'],
+  ['Mocha and the puppy', 'Built with code in Blender', 'https://www.blender.org'],
   [
     'Letters',
     'Shantell Sans, B612 (made for aircraft cockpits), B612 Mono and LXGW WenKai TC, all under the SIL Open Font License',

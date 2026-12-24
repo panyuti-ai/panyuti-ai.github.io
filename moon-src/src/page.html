@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <title>{{NAME}}</title>
-[one]<meta name="claude:search" content="The personal site of Yu-Ting Pan, software engineer in Taiwan: a small home on the Moon that you walk through yourself. Inside are the things they made, the questions they answered in open source and how they work with AI agents. Outside you can walk, jump, drive, play golf and look at the real stars. A plain text version is included.">
+[one]<meta name="claude:search" content="The personal site of Yu-Ting Pan, software engineer in Taiwan: a small home on the Moon that you walk through yourself. Inside are the things they made, the questions they answered in open source and how they work with AI agents. Outside you can walk, jump, drive, play golf and look at the real stars. A kitten and a puppy live there, and they come along when you call them. A plain text version is included.">
 [/one]<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="{{DESC}}">
@@ -48,6 +48,7 @@ if (window.fetch && window.DecompressionStream && window.ResizeObserver && windo
  <p id="say"></p>
  <div id="hint"></div>
  <div id="pad" aria-hidden="true"><div id="stick"><i></i></div><button id="hop" type="button" tabindex="-1">Jump</button></div>
+ <div id="pets" role="group" aria-label="Who comes along" hidden></div>
  <div id="bar" role="group" aria-label="What you can do"></div>
  <dialog id="panel" aria-labelledby="ptitle"><header><div id="head"></div><button id="close" class="x" type="button" aria-label="Close"></button></header><div id="body" tabindex="0"></div></dialog>
  <div id="live" class="vh" aria-live="polite"></div>

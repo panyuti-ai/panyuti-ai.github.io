@@ -283,13 +283,40 @@ export class Sound {
     x.stop(t + d + 0.05);
     m.stop(t + d + 0.05);
   }
+  // an animal's voice: a throat that buzzes and a mouth that opens and closes. list: [when, pitch, mouth, how loud]
+  voice(list, v, o = {}) {
+    const c = this.c,
+      t = o.t ?? c.currentTime,
+      k = o.k || 1,
+      x = c.createOscillator(),
+      g = this.G(0),
+      draw = (at, i, m = 1) =>
+        list.forEach(q => (q === list[0] ? at.setValueAtTime(q[i] * m, t) : at.linearRampToValueAtTime(q[i] * m, t + q[0])));
+    x.type = 'sawtooth';
+    draw(x.frequency, 1, k);
+    draw(g.gain, 3, v * (this.even || 1));
+    for (const [m, q, l] of [
+      [1, 3.5, 1],
+      [2.6, 5, 0.45],
+    ]) {
+      const f = this.F('bandpass', 900, q);
+      draw(f.frequency, 2, m * k);
+      x.connect(f).connect(this.G(l)).connect(g);
+    }
+    g.connect(o.out || this.air);
+    if (o.wet) g.connect(this.G(o.wet)).connect(this.rev);
+    x.start(t);
+    x.stop(t + list.at(-1)[0] + 0.05);
+  }
   fx(name, p = {}) {
     if (!this.on || !this.c) return;
     const t = this.c.currentTime,
       out = this.where === 'out',
       S = this.suit,
       R = this.radio,
-      r = Math.random;
+      r = Math.random,
+      near = p.near ?? 1,
+      say = (list, v, o) => this.voice(list, v * near, { out: out ? R : this.air, wet: out ? 0 : 0.25, ...o });
     const f = {
       step: () =>
         out
@@ -371,6 +398,61 @@ export class Sound {
       ),
       quack: () => this.tone(420, 0.14, 0.1, { type: 'sawtooth', to: 260, out: R }),
       grow: () => this.key([72, 74, 76, 79, 81, 84][(r() * 6) | 0], t, 1.2, 0.035, R),
+      // Mocha and the puppy. outside they have a radio in the helmet, too
+      mew: () =>
+        say(
+          p.sad
+            ? [[0, 700, 900, 0], [0.07, 830, 1300, 0.6], [0.3, 780, 1400, 0.85], [0.62, 560, 820, 0]]
+            : [[0, 660, 820, 0], [0.04, 760, 1050, 0.6], [0.13, 1010, 2000, 1], [0.27, 920, 1550, 0.8], [0.41, 660, 880, 0]],
+          0.3,
+          { k: 0.94 + r() * 0.14 },
+        ),
+      woof: () => {
+        if (p.sad)
+          return say([[0, 860, 1100, 0], [0.12, 1120, 1450, 0.5], [0.36, 960, 1250, 0.75], [0.6, 1100, 1400, 0.4], [0.82, 740, 950, 0]], 0.2, {
+            k: 0.95 + r() * 0.1,
+          });
+        const k = 0.95 + r() * 0.1;
+        for (const [d, q, l] of r() < 0.6 ? [[0, 1, 1], [0.19, 1.07, 0.85]] : [[0, 1, 1]]) {
+          say([[0, 340, 620, 0], [0.014, 560, 1150, 1], [0.06, 480, 1300, 0.85], [0.13, 270, 600, 0]], 0.5 * l, { t: t + d, k: k * q });
+          this.hiss('bandpass', 1500, 0.05, 0.07 * near * l, { t: t + d, out: out ? R : this.air });
+        }
+      },
+      huff: () =>
+        [0, 1, 2, 3].forEach(i =>
+          this.hiss('bandpass', i % 2 ? 1250 : 1900, 0.09, 0.11 * near * (i % 2 ? 0.7 : 1), { t: t + i * 0.16, a: 0.03, q: 1.1, out: out ? R : this.air }),
+        ),
+      purr: () => {
+        const x = this.c.createOscillator(),
+          b = this.F('lowpass', 330, 0.7),
+          g = this.G(0),
+          v = 0.4 * near;
+        x.type = 'sawtooth';
+        x.frequency.value = 23 + r() * 4;
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(v, t + 0.35);
+        g.gain.linearRampToValueAtTime(v * 0.75, t + 1.15);
+        g.gain.linearRampToValueAtTime(0, t + 1.65);
+        x.connect(b)
+          .connect(g)
+          .connect(out ? S : this.air);
+        x.start(t);
+        x.stop(t + 1.7);
+      },
+      // a helmet goes on, or off
+      plop: () => (
+        this.tone(p.up ? 250 : 560, 0.07, 0.17 * near, { to: p.up ? 640 : 230 }),
+        this.hiss('bandpass', 2100, 0.02, 0.12 * near, { q: 2, t: t + 0.05 })
+      ),
+      paws: () => {
+        const b = Math.min(1, p.big || 0.6);
+        this.tone(185 - 60 * b + r() * 20, 0.05, 0.13 * near * b, { to: 90 - 25 * b, out: out ? S : this.air });
+      },
+      // you whistle: come, or go home
+      call: () =>
+        (p.up === false ? [[1760, 1500], [1400, 1090]] : [[1100, 1430], [1500, 2050]]).forEach(([a, b], i) =>
+          this.tone(a, 0.13, 0.075, { to: b, a: 0.025, t: t + i * 0.17, out: out ? R : this.air, wet: out ? 0 : 0.35 }),
+        ),
     }[name];
     this.even = EVEN[name] || 1;
     f?.();

@@ -15,7 +15,7 @@ export const EYE = 1.55,
   R = 0.24,
   FOV = 56;
 // what you cannot walk through in the room: x from, to, z from, to
-const ROOM = [
+export const ROOM = [
     [-1.86, 1.66, -1.15, -0.36],
     [-2.95, -1.88, 0.34, 2.62],
     [2.22, 2.95, 0.72, 2.0],

@@ -607,9 +607,9 @@ export class Prints {
     this.u = { prints: val(this.t), printC: val(new THREE.Vector2()) };
     this.log = [];
   }
-  // kind: 1 left boot, 2 right boot, 3 wheel
+  // kind: 1 left boot, 2 right boot, 3 wheel, 4 a robot, 5 a cat, 6 a dog
   add(x, z, a, kind, keep = true) {
-    const R = kind === 3 ? 0.3 : 0.2;
+    const R = kind === 3 ? 0.3 : kind > 4 ? 0.07 : 0.2;
     for (let j = Math.floor(z - R); j <= Math.floor(z + R); j++)
       for (let i = Math.floor(x - R); i <= Math.floor(x + R); i++) {
         const I = ((i % 64) + 64) % 64,

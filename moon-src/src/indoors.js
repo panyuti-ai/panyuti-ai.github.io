@@ -312,7 +312,8 @@ export class Indoors {
       P.mode = 'cine';
       await P.fly([1.3, 1.42, 0.72], [2.1, 1.1, 0], 0.9, { ease: ease.in });
       const E = [2.02, 1.36, 0.02];
-      await P.fly(E, [0.6, 1.62, -2.6], 1.5, { ease: ease.out, fov: 60 });
+      // out of the open side of the egg, over the whole room
+      await P.fly(E, [-0.86, 1.02, 0.85], 1.5, { ease: ease.out, fov: 60 });
       P.mode = 'seat';
       P.seat = { kind: 'egg', at: E, t: 0 };
       P.range = [P.yaw, P.pitch, 1.5, 0.8];

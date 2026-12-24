@@ -92,6 +92,13 @@ const { open } = require('./t.js');
         'notch',
         'pop',
         'jet',
+        'mew',
+        'woof',
+        'huff',
+        'purr',
+        'plop',
+        'paws',
+        'call',
       ])
         res[`${f} ${w}`] = await make(
           f === 'rocket' ? 8 : 4,

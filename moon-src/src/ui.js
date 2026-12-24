@@ -41,6 +41,8 @@ export class Ui {
     this.powerEl = $('#power');
     this.tagOf = new Map();
     this.touch = matchMedia('(pointer: coarse)').matches;
+    // the two faces stand on the hint, whether it has one line or two
+    new ResizeObserver(() => this.w.style.setProperty('--hint', this.hintEl.offsetHeight + 'px')).observe(this.hintEl);
     this.panel.addEventListener('close', () => {
       if (!this.panel.open) this.shut();
     });
@@ -157,7 +159,7 @@ export class Ui {
         continue;
       }
       q ??= this.make(s);
-      v.set(at[0], at[1], at[2]).project(cam);
+      v.set(at[0], at[1] + (s.tall || 0), at[2]).project(cam);
       const x = (v.x * 0.5 + 0.5) * W,
         y = (-v.y * 0.5 + 0.5) * H,
         d = Math.hypot(at[0] - cam.position.x, at[1] - cam.position.y, at[2] - cam.position.z),
@@ -178,9 +180,10 @@ export class Ui {
     }
     list.sort((a, b) => (b.s === this.hover) - (a.s === this.hover) || a.k - b.k);
     const boxes = [],
+      pets = this.o.pets(),
       max = this.touch || W < 760 ? 3 : 6;
     let n = 0;
-    const keep = this.keep || (this.keep = $$('#hero,#top,#hint,#bar'));
+    const keep = this.keep || (this.keep = $$('#hero,#top,#hint,#bar,#pets'));
     if (!this.kt || (this.kt -= dt) <= 0) {
       this.kt = 0.5;
       this.blocks = keep
@@ -194,7 +197,7 @@ export class Ui {
         this.blocks.push([r.left, r.top, r.right, r.bottom]);
       }
     }
-    for (const { s, q, x, y } of list) {
+    for (const { s, q, x, y, d } of list) {
       if (!q.w) {
         q.w = q.span.offsetWidth || 1;
         q.h = q.span.offsetHeight || 1;
@@ -204,13 +207,19 @@ export class Ui {
         cx = Math.min(W - half - 8, Math.max(half + 8, x)),
         top = low ? y - 16 : y - q.h - 16,
         box = [cx - half, low ? y + 14 : top, cx + half, low ? y + 14 + q.h : y - 14],
-        hits = b => b[0] < box[2] + 6 && b[2] > box[0] - 6 && b[1] < box[3] + 4 && b[3] > box[1] - 4,
-        show = s === this.hover || document.activeElement === q.b || (n < max && !boxes.some(hits) && !this.blocks.some(hits) && !s.dot);
+        hits = (b, m = 0) => b[0] < box[2] + 6 + m && b[2] > box[0] - 6 - m && b[1] < box[3] + 4 + m && b[3] > box[1] - 4 - m,
+        free = l => !l.some(b => hits(b)),
+        // an animal moves a little all the time. a sign that is there stays until it is really in the way
+        clear = !pets.some(p => p.s !== s && hits(p.box, q.show ? -9 : 3)),
+        show = s === this.hover || document.activeElement === q.b || (n < max && free(boxes) && free(this.blocks) && clear && !s.dot);
       if (show) {
         boxes.push(box);
         n++;
       }
-      const under = !show && this.blocks.some(b => b[0] < x + 9 && b[2] > x - 9 && b[1] < y + 9 && b[3] > y - 9);
+      const under =
+        !show &&
+        (this.blocks.some(b => b[0] < x + 9 && b[2] > x - 9 && b[1] < y + 9 && b[3] > y - 9) ||
+          pets.some(p => p.s !== s && p.round.some(([a, b, r, l]) => l < d && Math.hypot(a - x, b - y) < r)));
       if (q.under !== under) {
         q.under = under;
         q.b.classList.toggle('under', under);

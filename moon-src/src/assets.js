@@ -13,6 +13,9 @@ import field from '../data/field.light';
 import helm from '../data/helm.light';
 import pod from '../data/pod.light';
 import pad from '../data/pad.light';
+import air from '../data/air.light';
+import mocha from '../data/mocha.pet';
+import dog from '../data/dog.pet';
 import bigDay from '../data/earth-day-big.webp';
 import bigNight from '../data/earth-night-clouds-big.webp';
 import { loadImage } from './sky.js';
@@ -52,6 +55,12 @@ const image = async (f, got) => {
     setTimeout(() => URL.revokeObjectURL(u), 9000);
   }
 };
+// the animals. when one of their files does not arrive, the Moon is there without them
+const animals = (f, got) =>
+  open(f, got).catch(e => {
+    console.warn('The animals did not arrive:', e?.message || e);
+    return null;
+  });
 const gather = async step => {
   const list = [
       [milky, image],
@@ -60,10 +69,11 @@ const gather = async step => {
       [water, image],
       [stars, plain],
       ...[house, yard, lamp, field, helm, pod, pad].map(f => [f, open]),
+      ...[air, mocha, dog].map(f => [f, animals]),
     ],
     all = list.reduce((s, [f]) => s + (f.size || 0), 0) || 1;
   let n = 0;
-  const [a, b, c, d, s, h, y, l, f, w, p, q] = await Promise.all(list.map(([f, how]) => how(f, k => step(Math.min(1, (n += k) / all)))));
+  const [a, b, c, d, s, h, y, l, f, w, p, q, ...pets] = await Promise.all(list.map(([f, how]) => how(f, k => step(Math.min(1, (n += k) / all)))));
   step(1);
   return {
     milky: a,
@@ -73,6 +83,7 @@ const gather = async step => {
     starBytes: s,
     frame,
     lights: { house: h, yard: y, lamp: l, field: f, helm: w, pod: p, pad: q },
+    pets: pets.every(Boolean) && { air: pets[0], mocha: pets[1], dog: pets[2] },
   };
 };
 export const assets = (step = () => {}) =>
