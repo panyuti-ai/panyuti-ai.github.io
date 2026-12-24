@@ -1,6 +1,7 @@
 // Puts the whole site together.
 //
 //   node build.mjs             ../moon/      the folder that goes online: small files next to each other
+//                              ../           the icon once more, for the home page
 //                              out/          index.html and one.html, the same site inside one file (for tests, or to open by double click)
 //   node build.mjs --dev       the same, but the program stays readable, so that errors make sense
 //   node build.mjs --preview   out/preview/  for a private preview: another mail address, no version marks, and the .bin files
@@ -11,6 +12,7 @@ import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { build, transform } from 'esbuild';
+import { drawIcon } from './icon.mjs';
 
 const ROOT = import.meta.dirname,
   at = (...p) => path.join(ROOT, ...p);
@@ -131,6 +133,7 @@ const style = font =>
 
 // the list of fixes lives next to the page. it is read here, never written
 const facts = JSON.parse(read('../moon/facts.json'));
+const ICONS = await drawIcon(facts.fix.filter(x => x.when && !x.wait).length);
 const words = p => ({
   NAME: p.NAME,
   ROLE: p.ROLE,
@@ -150,7 +153,9 @@ async function web(dir) {
   const fonts = Object.fromEntries(
     Object.entries(FONTS).map(([k, n]) => [k, file(dir, `fonts/${n}.woff2`, fs.readFileSync(at('fonts', k + '.woff2')))]),
   );
-  let html = page('web', { ...words(p), HOME, MOONJS: moonjs, FONTHAND: fonts.hand, FONTB6: fonts.b6, CSS: style(k => fonts[k]) }),
+  const [ICONSVG, ICONPNG, ICONICO] = ['icon.svg', 'icon-180.png', 'favicon.ico'].map(n => file(dir, n, ICONS[n]));
+  const put = { ...words(p), HOME, MOONJS: moonjs, ICONSVG, ICONPNG, ICONICO, FONTHAND: fonts.hand, FONTB6: fonts.b6 };
+  let html = page('web', { ...put, CSS: style(k => fonts[k]) }),
     list = JSON.stringify(facts, null, 2) + '\n';
   if (PREVIEW) {
     const search = /\[one\](<meta name="claude:search"[^\n]*)/.exec(read('src/page.html'))[1],
@@ -161,8 +166,7 @@ async function web(dir) {
   }
   write(dir, 'index.html', html);
   if (PREVIEW) write(dir, 'facts.json', list);
-  for (const n of ['licenses.txt', 'share.jpg', 'icon.svg', 'icon-180.png'])
-    if (fs.existsSync(at('src', n))) write(dir, n, fs.readFileSync(at('src', n)));
+  for (const n of ['licenses.txt', 'share.jpg']) if (fs.existsSync(at('src', n))) write(dir, n, fs.readFileSync(at('src', n)));
 }
 
 async function one(dir) {
@@ -173,7 +177,7 @@ async function one(dir) {
     ...words(p),
     JS: js,
     CSS: style(k => `data:font/woff2;base64,${base64(`fonts/${k}.woff2`)}`),
-    ICON: encodeURIComponent(read('src/icon.svg').trim())
+    ICON: encodeURIComponent(ICONS['icon.svg'].trim())
       .replace(/%20/g, ' ')
       .replace(/%3D/g, '=')
       .replace(/%22/g, "'")
@@ -194,6 +198,8 @@ if (PREVIEW) await web(at('out/preview'));
 else {
   await web(at('../moon'));
   await one(at('out'));
+  // the home page has the same icon
+  for (const n in ICONS) write(at('..'), n, ICONS[n]);
 }
 
 const size = (dir, n) => {

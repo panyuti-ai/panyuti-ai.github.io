@@ -15,7 +15,7 @@ const LONGEST = 175_000;
 
 const ALL = [
   // the page, the text version, a bad connection, browsers and graphics cards that make trouble
-  ...['first', 'start2', 'plain', 'no3d', 'trouble', 'strict', 'limits', 'onefile', 'pace'],
+  ...['first', 'start2', 'plain', 'no3d', 'trouble', 'strict', 'limits', 'onefile', 'pace', 'icon'],
   ...['noscript', 'noprogram', 'nofacts', 'newfix', 'newfix2', 'lateFacts', 'nolight'].map(c => `net ${c}`),
   ...['flaky', 'address', 'early', 'slow', 'nothreed', 'old'].map(c => `net ${c}`),
   // keys, mouse, fingers
@@ -57,7 +57,7 @@ function run(name) {
 
 let bad = 0;
 const next = async () => {
-  for (let name; (name = queue.shift());) {
+  for (let name; (name = queue.shift()); ) {
     const r = await run(name);
     console.log(`${r.wrong.length ? 'WRONG' : 'ok   '} ${r.name.padEnd(24)} ${r.seconds} s`);
     for (const line of r.wrong.slice(0, 12)) console.log('      ' + line.slice(0, 260));

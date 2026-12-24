@@ -20,14 +20,14 @@ The page then has one more lamp outside, one more line on the laptop and in the 
 
 The other fixes also tell the whole story: `q` is the question, `cause` why it broke, `did` what I changed, `bad` and `good` before and after, `code` the lines that matter. All of that can be left out.
 
-The next build also writes the new fix into `index.html`, for visitors without JavaScript and for search engines.
+The next build also writes the new fix into `index.html`, for visitors without JavaScript and for search engines, and sews one more stitch into the icon.
 
 ## Change something else
 
 This needs [Node.js](https://nodejs.org) 22 or newer.
 
 ```sh
-npm install      # gets three.js, which draws, and esbuild, which packs the code
+npm install      # gets three.js, which draws, esbuild, which packs the code, and resvg, which turns the icon into a picture for phones
 npm run build    # writes ../moon/, the folder that goes online
 npm start        # shows it on http://localhost:8080/moon/
 npm test         # opens the real page and plays with it, about twelve minutes
@@ -44,6 +44,7 @@ The tests also need [Playwright](https://playwright.dev) with its Chromium.
 | `src/ground.js`, `terrain.js`, `sky.js`, `stage.js` | craters, stars, the Earth, light and shadow |
 | `src/player.js`, `outdoors.js`, `rover.js`, `games.js`, `helm.js`, `stars.js` | walking and the things to do |
 | `src/panels.js`, `term.js`, `ui.js`, `page.html`, `style.css` | everything you can read |
+| `icon.mjs` | the icon, a patch with one stitch for every merged fix. The home page has the same one |
 | `data/` | pictures, star places, and light that was worked out before |
 | `light/` | works that light out again. Only needed after a shape or a lamp has moved |
 | `test/` | the tests |
