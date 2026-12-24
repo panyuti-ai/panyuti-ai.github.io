@@ -17,7 +17,6 @@ const serve = () =>
     s.listen(0, '127.0.0.1', () => ok(s));
   });
 exports.open = async (o = {}) => {
-  if (process.env.BROWSER) return require('./wd.js').like(process.env.BROWSER, { w: 1280, h: 720, ...o });
   const b = await chromium.launch({
       args: [
         '--use-gl=angle',

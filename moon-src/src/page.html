@@ -11,7 +11,7 @@
 <meta property="og:url" content="{{HOME}}">
 <meta property="og:title" content="{{NAME}}, software engineer in Taiwan">
 <meta property="og:description" content="{{SHARETEXT}}">
-<meta property="og:image" content="{{HOME}}share.jpg">
+<meta property="og:image" content="{{HOME}}moon/share.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -90,7 +90,7 @@ if (window.fetch && window.DecompressionStream && window.ResizeObserver && windo
   });
 
   /* the list of fixes comes first. if it cannot be read, the program uses its own copy */
-  fetch('facts.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (f) {
+  fetch('moon/facts.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (f) {
     if (f && f.fix && f.fix.length) w.FACTS = f;
   }).catch(function (e) { console.warn('facts.json could not be read, so the built-in list is shown.', e); }).then(start);
   setTimeout(start, 4000);

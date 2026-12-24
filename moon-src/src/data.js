@@ -1,7 +1,7 @@
 // Everything the house says. moon/facts.json: true things about the work (one entry = one more lamp, one more line, one more row).
 // The sentences below belong to the house and can be changed freely.
 import own from '../../moon/facts.json';
-// facts.json also lies next to the page: change it there and the whole Moon follows, without building anything.
+// moon/facts.json is also online: change it there and the whole Moon follows, without building anything.
 // when that file is missing or cannot be read, the copy that was built in is used
 const F = { ...own, ...globalThis.FACTS };
 const day = s => (s && Date.parse(s + ' UTC')) || Infinity;
@@ -41,7 +41,7 @@ export const FIX = F.fix.map(fill),
   NOTE = F.note,
   DESC = F.desc,
   SITE = 'https://panyuti-ai.github.io/',
-  RIGHTS = WEB ? 'licenses.txt' : SITE + 'moon/licenses.txt',
+  RIGHTS = (WEB ? '' : SITE) + 'moon/licenses.txt',
   GH = 'https://github.com/',
   ME = GH + 'panyuti-ai';
 export const LAMPS = [...FIX].sort((a, b) => day(a.when) - day(b.when)),

@@ -1,4 +1,4 @@
-// A small server that behaves like GitHub Pages: the live site at /, the Moon at /moon/.
+// A small server that behaves like GitHub Pages.
 //   const { pages } = require('./pages.js'); const s = await pages({ kbps, lose, late }); s.base, s.close(), s.log
 //   npm start, or: node test/pages.js [port]      to look at it by hand
 const http = require('http'),
@@ -6,8 +6,7 @@ const http = require('http'),
   path = require('path'),
   zlib = require('zlib'),
   crypto = require('crypto');
-const SITE = path.join(__dirname, '../..'),
-  MOON = path.join(SITE, 'moon');
+const SITE = path.join(__dirname, '../..');
 const TYPE = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
@@ -39,11 +38,9 @@ exports.pages = (o = {}) =>
         log.push({ url: q.url, code: 0, size: 0, at: t0 });
         return q.socket.destroy();
       }
-      const inMoon = url.startsWith('/moon/'),
-        dir = inMoon ? MOON : SITE;
-      let f = path.join(dir, inMoon ? url.slice(6) : url);
+      let f = path.join(SITE, url);
       if (url.endsWith('/')) f = path.join(f, 'index.html');
-      if (!f.startsWith(dir) || !fs.existsSync(f) || fs.statSync(f).isDirectory())
+      if (!f.startsWith(SITE) || !fs.existsSync(f) || fs.statSync(f).isDirectory())
         return end(404, { 'content-type': TYPE['.html'] }, '<!DOCTYPE html><title>Site not found</title><h1>404</h1>');
       let b = fs.readFileSync(f);
       if (o.change) b = o.change(url, b) ?? b;
@@ -78,8 +75,7 @@ exports.pages = (o = {}) =>
     s.listen(o.port || 0, '127.0.0.1', () => {
       const root = `http://127.0.0.1:${s.address().port}/`;
       ok({
-        root,
-        base: root + 'moon/',
+        base: root,
         log,
         close: () => {
           s.closeAllConnections?.();

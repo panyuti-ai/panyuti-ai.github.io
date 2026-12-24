@@ -1,4 +1,4 @@
-// the icon: one stitch for every merged fix, the right drawing at every size, and the same files for the home page and the Moon
+// the icon: one stitch for every merged fix, and the right drawing at every size
 import { createRequire } from 'node:module';
 import { drawIcon } from '../icon.mjs';
 const require = createRequire(import.meta.url),
@@ -31,23 +31,20 @@ for (let n = 9; n <= 60; n++) {
 say(!wrong.length, 'one stitch for every fix, from 9 to 60', wrong.slice(0, 4).join(', '));
 
 const s = await pages(),
-  home = new URL('/', s.base).href,
   get = async url => {
     const r = await fetch(url);
     return { ok: r.ok, type: r.headers.get('content-type'), data: Buffer.from(await r.arrayBuffer()) };
   };
-const facts = JSON.parse((await get(home + 'moon/facts.json')).data),
+const facts = JSON.parse((await get(s.base + 'moon/facts.json')).data),
   merged = facts.fix.filter(f => f.when && !f.wait).length;
 const TYPES = { 'favicon.ico': 'image/vnd.microsoft.icon', 'icon.svg': 'image/svg+xml', 'icon-180.png': 'image/png' },
   now = await drawIcon(merged);
-for (const page of ['', 'moon/']) {
-  const html = String((await get(home + page)).data),
-    links = [...html.matchAll(/<link rel="(?:icon|apple-touch-icon)" href="([^"?]+)[^"]*"/g)].map(m => m[1]);
-  say(links.join() === Object.keys(TYPES).join(), `/${page} names`, links.join(', '));
-  for (const n of links) {
-    const f = await get(home + page + n);
-    say(f.ok && f.type === TYPES[n] && f.data.equals(Buffer.from(now[n])), `/${page}${n} has ${merged} stitches`, f.type);
-  }
+const html = String((await get(s.base)).data),
+  links = [...html.matchAll(/<link rel="(?:icon|apple-touch-icon)" href="([^"?]+)[^"]*"/g)].map(m => m[1]);
+say(links.join() === Object.keys(TYPES).join(), 'the page names', links.join(', '));
+for (const n of links) {
+  const f = await get(s.base + n);
+  say(f.ok && f.type === TYPES[n] && f.data.equals(Buffer.from(now[n])), `${n} has ${merged} stitches`, f.type);
 }
 
 const ico = now['favicon.ico'],
@@ -59,7 +56,7 @@ say(inside.join() === '16,32,48', 'favicon.ico holds', inside.join(', '));
 
 const b = await chromium.launch(),
   p = await b.newPage();
-await p.goto(home + 'icon.svg');
+await p.goto(s.base + 'icon.svg');
 for (const [size, want] of Object.entries({ 16: 's', 23: 's', 24: 'm', 48: 'm', 99: 'm', 100: 'b', 180: 'b' })) {
   await p.setViewportSize({ width: +size, height: +size });
   const seen = await p.evaluate(() =>

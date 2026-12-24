@@ -1,7 +1,7 @@
 {
   "name": "moon",
   "private": true,
-  "description": "The source of https://panyuti-ai.github.io/moon/",
+  "description": "The source of https://panyuti-ai.github.io",
   "scripts": {
     "build": "node build.mjs",
     "start": "node test/pages.js 8080",

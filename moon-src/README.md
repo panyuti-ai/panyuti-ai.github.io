@@ -1,6 +1,6 @@
 # The Moon
 
-The source of [panyuti-ai.github.io/moon](https://panyuti-ai.github.io/moon/), a small house on the Moon that you walk through yourself.
+The source of [panyuti-ai.github.io](https://panyuti-ai.github.io), a small house on the Moon that you walk through yourself.
 
 There are no 3D model files in here. The shapes, their surfaces and the sounds are made by the code in `src/`, and [three.js](https://threejs.org) draws them. Only the pictures of the Earth and the Milky Way, the places of the stars and the letters come from somewhere else, see [`src/licenses.txt`](src/licenses.txt).
 
@@ -28,8 +28,8 @@ This needs [Node.js](https://nodejs.org) 22 or newer.
 
 ```sh
 npm install      # gets three.js, which draws, esbuild, which packs the code, and resvg, which turns the icon into a picture for phones
-npm run build    # writes ../moon/, the folder that goes online
-npm start        # shows it on http://localhost:8080/moon/
+npm run build    # writes ../index.html, the icons and ../moon/, everything that goes online
+npm start        # shows it on http://localhost:8080
 npm test         # opens the real page and plays with it, about twelve minutes
 ```
 
@@ -44,7 +44,7 @@ The tests also need [Playwright](https://playwright.dev) with its Chromium.
 | `src/ground.js`, `terrain.js`, `sky.js`, `stage.js` | craters, stars, the Earth, light and shadow |
 | `src/player.js`, `outdoors.js`, `rover.js`, `games.js`, `helm.js`, `stars.js` | walking and the things to do |
 | `src/panels.js`, `term.js`, `ui.js`, `page.html`, `style.css` | everything you can read |
-| `icon.mjs` | the icon, a patch with one stitch for every merged fix. The home page has the same one |
+| `icon.mjs` | the icon, a patch with one stitch for every merged fix |
 | `data/` | pictures, star places, and light that was worked out before |
 | `light/` | works that light out again. Only needed after a shape or a lamp has moved |
 | `test/` | the tests |

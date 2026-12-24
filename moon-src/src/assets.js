@@ -1,5 +1,5 @@
 // The heavy things: light that was worked out before, and pictures of the sky and the Earth.
-// On the web they are files next to the page, and each import here is { url, size }. In the single file they are inside it.
+// On the web they are files in moon/, and each import here is { url, size }. In the single file they are inside it.
 import milky from '../data/milky.webp';
 import day from '../data/earth-day.webp';
 import night from '../data/earth-night-clouds.webp';

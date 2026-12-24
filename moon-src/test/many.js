@@ -1,4 +1,4 @@
-// thirty fixes instead of ten, only by another facts.json next to the page. do the lamps, the list, the text and the sums follow?
+// thirty fixes instead of ten, only by another facts.json. do the lamps, the list, the text and the sums follow?
 const { open } = require('./t.js');
 (async () => {
   const change = (u, b) => {

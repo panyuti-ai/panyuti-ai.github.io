@@ -2,4 +2,4 @@
 
 Personal site of Yu-Ting Pan: https://panyuti-ai.github.io
 
-The home page is a single static `index.html`, no build step. The Moon in `moon/` is made from [`moon-src/`](moon-src/).
+The home page is a small house on the Moon that you walk through yourself. `index.html`, the icons and `moon/` are made from [`moon-src/`](moon-src/). The two write-ups are plain HTML, no build step.

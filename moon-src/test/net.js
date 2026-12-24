@@ -23,7 +23,7 @@ async function look(net, o = {}) {
   if (o.been) await p.addInitScript(() => localStorage.setItem('moon.been', '1'));
   if (o.before) await p.addInitScript(o.before);
   const t0 = Date.now();
-  await p.goto((o.root ? s.root : s.base) + (o.at || ''), { waitUntil: o.until || 'load', timeout: 60000 });
+  await p.goto(s.base + (o.at || ''), { waitUntil: o.until || 'load', timeout: 60000 });
   const loaded = Date.now() - t0;
   const ready = (ms = 60000) =>
     p
@@ -208,11 +208,41 @@ const CASES = {
     await t.end();
   },
   async address() {
-    const a = await look({}, { root: 1, at: 'moon', been: 1 });
-    ok('/moon goes to /moon/', a.p.url().endsWith('/moon/'), a.p.url());
+    // the Moon used to be at /moon/, so these addresses are still out there
+    const a = await look({}, { at: 'moon', been: 1 });
+    await a.p.waitForURL(a.s.base, { timeout: 10000 }).catch(() => {});
+    ok('/moon goes to the home page', a.p.url() === a.s.base, a.p.url());
     await a.ready();
     ok('and it starts', (await a.ev(() => moon.m)) === 'walk');
     await a.end();
+    const l = await look({}, { at: 'moon/#kueue' });
+    await l.p.waitForURL(l.s.base + '#kueue', { timeout: 10000 }).catch(() => {});
+    ok('/moon/#kueue keeps its end', l.p.url() === l.s.base + '#kueue', l.p.url());
+    await l.end();
+    const m = await look({}, { at: 'moon/', js: false });
+    await m.p.waitForURL(m.s.base, { timeout: 10000 }).catch(() => {});
+    ok('and it moves on without scripts too', m.p.url() === m.s.base, m.p.url());
+    await m.end();
+    // the articles, and links that people saved from the page that was here before
+    for (const page of ['kueue-20824.html', 'containerlab-3669.html']) {
+      const w = await look({}, { at: page });
+      for (const [name, want] of [
+        ['Open source', '#open-source'],
+        ['Contact', '#contact'],
+      ]) {
+        await w.p.goto(w.s.base + page);
+        await w.p.locator('nav').getByRole('link', { name, exact: true }).click();
+        await w.p.waitForURL(w.s.base + want, { timeout: 10000 }).catch(() => {});
+        await w.p.waitForTimeout(500);
+        const top = await w.ev(h => Math.round(document.querySelector('#plain ' + h).getBoundingClientRect().top), want);
+        const x = await w.text();
+        ok(`${page}: "${name}" shows that part of the text`, w.p.url() === w.s.base + want && x.seen && top > -40 && top < 720, [
+          w.p.url(),
+          top,
+        ]);
+      }
+      await w.end();
+    }
     const k = await look({}, { at: '#kueue' });
     await k.p.waitForTimeout(700);
     const x = await k.text(),
