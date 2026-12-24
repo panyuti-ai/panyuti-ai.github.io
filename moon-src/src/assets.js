@@ -1,0 +1,94 @@
+// The heavy things: light that was worked out before, and pictures of the sky and the Earth.
+// On the web they are files next to the page, and each import here is { url, size }. In the single file they are inside it.
+import milky from '../data/milky.webp';
+import day from '../data/earth-day.webp';
+import night from '../data/earth-night-clouds.webp';
+import water from '../data/earth-water.webp';
+import stars from '../data/stars.bin';
+import frame from '../data/frame.json';
+import house from '../data/house.light';
+import yard from '../data/yard.light';
+import lamp from '../data/lamp.light';
+import field from '../data/field.light';
+import helm from '../data/helm.light';
+import pod from '../data/pod.light';
+import pad from '../data/pad.light';
+import bigDay from '../data/earth-day-big.webp';
+import bigNight from '../data/earth-night-clouds-big.webp';
+import { loadImage } from './sky.js';
+const wait = ms => new Promise(r => setTimeout(r, ms));
+// one file, counted while it arrives. a bad connection gets two more tries
+async function grab(f, got) {
+  if (!f.url) return new Blob([f]);
+  for (let go = 1; ; go++) {
+    let n = 0;
+    try {
+      const r = await fetch(f.url);
+      if (!r.ok) throw new Error(`${f.url}: ${r.status}`);
+      const read = r.body?.getReader(),
+        parts = [];
+      if (!read) return await r.blob();
+      for (let p; !(p = await read.read()).done; got(p.value.length)) {
+        parts.push(p.value);
+        n += p.value.length;
+      }
+      return new Blob(parts);
+    } catch (e) {
+      got(-n);
+      if (go > 2) throw e;
+      await wait(800 * go);
+    }
+  }
+}
+const open = async (f, got) =>
+  new Uint8Array(await new Response((await grab(f, got)).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+const plain = async (f, got) => (f.url ? new Uint8Array(await (await grab(f, got)).arrayBuffer()) : f);
+const image = async (f, got) => {
+  if (!f.url) return loadImage(f);
+  const u = URL.createObjectURL(new Blob([await grab(f, got)], { type: 'image/webp' }));
+  try {
+    return await loadImage(u);
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(u), 9000);
+  }
+};
+const gather = async step => {
+  const list = [
+      [milky, image],
+      [day, image],
+      [night, image],
+      [water, image],
+      [stars, plain],
+      ...[house, yard, lamp, field, helm, pod, pad].map(f => [f, open]),
+    ],
+    all = list.reduce((s, [f]) => s + (f.size || 0), 0) || 1;
+  let n = 0;
+  const [a, b, c, d, s, h, y, l, f, w, p, q] = await Promise.all(list.map(([f, how]) => how(f, k => step(Math.min(1, (n += k) / all)))));
+  step(1);
+  return {
+    milky: a,
+    day: b,
+    night: c,
+    water: d,
+    starBytes: s,
+    frame,
+    lights: { house: h, yard: y, lamp: l, field: f, helm: w, pod: p, pad: q },
+  };
+};
+export const assets = (step = () => {}) =>
+  gather(step).catch(e => {
+    throw Object.assign(new Error('a file did not arrive', { cause: e }), { net: true });
+  });
+// sharper pictures of the Earth for the telescope: inside the page, or as files next to it. only fetched when somebody looks
+export const bigEarth = () =>
+  location.protocol === 'file:' && !document.getElementById('earth-day-big')
+    ? Promise.reject(new Error('a page from a folder may not use other files'))
+    : Promise.all(
+        [
+          ['earth-day-big', bigDay],
+          ['earth-night-clouds-big', bigNight],
+        ].map(([n, f]) => {
+          const e = document.getElementById(n);
+          return loadImage(e ? 'data:image/webp;base64,' + e.textContent.trim() : f.url);
+        }),
+      );

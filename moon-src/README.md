@@ -1,0 +1,49 @@
+# The Moon
+
+The source of [panyuti-ai.github.io/moon](https://panyuti-ai.github.io/moon/), a small house on the Moon that you walk through yourself.
+
+There are no 3D model files in here. The shapes, their surfaces and the sounds are made by the code in `src/`, and [three.js](https://threejs.org) draws them. Only the pictures of the Earth and the Milky Way, the places of the stars and the letters come from somewhere else, see [`src/licenses.txt`](src/licenses.txt).
+
+## Add a fix
+
+Change one file, [`moon/facts.json`](../moon/facts.json), and put the new fix at the top of `"fix"`. Nothing has to be built.
+
+```json
+{ "repo": "kubernetes/kubernetes", "pr": 123456, "short": "What was wrong, in one sentence.", "when": "3 January 2027", "fix": 3, "test": 68 },
+```
+
+- `when` is the day it was merged. Without it, the fix counts as "in review".
+- `fix` and `test` are lines of code and lines of tests.
+- For a project that is not in the list yet, add `"name": "Kubernetes"`, `"what": "runs containers across many machines"` and `"stars": "128k"`.
+
+The page then has one more lamp outside, one more line on the laptop and in the text version, and all the numbers follow.
+
+The other fixes also tell the whole story: `q` is the question, `cause` why it broke, `did` what I changed, `bad` and `good` before and after, `code` the lines that matter. All of that can be left out.
+
+The next build also writes the new fix into `index.html`, for visitors without JavaScript and for search engines.
+
+## Change something else
+
+This needs [Node.js](https://nodejs.org) 22 or newer.
+
+```sh
+npm install      # gets three.js, which draws, and esbuild, which packs the code
+npm run build    # writes ../moon/, the folder that goes online
+npm start        # shows it on http://localhost:8080/moon/
+npm test         # opens the real page and plays with it, about twelve minutes
+```
+
+The tests also need [Playwright](https://playwright.dev) with its Chromium.
+
+## What is where
+
+| | |
+| --- | --- |
+| `src/data.js` | every sentence that is not about a fix |
+| `src/house.js`, `yard.js`, `field.js`, `pods.js`, `me.js`, `land.js` | the shapes |
+| `src/ground.js`, `terrain.js`, `sky.js`, `stage.js` | craters, stars, the Earth, light and shadow |
+| `src/player.js`, `outdoors.js`, `rover.js`, `games.js`, `helm.js`, `stars.js` | walking and the things to do |
+| `src/panels.js`, `term.js`, `ui.js`, `page.html`, `style.css` | everything you can read |
+| `data/` | pictures, star places, and light that was worked out before |
+| `light/` | works that light out again. Only needed after a shape or a lamp has moved |
+| `test/` | the tests |

@@ -1,0 +1,17 @@
+{
+  "name": "moon",
+  "private": true,
+  "description": "The source of https://panyuti-ai.github.io/moon/",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node test/pages.js 8080",
+    "test": "node test/all.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "three": "0.188.0"
+  }
+}

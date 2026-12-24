@@ -1,0 +1,91 @@
+// Works out how much light reaches every corner of the shapes, so that the page does not have to.
+// Only needed after a shape or a lamp in src/ has moved. Needs a C++ compiler (g++).
+//
+//   node light/bake.mjs pad lamp          writes data/pad.light and data/lamp.light
+//   node light/bake.mjs --quick yard      a rough version within seconds, to look at
+//
+// Everything there is: house yard lamp field helm pod pad
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
+import { build } from 'esbuild';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+const at = (...p) => path.join(ROOT, ...p);
+const quick = process.argv.includes('--quick');
+const names = process.argv.slice(2).filter(n => !n.startsWith('-'));
+
+fs.mkdirSync(at('out'), { recursive: true });
+execFileSync('g++', ['-O3', '-march=native', '-ffast-math', '-std=c++20', '-pthread', '-o', at('out/bake'), at('light/bake.cpp')], { stdio: 'inherit' });
+await build({ entryPoints: [at('src/worlds.js')], bundle: true, platform: 'node', format: 'esm', outfile: at('out/worlds.mjs'), logLevel: 'warning' });
+const { bakeable } = await import(pathToFileURL(at('out/worlds.mjs')));
+
+// the sums themselves: shapes and lamps go in as one file, three numbers of light for every point come back
+function run(world, name) {
+  const scene = at('out', name + '.scene'), result = at('out', name + '.result');
+  fs.writeFileSync(scene, Buffer.concat(world.dump().map(p => Buffer.from(p.buffer, p.byteOffset, p.byteLength))));
+  execFileSync(at('out/bake'), [scene, result], { stdio: 'inherit' });
+  const b = fs.readFileSync(result);
+  return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+}
+
+// large walls and floors: take the saw teeth out of the edges of shadows, by looking at the neighbours twice
+const FLAT = new Set(['panel', 'floor', 'rug', 'slat']);
+function smooth(world, count, ...lights) {
+  let first = 0;
+  for (const batch of world.batch.values()) {
+    if (first >= count) break;
+    const { n, nor, idx } = batch;
+    if (FLAT.has(batch.mat)) {
+      for (let round = 0; round < 2; round++) {
+        const found = new Uint16Array(n), sums = lights.map(() => new Float32Array(n * 3));
+        for (let k = 0; k < idx.length; k += 3) {
+          for (let e = 0; e < 3; e++) {
+            const i = idx[k + e], j = idx[k + ((e + 1) % 3)];
+            if (nor[i * 3] * nor[j * 3] + nor[i * 3 + 1] * nor[j * 3 + 1] + nor[i * 3 + 2] * nor[j * 3 + 2] < 0.9) continue;
+            for (const [p, q] of [[i, j], [j, i]]) {
+              found[p]++;
+              lights.forEach((light, l) => { for (let c = 0; c < 3; c++) sums[l][p * 3 + c] += light[(first + q) * 3 + c]; });
+            }
+          }
+        }
+        for (let i = 0; i < n; i++) {
+          if (!found[i]) continue;
+          lights.forEach((light, l) => { for (let c = 0; c < 3; c++) { const o = (first + i) * 3 + c; light[o] = light[o] * 0.4 + (sums[l][i * 3 + c] / found[i]) * 0.6; } });
+        }
+      }
+    }
+    first += n;
+  }
+}
+
+// five bytes for every point: red, green, blue and how bright all three are, then the light from the sky
+function pack(count, lamps, sky) {
+  const out = Buffer.alloc(count * 5), byte = v => Math.max(0, Math.min(255, v));
+  for (let i = 0; i < count; i++) {
+    const most = Math.max(lamps[i * 3], lamps[i * 3 + 1], lamps[i * 3 + 2]);
+    if (most > 1e-6 && isFinite(most)) {
+      const power = Math.max(-127, Math.ceil(Math.log2(most)));
+      for (let c = 0; c < 3; c++) out[i * 4 + c] = byte(Math.floor(lamps[i * 3 + c] * (256 / 2 ** power)));
+      out[i * 4 + 3] = power + 128;
+    }
+    out[count * 4 + i] = byte(Math.round(Math.sqrt(Math.max(0, sky[i * 3 + 1]) / 2) * 255));
+  }
+  return out;
+}
+
+for (const name of names) {
+  const start = Date.now(), world = bakeable(name);
+  if (process.env.K) world.bake = { gather: world.bake.gather * +process.env.K, bounces: world.bake.bounces + +process.env.B };
+  const count = world.points ?? [...world.batch.values()].reduce((s, b) => s + b.n, 0);
+  world.sky = () => [0, 0, 0];
+  const lamps = run(world, name);
+  world.lights = [];
+  world.sky = world.sky2;
+  const sky = run(world, name);
+  smooth(world, count, lamps, sky);
+  const out = pack(count, lamps, sky);
+  fs.writeFileSync(at("out", name + ".light"), out);
+  console.log(name, count, 'points', Math.round(out.length / 1024), 'KB', Math.round((Date.now() - start) / 1000), 's');
+}
