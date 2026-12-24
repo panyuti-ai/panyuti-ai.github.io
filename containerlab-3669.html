@@ -5,107 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Why cancelling a containerlab deploy could hang forever · Yu-Ting Pan</title>
 <meta name="description" content="A write-up of containerlab pull request #3669: a destroy that blocked forever on an unbuffered channel once its context ended, the one-line guard that fixed it, and the test that proves it.">
-<style>
-  /* Inter: SIL Open Font License 1.1, see fonts/ */
-  @font-face { font-family: "Inter"; src: url(fonts/inter-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
-  :root {
-    --paper: #f5f0e6;
-    --ink: #111;
-    --muted: #5b5750;
-    --hot: #e8401f;
-    --merged: #8250df;
-    --line: 3px solid var(--ink);
-    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    background: var(--paper);
-    color: var(--ink);
-    font-family: "Inter", system-ui, -apple-system, "Segoe UI", "Noto Sans TC", sans-serif;
-    line-height: 1.5;
-  }
-  a { color: inherit; }
-  code { font-family: var(--mono); font-size: .92em; }
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
-
-  /* top bar, same as the home page */
-  .top { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; justify-content: space-between; align-items: center; padding: 1.25rem 0; font-weight: 700; }
-  .top > a { text-decoration: none; }
-  .top nav { display: flex; flex-wrap: wrap; gap: .25rem 1.125rem; }
-  .top a { text-decoration: none; border-bottom: 2px solid transparent; }
-  .top a:hover, .top a:focus-visible { border-color: var(--ink); }
-
-  /* the one focal event: the question */
-  .head { padding: 2.5rem 0 3rem; border-bottom: var(--line); }
-  .kicker { margin: 0 0 .75rem; font-size: .8125rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
-  h1 {
-    margin: 0; max-width: 16ch; font-weight: 900; letter-spacing: -0.04em; line-height: .95;
-    font-size: clamp(2.5rem, 1.2rem + 5.5vw, 5.75rem); text-wrap: balance;
-  }
-  h1 em { font-style: normal; color: var(--hot); }
-  .meta { margin: 1.5rem 0 0; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; color: var(--muted); font-weight: 700; }
-  .state {
-    padding: .125rem .5625rem; border: 2px solid var(--ink);
-    font-size: .75rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase;
-  }
-  /* merged pull request: GitHub's merged purple, so it reads as "merged" at a glance */
-  .state.merged { display: inline-flex; align-items: center; gap: .3125rem; background: var(--merged); border-color: var(--merged); color: #fff; text-decoration: none; }
-  .state.merged svg { width: 1.1667em; height: 1.1667em; fill: currentColor; flex: none; }
-  .state.merged:hover { background: #6639ba; border-color: #6639ba; text-decoration: none; }
-  .state.merged:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-
-  /* the reading column */
-  article .body { max-width: 68ch; padding-bottom: 3.5rem; }
-  .lede { margin: 2.5rem 0 0; font-size: clamp(1.25rem, 1.05rem + .8vw, 1.5rem); font-weight: 700; line-height: 1.4; text-wrap: pretty; }
-  h2 {
-    margin: 3.5rem 0 0; padding-top: 1rem; border-top: var(--line);
-    font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.125rem); font-weight: 900; letter-spacing: -0.02em; line-height: 1.1;
-  }
-  h2 .n { color: var(--hot); margin-right: .125rem; }
-  article p, article li { font-size: 1.125rem; }
-  article p { margin: 1rem 0 0; text-wrap: pretty; }
-  article p a, article li a { overflow-wrap: anywhere; }
-  /* pull request links: the same merged purple as the tag; issue and source links stay ink */
-  article .body a[href*="/pull/"] { color: var(--merged); }
-  article .body a[href*="/pull/"]:hover { color: #6639ba; }
-
-  /* code: white sheet with the page's heavy border; scrolls inside, never the page */
-  .label { margin: 1.5rem 0 0; font-size: .75rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
-  pre {
-    margin: .5rem 0 0; padding: 1rem 1.125rem; border: var(--line); background: #fff;
-    overflow-x: auto; font-family: var(--mono); font-size: .9375rem; line-height: 1.5; tab-size: 4;
-  }
-  pre code { font-size: 1em; }
-  pre:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
-
-  /* the hang, one step at a time */
-  .timeline { list-style: none; margin: 1.25rem 0 0; padding: 0; border: var(--line); background: #fff; counter-reset: t; }
-  .timeline li { position: relative; padding: .875rem 1.125rem .875rem 3.5rem; border-top: 1px solid rgba(17,17,17,.2); counter-increment: t; }
-  .timeline li:first-child { border-top: 0; }
-  .timeline li::before { content: counter(t); position: absolute; left: 1.125rem; top: .875rem; font-weight: 900; }
-  .timeline li.stuck { box-shadow: inset 8px 0 0 var(--hot); font-weight: 700; }
-  .timeline li.stuck::before { color: var(--hot); }
-
-  .note { margin-top: 1.5rem; padding: 1rem 1.125rem; border-left: 6px solid var(--ink); background: rgba(255,255,255,.6); }
-  .note p:first-child { margin-top: 0; }
-
-  .links { list-style: none; margin: 1rem 0 0; padding: 0; font-weight: 800; }
-  .links li { margin-top: .5rem; }
-
-  footer { padding: 1.75rem 0 2.5rem; border-top: var(--line); font-size: .875rem; color: var(--muted); }
-
-  @media (max-width: 760px) {
-    .head { padding: 1.5rem 0 2.25rem; }
-    pre { font-size: .875rem; padding: .875rem; }
-    .timeline li { padding-left: 2.75rem; }
-    .timeline li::before { left: .875rem; }
-  }
-</style>
+<link rel="canonical" href="https://panyuti-ai.github.io/containerlab-3669.html">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://panyuti-ai.github.io/containerlab-3669.html">
+<meta property="og:title" content="Why cancelling a containerlab deploy could hang forever">
+<meta property="og:description" content="A write-up of containerlab pull request #3669: a destroy that blocked forever on an unbuffered channel once its context ended, the one-line guard that fixed it, and the test that proves it.">
+<meta property="og:image" content="https://panyuti-ai.github.io/write-ups/containerlab-share.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Night on the Moon. A lamp with a sign that says containerlab #3669, solved, next to a small round house with its lights on.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#05070d">
+<link rel="preload" href="moon/fonts/shantell-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="moon/fonts/b612.woff2" as="font" type="font/woff2" crossorigin>
+<script>/* the lamp was off on the last visit */ try { if (localStorage.getItem('lamp') === 'off') document.documentElement.className = 'night'; } catch {}</script>
+<link rel="stylesheet" href="write-ups/style.css">
+<script src="write-ups/lamps.js" defer></script>
 </head>
 <body>
-<div class="wrap">
-
   <header class="top">
     <a href="./">Yu-Ting Pan</a>
     <nav aria-label="Primary">
@@ -118,23 +39,47 @@
   <main>
   <article>
     <header class="head">
-      <p class="kicker">Open source · containerlab</p>
-      <h1>Why cancelling a deploy could <em>hang forever</em></h1>
-      <p class="meta"><!-- git-merge icon: GitHub Octicons, MIT License, (c) GitHub, Inc. --><a class="state merged" href="https://github.com/srl-labs/containerlab/pull/3669" aria-label="Merged: pull request #3669 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M5.45 5.154A4.25 4.25 0 0 0 9.25 7.5h1.378a2.251 2.251 0 1 1 0 1.5H9.25A5.734 5.734 0 0 1 5 7.123v3.505a2.25 2.25 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.95-.218ZM4.25 13.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm8.5-4.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5ZM5 3.25a.75.75 0 1 0 0 .005V3.25Z"/></svg>Merged</a> <span>Pull request #3669 · Go · December 2026 · merged about 7 hours after it was opened</span></p>
+      <div class="sky">
+        <div class="view"><div class="scene" style="--x: 83.9%; --y: 62%; --tall-x: 80.8%; --tall-y: 72.5%">
+          <picture>
+            <source media="(max-width: 640px)" srcset="write-ups/containerlab-tall.webp" width="960" height="1480">
+            <img src="write-ups/containerlab.webp" alt="" width="2400" height="1000" fetchpriority="high">
+          </picture>
+          <picture class="glow">
+            <source media="(max-width: 640px)" srcset="write-ups/containerlab-tall-lamp.webp" width="960" height="1480">
+            <img src="write-ups/containerlab-lamp.webp" alt="" width="2400" height="1000">
+          </picture>
+          <button class="switch" type="button" aria-label="Lamp" aria-keyshortcuts="L" hidden></button>
+        </div></div>
+        <p class="kicker">Open source&nbsp;· containerlab</p>
+        <h1>Why cancelling a deploy could <em>hang forever</em></h1>
+      </div>
+      <p class="meta"><!-- git-merge icon: GitHub Octicons, MIT License, (c) GitHub, Inc. --><a class="state merged" href="https://github.com/srl-labs/containerlab/pull/3669" aria-label="Merged: pull request #3669 on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M5.45 5.154A4.25 4.25 0 0 0 9.25 7.5h1.378a2.251 2.251 0 1 1 0 1.5H9.25A5.734 5.734 0 0 1 5 7.123v3.505a2.25 2.25 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.95-.218ZM4.25 13.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm8.5-4.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5ZM5 3.25a.75.75 0 1 0 0 .005V3.25Z"/></svg>Merged</a> <span>Pull request #3669&nbsp;· Go&nbsp;· December 2026&nbsp;· merged about 7 hours after it was opened</span></p>
     </header>
+
+    <nav class="path" aria-label="On this page">
+      <ol>
+        <li><a href="#symptom">The symptom</a></li>
+        <li><a href="#cause">Why it hangs</a></li>
+        <li><a href="#fix">The fix</a></li>
+        <li><a href="#test">The test</a></li>
+        <li><a href="#how">How I found it</a></li>
+        <li><a href="#links">Links</a></li>
+      </ol>
+    </nav>
 
     <div class="body">
       <p class="lede"><a href="https://github.com/srl-labs/containerlab">containerlab</a> builds network labs out of containers on your own machine. I fixed a bug where cleaning up after a cancelled deploy could block forever. This page walks through the problem, the fix and the test.</p>
 
-      <h2><span class="n">01</span> The symptom</h2>
+      <h2 id="symptom"><span class="n">01</span> The symptom</h2>
       <p>When you cancel <code>containerlab deploy</code> with Ctrl+C, containerlab rolls back: it destroys the part of the lab it already created. On a local runtime that rollback gets 20 seconds, and it uses the same <code>--max-workers</code> value as the deploy.</p>
       <p>Deploy a larger lab with <code>--max-workers 2</code>, press Ctrl+C, and if the teardown takes longer than 20 seconds, the process stops making progress. It sits there until you press Ctrl+C a second time.</p>
 
-      <h2><span class="n">02</span> Why it hangs</h2>
+      <h2 id="cause"><span class="n">02</span> Why it hangs</h2>
       <p>Destroy deletes nodes in parallel. It starts a few worker goroutines, and a loop hands the nodes to them one at a time over a channel. The channel is unbuffered: a send only completes when a worker is there to receive it.</p>
       <p>Each worker stops when the context is done, which is what happens when the 20 seconds run out:</p>
-      <p class="label">Each worker (abridged)</p>
-<pre tabindex="0" aria-label="Worker loop"><code>for {
+      <figure class="code"><figcaption>Each worker (abridged)</figcaption>
+<pre tabindex="0" role="region" aria-label="Worker loop"><code>for {
     select {
     case n := &lt;-input:
         if n == nil {
@@ -144,16 +89,16 @@
     case &lt;-ctx.Done():
         return // time is up: stop
     }
-}</code></pre>
+}</code></pre></figure>
       <p>The loop that feeds the workers did not watch the context at all:</p>
-      <p class="label">The feeding loop, before the fix</p>
-<pre tabindex="0" aria-label="Feeding loop before the fix"><code>for _, n := range c.Nodes {
-    concurrentChan &lt;- n // waits until some worker receives
-}
+      <figure class="code"><figcaption>The feeding loop, before the fix</figcaption>
+<pre tabindex="0" role="region" aria-label="Feeding loop before the fix"><code>for _, n := range c.Nodes {
+<mark class="old">    concurrentChan &lt;- n // waits until some worker receives
+</mark>}
 close(concurrentChan)
-wg.Wait()</code></pre>
+wg.Wait()</code></pre></figure>
       <p>With fewer workers than nodes, the loop has to wait for a worker to finish before it can hand over the next node. Here is the bad timing with one worker and four nodes:</p>
-      <ol class="timeline">
+      <ol class="timeline" role="list">
         <li>The loop sends node 1. The worker takes it and starts deleting.</li>
         <li>The loop tries to send node 2. The worker is busy, so the loop waits.</li>
         <li>The 20 seconds run out. The worker finishes node 1, sees <code>ctx.Done()</code> and returns.</li>
@@ -162,28 +107,28 @@ wg.Wait()</code></pre>
       <p>With at least as many workers as nodes, every node is picked up by an idle worker right away, so the loop never waits and cannot be caught by the timeout.</p>
       <p>It also does not happen every time. In step 3 the worker can see two ready cases at once, node 2 waiting and the context done, and Go's <code>select</code> picks one of them at random.</p>
 
-      <h2><span class="n">03</span> The fix</h2>
+      <h2 id="fix"><span class="n">03</span> The fix</h2>
       <p>Make the send listen to the context too. The deploy side of containerlab already feeds its workers this way.</p>
-      <p class="label">The feeding loop, after the fix</p>
-<pre tabindex="0" aria-label="Feeding loop after the fix"><code>for _, n := range nodes {
-    select {
-    case concurrentChan &lt;- n: // a worker is ready: hand it over
-    case &lt;-ctx.Done():        // time is up: skip this node
-    }
-}
+      <figure class="code"><figcaption>The feeding loop, after the fix</figcaption>
+<pre tabindex="0" role="region" aria-label="Feeding loop after the fix"><code>for _, n := range nodes {
+<mark>    select {
+</mark><mark>    case concurrentChan &lt;- n: // a worker is ready: hand it over
+</mark><mark>    case &lt;-ctx.Done():        // time is up: skip this node
+</mark><mark>    }
+</mark>}
 close(concurrentChan)
-wg.Wait()</code></pre>
+wg.Wait()</code></pre></figure>
       <p>Once the context is done, every remaining node is skipped right away. The loop finishes, the channel is closed, <code>wg.Wait()</code> returns because the workers have already stopped, and destroy returns instead of hanging.</p>
       <div class="note">
         <p><strong>The trade-off.</strong> Nodes that were skipped are not deleted in this pass. The fix guarantees that destroy finishes; it does not guarantee that everything is gone. Running <code>containerlab destroy</code> again removes what is left.</p>
       </div>
 
-      <h2><span class="n">04</span> The test</h2>
+      <h2 id="test"><span class="n">04</span> The test</h2>
       <p>I could not test the original <code>deleteNodes</code> on its own. After the workers finish, it cleans up the links whose other end is the host or the management bridge, and those are represented by package-level variables. Other tests in the same package change them, so my test kept failing with a nil panic that had nothing to do with this bug.</p>
       <p>So I moved the worker pool into its own function, <code>deleteNodesConcurrently(ctx, nodes, workers)</code>. It takes only those three inputs and touches no shared state. <code>deleteNodes</code> calls it and then cleans up the special links, in the same order as before. That order matters: removing those links while the workers are still deleting nodes makes the netlink deletes race each other.</p>
       <p>The test rebuilds the exact moment of the hang: one worker, four mock nodes, and every mock's <code>Delete</code> cancels the context. Time runs out during the first deletion, while the loop is waiting to send the second node.</p>
-      <p class="label">The test (abridged)</p>
-<pre tabindex="0" aria-label="Regression test"><code>for range 20 {
+      <figure class="code"><figcaption>The test (abridged)</figcaption>
+<pre tabindex="0" role="region" aria-label="Regression test"><code>for range 20 {
     ctx, cancel := context.WithCancel(context.Background())
     // four mock nodes; deleting any of them cancels the context
 
@@ -198,14 +143,14 @@ wg.Wait()</code></pre>
     case &lt;-time.After(3 * time.Second):
         t.Fatal("deleteNodesConcurrently did not return after the context was done")
     }
-}</code></pre>
+}</code></pre></figure>
       <p>The 3-second limit turns a hang into a failure, because otherwise the test itself would wait forever. The 20 rounds are there because of the random <code>select</code>: one round could pass by luck before the fix, but across 20 rounds a hang is close to certain. Without the guarded send the test times out; with it, all 20 rounds pass, also under the race detector.</p>
 
-      <h2><span class="n">05</span> How I found it</h2>
+      <h2 id="how"><span class="n">05</span> How I found it</h2>
       <p>I found this while reading the code in an AI-assisted review with Claude Code. I then worked out the conditions that trigger it, wrote the test that reproduces it, and fixed it. I reviewed and ran everything myself, and the pull request says that AI helped. The bug is confirmed by the unit test; I have not reproduced it end to end with a real lab.</p>
 
-      <h2><span class="n">06</span> Links</h2>
-      <ul class="links">
+      <h2 id="links"><span class="n">06</span> Links</h2>
+      <ul class="links" role="list">
         <li><a href="https://github.com/srl-labs/containerlab/pull/3669">Pull request #3669 on GitHub</a></li>
         <li><a href="https://github.com/srl-labs/containerlab/blob/main/core/destroy.go">core/destroy.go in containerlab</a></li>
       </ul>
@@ -214,7 +159,7 @@ wg.Wait()</code></pre>
   </article>
   </main>
 
-  <footer>© 2026 Yu-Ting Pan · <a href="./">Home</a> · <a href="https://github.com/panyuti-ai">github.com/panyuti-ai</a></footer>
-</div>
+  <footer>© 2026 Yu-Ting Pan&nbsp;· <a href="./">Home</a>&nbsp;· <a href="https://github.com/panyuti-ai">github.com/panyuti-ai</a></footer>
+
 </body>
 </html>

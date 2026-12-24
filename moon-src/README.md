@@ -22,6 +22,10 @@ The other fixes also tell the whole story: `q` is the question, `cause` why it b
 
 The next build also writes the new fix into `index.html`, for visitors without JavaScript and for search engines, and sews one more stitch into the icon.
 
+## Write more about a fix
+
+A write-up is a page of its own, in plain HTML. Copy [`kueue-20824.html`](../kueue-20824.html), change the words, and put the name of the new page into `moon/facts.json`, as `"more"` of that fix. For its pictures, add a view to `photos.mjs` and run `node photos.mjs` with the name of that view. It goes to the lamp of that fix, takes them, and tells where the light is, for `--x` and `--y` in the page.
+
 ## Change something else
 
 This needs [Node.js](https://nodejs.org) 22 or newer.
@@ -45,6 +49,7 @@ The tests also need [Playwright](https://playwright.dev) with its Chromium.
 | `src/player.js`, `outdoors.js`, `rover.js`, `games.js`, `helm.js`, `stars.js` | walking and the things to do |
 | `src/panels.js`, `term.js`, `ui.js`, `page.html`, `style.css` | everything you can read |
 | `icon.mjs` | the icon, a patch with one stitch for every merged fix |
+| `photos.mjs` | the pictures of the write-ups, taken on this Moon |
 | `data/` | pictures, star places, and light that was worked out before |
 | `light/` | works that light out again. Only needed after a shape or a lamp has moved |
 | `test/` | the tests |

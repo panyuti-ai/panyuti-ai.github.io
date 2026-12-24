@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 122">
+<!-- drawn for the end of the write-ups: the lamps lead back to the house. the colours work on the bright page and on the night page -->
+<radialGradient id="l"><stop offset=".2" stop-color="#ffbe55" stop-opacity=".5"/><stop offset="1" stop-color="#ffbe55" stop-opacity="0"/></radialGradient>
+<linearGradient id="g"><stop stop-color="#8494aa" stop-opacity="0"/><stop offset=".1" stop-color="#8494aa" stop-opacity=".3"/><stop offset=".88" stop-color="#8494aa" stop-opacity=".3"/><stop offset="1" stop-color="#8494aa" stop-opacity="0"/></linearGradient>
+<path d="M0 122L0 104.6 50 103 100 101.8 150 101.1 200 101.1 250 101.6 300 102.8 350 104.4 400 106.3 450 108.4 500 110.5 550 112.3 600 113.7 650 114.7 700 115 750 114.7 800 113.8 850 112.4 900 110.6 950 108.6 1000 106.5 1000 122z" fill="url(#g)"/>
+<ellipse cx="87.6" cy="104.4" rx="44" ry="6.2" fill="url(#l)"/>
+<circle cx="107.8" cy="41.8" r="37" fill="url(#l)"/>
+<path d="M70 103.4V45.4C70 12.8 107.8 11 107.8 29.1" fill="none" stroke="#7f8da1" stroke-width="4"/>
+<ellipse cx="107.8" cy="41.8" rx="15" ry="12.8" fill="#ffd98f" stroke="#cf9440" stroke-width="1.4"/>
+<path d="M94.4 36.5H121.3M92.9 41.8H122.8M94.4 47.2H121.3" stroke="#cf9440" stroke-width="1" opacity=".6"/>
+<ellipse cx="246.8" cy="103.4" rx="37" ry="5.2" fill="url(#l)"/>
+<circle cx="263.8" cy="50.6" r="31.1" fill="url(#l)"/>
+<path d="M232 102.4V53.5C232 26.1 263.8 24.7 263.8 39.8" fill="none" stroke="#7f8da1" stroke-width="3.3"/>
+<ellipse cx="263.8" cy="50.6" rx="12.6" ry="10.7" fill="#ffd98f" stroke="#cf9440" stroke-width="1.2"/>
+<path d="M252.5 46.1H275.1M251.2 50.6H276.4M252.5 55.1H275.1" stroke="#cf9440" stroke-width="0.8" opacity=".6"/>
+<ellipse cx="386.4" cy="107.3" rx="31" ry="4.3" fill="url(#l)"/>
+<circle cx="400.7" cy="62.9" r="26" fill="url(#l)"/>
+<path d="M374 106.3V65.4C374 42.4 400.7 41.2 400.7 53.9" fill="none" stroke="#7f8da1" stroke-width="2.8"/>
+<ellipse cx="400.7" cy="62.9" rx="10.5" ry="9" fill="#ffd98f" stroke="#cf9440" stroke-width="1"/>
+<path d="M391.2 59.1H410.1M390.1 62.9H411.2M391.2 66.7H410.1" stroke="#cf9440" stroke-width="0.7" opacity=".6"/>
+<ellipse cx="506.4" cy="112.3" rx="26" ry="3.6" fill="url(#l)"/>
+<circle cx="518.4" cy="74.9" r="21.8" fill="url(#l)"/>
+<path d="M496 111.3V77C496 57.7 518.4 56.7 518.4 67.4" fill="none" stroke="#7f8da1" stroke-width="2.3"/>
+<ellipse cx="518.4" cy="74.9" rx="8.8" ry="7.5" fill="#ffd98f" stroke="#cf9440" stroke-width="1"/>
+<path d="M510.4 71.7H526.3M509.5 74.9H527.2M510.4 78.1H526.3" stroke="#cf9440" stroke-width="0.7" opacity=".6"/>
+<ellipse cx="608.8" cy="115.7" rx="22" ry="3.1" fill="url(#l)"/>
+<circle cx="618.9" cy="83.9" r="18.5" fill="url(#l)"/>
+<path d="M600 114.7V85.7C600 69.4 618.9 68.5 618.9 77.5" fill="none" stroke="#7f8da1" stroke-width="2"/>
+<ellipse cx="618.9" cy="83.9" rx="7.5" ry="6.4" fill="#ffd98f" stroke="#cf9440" stroke-width="1"/>
+<path d="M612.2 81.2H625.7M611.4 83.9H626.4M612.2 86.6H625.7" stroke="#cf9440" stroke-width="0.7" opacity=".6"/>
+<ellipse cx="697.4" cy="117" rx="18.5" ry="2.6" fill="url(#l)"/>
+<circle cx="705.9" cy="90.1" r="15.5" fill="url(#l)"/>
+<path d="M690 116V91.6C690 77.9 705.9 77.1 705.9 84.7" fill="none" stroke="#7f8da1" stroke-width="1.7"/>
+<ellipse cx="705.9" cy="90.1" rx="6.3" ry="5.4" fill="#ffd98f" stroke="#cf9440" stroke-width="1"/>
+<path d="M700.2 87.8H711.6M699.6 90.1H712.2M700.2 92.3H711.6" stroke="#cf9440" stroke-width="0.7" opacity=".6"/>
+<path d="M790 77.7h34v36h-34a5 5 0 0 1-5-5v-26a5 5 0 0 1 5-5z" fill="#dfe5ec" stroke="#7f8da1" stroke-width="2"/>
+<rect x="816" y="43.7" width="128" height="71" rx="29" fill="#f6f8fa" stroke="#7f8da1" stroke-width="2.5"/>
+<circle cx="880" cy="78.7" r="23" fill="#ffd27a" stroke="#7f8da1" stroke-width="5"/>
+</svg>

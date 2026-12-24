@@ -1,0 +1,809 @@
+/* The look of the write-ups. Every fix is a lamp on the Moon, and a write-up is what you read when you stop at that lamp.
+   The letters are the ones of the Moon, and the pictures were taken there: see moon/licenses.txt and moon-src/photos.mjs. */
+@font-face {
+  font-family: Hand;
+  src: url(../moon/fonts/shantell-sans.woff2) format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: B6;
+  src: url(../moon/fonts/b612.woff2) format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: B6;
+  font-weight: 700;
+  src: url(../moon/fonts/b612-bold.woff2) format('woff2');
+  font-display: swap;
+}
+/* in these letters () looks like []. so the hand-written ones lend their brackets */
+@font-face {
+  font-family: B6;
+  src: url(../moon/fonts/shantell-sans.woff2) format('woff2');
+  font-display: swap;
+  unicode-range: U+28-29;
+}
+@font-face {
+  font-family: B6;
+  font-weight: 700;
+  src: url(../moon/fonts/shantell-sans.woff2) format('woff2');
+  font-display: swap;
+  unicode-range: U+28-29;
+}
+
+/* the lamp is on: a bright page */
+:root {
+  --ink: #141b27;
+  --muted: #4c586a;
+  --plate: #eceff3;
+  --line: #c3ccd6;
+  --link: #1c5fa8;
+  --hover: #ad430b;
+  --chip: #dbe1e8;
+  --merged: #d5e8dc;
+  --code: #131a26;
+  --edge: transparent;
+  --board: #fbf5e6;
+  --frame: #7d3f25;
+  --unlit: #d3dae3;
+  --rib: rgba(20, 27, 39, 0.13);
+  --lamp: #ffd27a;
+  color-scheme: light;
+}
+/* the lamp is off: the same page at night */
+.night {
+  --ink: #d8e0ea;
+  --muted: #9aa9bd;
+  --plate: #0b111c;
+  --line: #28354a;
+  --link: #8fc0f8;
+  --hover: #ffb887;
+  --chip: #1b2536;
+  --merged: #1e3b2e;
+  --code: #05080f;
+  --edge: #28354a;
+  --board: #251c15;
+  --frame: #84502f;
+  --unlit: #263247;
+  --rib: rgba(255, 255, 255, 0.09);
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+html {
+  background: var(--plate);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--plate);
+  color: var(--ink);
+  font:
+    16.5px/1.7 B6,
+    system-ui,
+    sans-serif;
+  transition:
+    background 0.7s,
+    color 0.7s;
+}
+a {
+  color: var(--link);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+@media (hover: hover) {
+  a:hover {
+    color: var(--hover);
+  }
+}
+:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+::selection {
+  background: var(--lamp);
+  color: #141b27;
+}
+h1,
+h2 {
+  font-family: Hand, cursive;
+  font-weight: 400;
+  line-height: 1.12;
+  margin: 0;
+  text-wrap: balance;
+}
+/* code in the letters of your own computer, for the same reason */
+code,
+pre {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+/* the top line, as on the Moon */
+.top {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 20px;
+  padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 0 max(28px, env(safe-area-inset-left));
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
+}
+.top nav {
+  display: flex;
+  gap: 2px;
+}
+.top a {
+  color: #fff;
+  text-decoration: none;
+  outline-color: #fff;
+}
+.top > a {
+  font-weight: 700;
+  font-size: 19px;
+  padding: 6px 0;
+}
+.top nav a {
+  font-size: 15px;
+  padding: 9px 12px;
+  border-radius: 99px;
+  transition: background 0.15s;
+}
+@media (hover: hover) {
+  .top nav a:hover {
+    background: rgba(255, 255, 255, 0.16);
+  }
+}
+
+/* the lines of the page: the path of small lamps, the text, and a picture across everything */
+article {
+  --side: minmax(28px, 1fr);
+  --text: minmax(0, 700px);
+  display: grid;
+  grid-template-columns: [all-start] var(--side) [path-start] 200px [path-end] 88px [text-start] var(--text) [text-end] var(--side) [all-end];
+}
+.head {
+  display: contents;
+}
+
+/* the picture: taken on the Moon, next to the lamp of this fix */
+.sky {
+  grid-column: all;
+  position: relative;
+  min-height: clamp(380px, min(73svh, 62vw), 900px);
+  padding: clamp(88px, min(14svh, 11vw), 132px) max(28px, env(safe-area-inset-right)) 110px max(28px, env(safe-area-inset-left));
+  background: #05070d;
+  color: #fff;
+}
+.view {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+}
+/* covers the whole view, whatever its shape, and keeps its own, so that the lamp stays where it is in the picture */
+.scene {
+  --shape: 2.4;
+  --w: max(100cqw, 100cqh * var(--shape));
+  --h: max(100cqh, 100cqw / var(--shape));
+  position: absolute;
+  width: var(--w);
+  height: var(--h);
+  left: calc((100cqw - var(--w)) * 0.86);
+  top: calc((100cqh - var(--h)) * 0.62);
+  isolation: isolate;
+}
+.scene img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* the light of the lamp is a picture of its own, added to the dark one */
+.scene .glow img {
+  mix-blend-mode: screen;
+  mix-blend-mode: plus-lighter;
+  transition: opacity 0.35s;
+}
+.night .glow img {
+  opacity: 0;
+}
+.switch {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 8%;
+  height: 15%;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) {
+  .switch:hover {
+    background: radial-gradient(closest-side, rgba(255, 236, 190, 0.5), rgba(255, 210, 122, 0.16) 60%, rgba(255, 210, 122, 0));
+  }
+}
+.switch:focus-visible {
+  outline-color: #fff;
+  border-radius: 50%;
+}
+/* a little darker behind the words, and behind the top line */
+.view::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(rgba(5, 7, 13, 0.55), rgba(5, 7, 13, 0) 110px),
+    radial-gradient(
+      ellipse min(720px, 58cqw) min(440px, 70cqh) at 230px min(230px, 42cqh),
+      rgba(5, 7, 13, 0.66),
+      rgba(5, 7, 13, 0.44) 48%,
+      rgba(5, 7, 13, 0)
+    );
+}
+/* the ground you stand on is the page */
+.sky::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: clamp(34px, 5vw, 84px);
+  background: var(--plate);
+  transition: background 0.7s;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 84' preserveAspectRatio='none'%3E%3Cpath d='M0 40C150 14 300 6 470 22s300 48 520 40S1310 20 1440 8V84H0z'/%3E%3C/svg%3E")
+    0 0 / 100% 100%;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 84' preserveAspectRatio='none'%3E%3Cpath d='M0 40C150 14 300 6 470 22s300 48 520 40S1310 20 1440 8V84H0z'/%3E%3C/svg%3E")
+    0 0 / 100% 100%;
+}
+.kicker,
+h1 {
+  position: relative;
+  pointer-events: none;
+  text-shadow:
+    0 2px 24px rgba(6, 8, 16, 0.62),
+    0 1px 3px rgba(6, 8, 16, 0.5);
+}
+.kicker {
+  margin: 0 0 12px;
+  font-size: clamp(14px, 1.15vw, 17px);
+}
+h1 {
+  font-size: clamp(36px, 1.6vw + 31px, 74px);
+  line-height: 1.07;
+  max-width: 9.6em;
+}
+h1 em {
+  font-style: normal;
+  color: var(--lamp);
+  white-space: nowrap;
+}
+
+.meta {
+  grid-column: text;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 30px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 13px 4px;
+  border-radius: 99px;
+  background: var(--chip);
+  color: var(--ink);
+}
+.merged {
+  background: var(--merged);
+  text-decoration: none;
+}
+.merged svg {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+}
+@media (hover: hover) {
+  .merged:hover {
+    color: var(--ink);
+    box-shadow: 0 0 0 1.5px currentColor;
+  }
+}
+
+/* small paper lamps: one at every heading, and the same ones as a path beside the text. they light up when you get there */
+.n,
+.path a::before,
+.timeline li::before {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #3b2609;
+  background:
+    repeating-linear-gradient(transparent 0 5px, rgba(150, 88, 16, 0.2) 5px 6px),
+    radial-gradient(closest-side at 50% 44%, #fff5d8, #ffe2a4 60%, #ffcd74);
+  box-shadow:
+    0 0 0 1px rgba(190, 122, 34, 0.55),
+    0 0 0 7px rgba(255, 203, 104, 0.24),
+    0 0 26px rgba(255, 178, 66, 0.55);
+  transition:
+    background-color 0.5s,
+    color 0.5s,
+    box-shadow 0.5s;
+}
+.unlit .n:not(.lit),
+.unlit .path a:not(.lit)::before {
+  color: var(--muted);
+  background: repeating-linear-gradient(transparent 0 5px, var(--rib) 5px 6px), var(--unlit);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.path {
+  grid-column: path;
+  grid-row: 2 / span 2;
+  align-self: start;
+  position: sticky;
+  top: 0;
+  padding: 34px 0;
+}
+.path ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.path a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 10px 0;
+  color: var(--muted);
+  font-size: 14.5px;
+  line-height: 1.35;
+  text-decoration: none;
+}
+.path a::before {
+  content: '';
+  width: 20px;
+  height: 17px;
+  box-shadow:
+    0 0 0 1px rgba(190, 122, 34, 0.55),
+    0 0 0 4px rgba(255, 203, 104, 0.24),
+    0 0 14px rgba(255, 178, 66, 0.55);
+}
+.path li + li a::after {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: -9px;
+  height: 17px;
+  border-left: 2px dotted var(--line);
+}
+.path [aria-current] {
+  color: var(--ink);
+  font-weight: 700;
+}
+@media (hover: hover) {
+  .path a:hover {
+    color: var(--hover);
+  }
+}
+
+/* the text */
+.body {
+  grid-column: text;
+  padding-bottom: 70px;
+  overflow-wrap: break-word;
+}
+.body p,
+.body ul,
+.body ol {
+  margin: 1.05em 0 0;
+  text-wrap: pretty;
+}
+.lede {
+  font-size: clamp(18px, 1.4vw, 21px);
+  line-height: 1.6;
+}
+h2 {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 2.1em 0 0;
+  font-size: clamp(28px, 2.6vw, 36px);
+  scroll-margin-top: 40px;
+}
+.n {
+  width: 46px;
+  height: 39px;
+  font:
+    15px/1 B6,
+    sans-serif;
+}
+h2 + p {
+  margin-top: 0.8em;
+}
+.body ul {
+  padding-left: 1.25em;
+}
+.body li + li {
+  margin-top: 0.45em;
+}
+.body ul li::marker {
+  color: var(--muted);
+}
+:not(pre) > code {
+  font-size: 0.9em;
+  background: var(--chip);
+  padding: 1px 5px 2px;
+  border-radius: 4px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background 0.7s;
+}
+
+/* code: the changed lines are lit, as on the Moon */
+.code {
+  margin: 28px 0 0;
+  border-radius: 12px;
+  background: var(--code);
+  box-shadow: 0 0 0 1px var(--edge);
+  color: #dbe3ee;
+  overflow: hidden;
+}
+.code figcaption {
+  padding: 12px 22px 0;
+  font-size: 13.5px;
+  color: #a3b3c8;
+}
+pre {
+  margin: 0;
+  padding: 12px 0 18px;
+  overflow-x: auto;
+  font-size: 13.5px;
+  line-height: 1.8;
+  tab-size: 4;
+}
+pre:focus-visible {
+  outline-color: var(--lamp);
+  outline-offset: -4px;
+}
+pre code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  padding: 0 22px;
+}
+pre mark {
+  display: block;
+  position: relative;
+  margin: 0 -22px;
+  padding: 0 22px;
+  background: rgba(90, 190, 130, 0.17);
+  color: #b5f0cc;
+}
+pre mark.old {
+  background: rgba(230, 100, 90, 0.2);
+  color: #ffc9c1;
+}
+pre mark::before {
+  content: '+';
+  content: '+' / '';
+  position: absolute;
+  left: 7px;
+}
+pre mark.old::before {
+  content: '\2212';
+  content: '\2212' / '';
+}
+
+/* one step at a time. at the last one the light is out */
+.timeline {
+  list-style: none;
+  padding: 0;
+  counter-reset: step;
+}
+.timeline li {
+  counter-increment: step;
+  position: relative;
+  padding: 3px 0 20px 62px;
+}
+.body .timeline li + li {
+  margin: 0;
+}
+.timeline li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 40px;
+  height: 34px;
+  font:
+    15px/1 B6,
+    sans-serif;
+  box-shadow:
+    0 0 0 1px rgba(190, 122, 34, 0.55),
+    0 0 0 4px rgba(255, 203, 104, 0.22),
+    0 0 16px rgba(255, 178, 66, 0.45);
+}
+.timeline li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 19px;
+  top: 42px;
+  bottom: 6px;
+  border-left: 2px dotted var(--line);
+}
+.timeline .stuck {
+  padding-bottom: 0;
+  font-weight: 700;
+}
+.timeline .stuck::before {
+  color: #ffb58a;
+  background: repeating-linear-gradient(transparent 0 5px, rgba(255, 255, 255, 0.1) 5px 6px), #2b303a;
+  box-shadow: 0 0 0 2.5px #d85f1c;
+}
+
+/* the sign that hangs on every lamp */
+.note {
+  position: relative;
+  margin: 34px 0 0;
+  padding: 18px 22px 20px;
+  background: var(--board);
+  border: 4px solid var(--frame);
+  border-radius: 6px;
+  box-shadow: 0 8px 22px rgba(20, 27, 39, 0.13);
+  transition: background 0.7s;
+}
+.note p {
+  margin: 0;
+}
+
+.links {
+  list-style: none;
+}
+.body .links {
+  padding: 0;
+  border-top: 1.5px solid var(--line);
+}
+.body .links li {
+  margin: 0;
+  border-bottom: 1.5px solid var(--line);
+}
+.links a {
+  display: block;
+  padding: 11px 2px;
+}
+.label {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* the lamps lead back to the house */
+footer {
+  padding: 0 0 max(30px, env(safe-area-inset-bottom));
+  text-align: center;
+  text-wrap: balance;
+  font-size: 15px;
+  color: var(--muted);
+}
+footer::before {
+  content: '';
+  display: block;
+  max-width: 1000px;
+  aspect-ratio: 1000 / 122;
+  margin: 0 auto 20px;
+  background: url(home.svg) center / 100% 100%;
+}
+
+/* wide enough: the lamps of the headings hang beside the text, and code may be wider than the words */
+@media (min-width: 1100px) {
+  h2 .n {
+    position: absolute;
+    right: calc(100% + 20px);
+  }
+  .code {
+    margin-inline: -22px -44px;
+  }
+}
+@media (max-width: 1099px) {
+  article {
+    --side: minmax(max(22px, env(safe-area-inset-left), env(safe-area-inset-right)), 1fr);
+    grid-template-columns: [all-start] var(--side) [text-start] var(--text) [text-end] var(--side) [all-end];
+  }
+  .path {
+    display: none;
+  }
+}
+/* phones get their own, tall picture */
+@media (max-width: 640px) {
+  .scene {
+    --shape: 0.6486;
+    left: calc((100cqw - var(--w)) * 0.6);
+    top: calc((100cqh - var(--h)) * 0.75);
+  }
+  .switch {
+    left: var(--tall-x);
+    top: var(--tall-y);
+    width: 19%;
+    height: 10%;
+  }
+  .sky {
+    min-height: clamp(480px, 80svh, 720px);
+    padding: 84px 22px 90px;
+  }
+  .view::after {
+    background: linear-gradient(rgba(5, 7, 13, 0.6), rgba(5, 7, 13, 0.4) 38%, rgba(5, 7, 13, 0) 58%);
+  }
+  .top {
+    padding-inline: 22px 14px;
+    column-gap: 4px;
+  }
+  .top > a {
+    font-size: 17px;
+  }
+  .top nav {
+    gap: 0;
+  }
+  .top nav a {
+    font-size: 14px;
+    padding-inline: clamp(4px, 1.8vw, 9px);
+  }
+  h1 {
+    font-size: clamp(29px, 9.4vw, 40px);
+  }
+  .code {
+    margin-inline: -22px;
+    border-radius: 0;
+  }
+  .timeline li {
+    padding-left: 54px;
+  }
+  .note {
+    padding: 14px 16px 16px;
+  }
+  footer {
+    padding-inline: 22px;
+  }
+  footer::before {
+    margin-inline: -22px;
+  }
+}
+
+/* so narrow that the links need a line of their own */
+@media (max-width: 349px) {
+  .sky {
+    padding-top: 122px;
+  }
+  .top nav {
+    margin-left: -6px;
+  }
+}
+
+/* arriving: the lamp comes on, and following a link walks there instead of jumping */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  html:not(.night) .glow img {
+    animation: light 1.3s 0.35s backwards;
+  }
+  html.by-hand:not(.night) .glow img {
+    animation-duration: 0.8s;
+    animation-delay: 0s;
+  }
+  @keyframes light {
+    0% {
+      opacity: 0;
+    }
+    22% {
+      opacity: 0.75;
+    }
+    36% {
+      opacity: 0.3;
+    }
+    70%,
+    100% {
+      opacity: 1;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01s !important;
+  }
+}
+
+/* the high contrast colours of Windows leave out backgrounds and shadows */
+@media (forced-colors: active) {
+  .n,
+  .path a::before,
+  .timeline li::before,
+  .state,
+  .code {
+    border: 1px solid;
+  }
+  .timeline .stuck::before {
+    border-width: 3px;
+  }
+  pre mark,
+  pre mark.old {
+    background: none;
+    color: CanvasText;
+  }
+}
+
+/* on paper: only the words */
+@media print {
+  :root,
+  .night {
+    --ink: #000;
+    --muted: #444;
+    --plate: #fff;
+    --line: #999;
+    --link: #000;
+    --chip: none;
+    --merged: none;
+    --code: none;
+    --edge: #999;
+    --board: none;
+    color-scheme: light;
+  }
+  .view,
+  .top,
+  .path,
+  .sky::after,
+  footer::before {
+    display: none;
+  }
+  .sky {
+    min-height: 0;
+    padding: 0;
+    background: none;
+    color: #000;
+  }
+  h1 em,
+  .code,
+  .code figcaption,
+  pre mark,
+  pre mark.old,
+  .timeline .stuck::before {
+    color: inherit;
+  }
+  h2,
+  .code,
+  .note,
+  .timeline li {
+    break-inside: avoid;
+  }
+  h2 {
+    break-after: avoid;
+  }
+  .kicker,
+  h1 {
+    text-shadow: none;
+  }
+  .code {
+    border: 1px solid #999;
+    box-shadow: none;
+  }
+  pre code {
+    width: auto;
+    white-space: pre-wrap;
+  }
+}

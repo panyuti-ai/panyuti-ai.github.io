@@ -15,7 +15,7 @@ const LONGEST = 175_000;
 
 const ALL = [
   // the page, the text version, a bad connection, browsers and graphics cards that make trouble
-  ...['first', 'start2', 'plain', 'no3d', 'trouble', 'strict', 'limits', 'onefile', 'pace', 'icon'],
+  ...['first', 'start2', 'plain', 'no3d', 'trouble', 'strict', 'limits', 'onefile', 'pace', 'icon', 'write-ups'],
   ...['noscript', 'noprogram', 'nofacts', 'newfix', 'newfix2', 'lateFacts', 'nolight'].map(c => `net ${c}`),
   ...['flaky', 'address', 'early', 'slow', 'nothreed', 'old'].map(c => `net ${c}`),
   // keys, mouse, fingers
