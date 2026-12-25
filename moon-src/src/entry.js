@@ -43,20 +43,28 @@ let state = 'none',
   stop = false,
   raf = 0,
   last = 0,
-  since = 0;
+  since = 0,
+  fell = false,
+  why = '';
+// the last mistake stands behind the sentence on the plain page (point at it). so a picture of somebody's screen can tell what it was
+addEventListener('error', e => (why = `${e.message} (${(e.filename || '').split('/').pop()}:${e.lineno}:${e.colno})`));
 // ---- the plain page is always there, below. it also helps when 3D does not work
-function plain(on, why, first) {
+function plain(on, note, first) {
   root.classList.toggle('moon', !on);
   if (on) {
     stop = true;
     cancelAnimationFrame(raf);
     app.snd.pause?.(true);
+    app.mouse?.give();
     if (app.ui?.isOpen) app.ui.close();
     const h = at();
     if (!wantsPlain() && state !== 'lost') hash('#plain');
     const n = $('#nogl');
-    n.hidden = !why;
-    if (why) n.textContent = why;
+    n.hidden = !note;
+    if (note) {
+      n.textContent = note;
+      n.title = why;
+    }
     const t = h && h !== 'plain' && document.getElementById(h);
     if (t?.tagName === 'DETAILS') t.open = true;
     if (first && scrollY > 0) return;
@@ -67,8 +75,9 @@ function plain(on, why, first) {
     app.snd.pause?.(false);
     back?.();
     if (state === 'none') load();
+    // a Moon that could not be drawn any more is not well again just because somebody waits. inside another page it is worth a try
+    else if (state === 'lost' || (fell && self === top)) location.reload();
     else if (state === 'ready') run();
-    else if (state === 'lost') location.reload();
   }
 }
 let said;
@@ -141,6 +150,7 @@ async function load() {
     fine = await app.first();
   } catch (e) {
     console.warn('The Moon could not be drawn:', e?.stack || e);
+    why = String(e?.message || e);
     if (state === 'lost') return;
     // blocked: not for ever. it ends when somebody reloads the page
     const later = /block/i.test(no);
@@ -212,6 +222,7 @@ function run() {
   last = 0;
   hand = performance.now();
   since ||= hand;
+  well(hand);
   cancelAnimationFrame(raf);
   raf = requestAnimationFrame(tick);
 }
@@ -230,20 +241,40 @@ const still = t => {
   if (app.cine.busy || ['drive', 'golf', 'helm'].includes(app.m) || Object.values(app.P.keys).some(Boolean)) hand = t;
   return t - hand > 45000;
 };
-let hurt = 0,
-  looked = 0;
+// ---- a mistake in one picture is no harm. in every picture it is: then the Moon starts afresh, and is well again. but not twice in a row,
+// and not while somebody reads. otherwise it goes on without the part that is missing, and when there is no picture at all, there is the text
+const none = { n: 0, t: 0 },
+  part = { n: 0, t: 0 };
+let looked = 0;
+// has it been like that for two seconds? on a slow computer: for 90 pictures
+function long(k, bad, t) {
+  if (bad) return ++k.n > 90 && t - k.t > 2000;
+  k.n = 0;
+  k.t = t;
+}
+function well(t) {
+  long(none, false, t);
+  long(part, false, t);
+}
+function afresh() {
+  if (fell || !retry()) return !(fell = true);
+  stop = true;
+  location.reload();
+  return true;
+}
 function tick(t) {
   if (stop) return;
   raf = requestAnimationFrame(tick);
-  // a mistake in one picture is no harm. in every picture it is: then there is the text, not a picture that stands still
-  if (++hurt > 90) {
-    hurt = 0;
-    return plain(true, 'Your browser could not draw the Moon, so here is everything as plain text.');
-  }
   if (app.hold) {
-    last = hurt = 0;
+    last = 0;
+    well(t);
     return;
   }
+  const reads = app.ui.isOpen;
+  // until this picture is there, there is none
+  if (long(none, true, t) && !reads)
+    return afresh() || plain(true, 'Your browser could not draw the Moon, so here is everything as plain text.');
+  if (!fell && !reads && long(part, app.ill, t) && afresh()) return;
   const rest = still(t);
   if (rest && (odd = !odd)) return;
   // on another screen the dots can be finer while the window stays as large as it was. nobody says so. and it is done here and now: on a
@@ -260,11 +291,11 @@ function tick(t) {
   do app.step(Math.min(0.05, d));
   while ((d -= 0.05) > 0.002);
   app.draw();
-  hurt = 0;
+  long(none, false, t);
 }
 document.addEventListener('visibilitychange', () => {
   last = 0;
-  app.snd.pause?.(document.hidden);
+  app.snd.pause?.(document.hidden || stop);
 });
 $('#back').onclick = () => plain(false);
 // the way to the text works from the first moment, also while the Moon is still on its way

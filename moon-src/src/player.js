@@ -568,7 +568,8 @@ export function controls(el, P, o) {
       },
       { passive: false },
     );
-  const typing = e => e.target.closest?.('input,textarea,select,[contenteditable]'),
+  // a switch or a slider is no place to write something
+  const typing = e => e.target.closest?.('input:not([type=checkbox],[type=range]),textarea,select,[contenteditable]'),
     inUi = e => e.target.closest?.('button,a,dialog,summary');
   addEventListener('keydown', e => {
     if (typing(e) || e.ctrlKey || e.metaKey || e.altKey || o.off?.()) return;

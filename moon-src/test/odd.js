@@ -141,14 +141,209 @@ const half = b => b.subarray(0, b.length >> 1),
       await t.p.waitForTimeout(6000);
       r = await see(t);
       ok('in a few pictures: nobody notices', r.moon && r.m === 'walk' && t.bad.length > 9, { ...r, mistakes: t.bad.length });
+      await t.end();
+    },
+    // ---- the same mistake in every picture, and only one part of the Moon is missing
+    async part() {
+      const t = await open({ size: [360, 200] });
+      let r = await see(t);
+      const same = () => t.p.evaluate(() => !!window.same);
+      // it is the Moon without these. it goes on, and the mistake is told, but not in every picture
       await t.p.evaluate(() => {
-        moon.step = () => {
-          throw new Error('every picture');
+        window.same = 1;
+        window.pictures = 0;
+        // everything but the drawing itself, which takes a long time here
+        moon.draw = function () {
+          this.ready();
+          this.sc.ready(this.time);
+          window.pictures++;
+        };
+        for (const [o, k] of [
+          [moon.snd, 'tick'],
+          [moon.you, 'step'],
+          [moon.visor, 'draw'],
+          [moon.pets, 'step'],
+          [moon.pets, 'draw'],
+        ])
+          o[k] = () => {
+            throw new Error('no ' + k);
+          };
+      });
+      const z = await t.p.evaluate(() => moon.P.pos.z);
+      await t.p.keyboard.down('s');
+      await t.p.waitForFunction(() => window.pictures > 130, null, { timeout: 60000, polling: 100 }).catch(() => {});
+      await t.p.keyboard.up('s');
+      r = await see(t);
+      const n = await t.p.evaluate(() => ({ pictures: window.pictures, z: moon.P.pos.z }));
+      ok('no sound, no shadow, no animals: you can still walk around', r.moon && (await same()) && n.z > z + 0.3, { ...r, ...n, from: z });
+      ok('and it is told, but not in every picture', t.bad.length > 3 && t.bad.length < 20, String(t.bad.length));
+      // a mistake while your eyes are closed on the way to another place
+      const eyes = await t.p.evaluate(async () => {
+        const { inAir } = moon;
+        let shut = 0;
+        moon.inAir = () => {
+          moon.inAir = inAir;
+          shut = +moon.lids.style.opacity;
+          throw new Error('no air');
+        };
+        await moon.place('desk').catch(() => {});
+        return { shut, now: +moon.lids.style.opacity, busy: moon.cine.busy, m: moon.m };
+      });
+      ok('your eyes open again, whatever went wrong behind them', eyes.shut === 1 && !eyes.now && !eyes.busy && eyes.m === 'walk', eyes);
+      await t.end();
+    },
+    // ---- a mistake in the middle of a film: it goes on with the next movement, and at the end you can walk
+    async film() {
+      const t = await open({ size: [360, 200] });
+      await see(t);
+      for (const [way, skip] of [
+        ['goOut', false],
+        ['goIn', false],
+        ['goOut', true],
+        ['goIn', true],
+      ]) {
+        const r = await t.p.evaluate(
+          async ([way, skip]) => {
+            moon.hold = true;
+            const go = async s => {
+              for (let i = 0; i < s * 30; i++) {
+                moon.step(1 / 30);
+                for (let j = 0; j < 12; j++) await null;
+                if (i % 20 === 0) await new Promise(r => setTimeout(r));
+              }
+            };
+            const { outerDoor, innerDoor } = moon;
+            let stuck = 0;
+            moon.outerDoor = moon.innerDoor = () => {
+              if (!moon.cine.busy) return;
+              stuck++;
+              throw new Error('the door is stuck');
+            };
+            moon[way]().catch(() => {});
+            await go(0.5);
+            if (skip) moon.cine.skip();
+            for (let i = 0; i < 60 && moon.cine.busy; i++) await go(0.5);
+            await go(1);
+            Object.assign(moon, { outerDoor, innerDoor });
+            return { stuck, busy: moon.cine.busy, m: moon.m, body: moon.P.mode, area: moon.P.area, lids: +(moon.lids?.style.opacity || 0) };
+          },
+          [way, skip],
+        );
+        ok(
+          `${way}${skip ? ', skipped' : ''}: the doors are stuck, and you get there all the same`,
+          r.stuck && !r.busy && r.m === 'walk' && r.body === 'walk' && !r.lids && (r.area === 'out') === (way === 'goOut'),
+          r,
+        );
+      }
+      // the film is over, and then something goes wrong: nobody brings you back
+      await t.p.evaluate(() => {
+        window.same = 1;
+        moon.innerDoor = () => {
+          if (!moon.cine.busy) throw new Error('the door is gone');
+        };
+        moon.goOut().catch(() => {});
+        moon.cine.skip();
+        moon.hold = false;
+      });
+      await t.p.waitForFunction(() => !window.same, null, { timeout: 60000, polling: 100 }).catch(() => {});
+      const r = await see(t);
+      ok('left alone in a film, the Moon starts afresh', !(await t.p.evaluate(() => !!window.same)) && r.moon && r.m === 'walk', r);
+      await t.end();
+    },
+    // ---- a part that you need is missing in every picture. whoever reads something may read on, and then the Moon starts afresh
+    async need() {
+      const t = await open({ size: [360, 200] }),
+        same = () => t.p.evaluate(() => !!window.same);
+      let r = await see(t);
+      await t.p.evaluate(() => {
+        window.same = 1;
+        window.pictures = 0;
+        moon.draw = () => window.pictures++;
+        moon.help();
+        moon.outside.step = () => {
+          throw new Error('no yard');
         };
       });
+      await t.p.waitForFunction(() => window.pictures > 130, null, { timeout: 60000, polling: 100 }).catch(() => {});
+      ok(
+        'while you read, nothing happens',
+        (await same()) && (await t.p.evaluate(() => moon.ui.isOpen && document.documentElement.classList.contains('moon'))),
+      );
+      await t.p.evaluate(() => moon.ui.close());
+      await t.p.waitForFunction(() => !window.same, null, { timeout: 60000, polling: 100 }).catch(() => {});
+      r = await see(t);
+      ok('then it starts afresh, and is well again', !(await same()) && r.moon && r.m === 'walk' && !r.note, r);
+      // once more, a moment later: not again. it goes on as well as it can
+      await t.p.evaluate(() => {
+        window.same = 1;
+        window.pictures = 0;
+        moon.draw = () => window.pictures++;
+        moon.outside.step = () => {
+          throw new Error('no yard');
+        };
+      });
+      await t.p.waitForFunction(() => window.pictures > 300, null, { timeout: 60000, polling: 100 }).catch(() => {});
+      r = await see(t);
+      ok('not twice in a row: it goes on without that part', (await same()) && r.moon && r.m === 'walk', r);
+      await t.end();
+    },
+    // ---- the same mistake in every picture, and there is no picture at all
+    async blind() {
+      const t = await open({ size: [360, 200] }),
+        broken = () =>
+          t.p.evaluate(() => {
+            window.same = 1;
+            moon.draw = () => {
+              throw new Error('no picture');
+            };
+          }),
+        same = () => t.p.evaluate(() => !!window.same);
+      let r = await see(t);
+      await broken();
+      await t.p.waitForFunction(() => !window.same, null, { timeout: 60000, polling: 100 }).catch(() => {});
+      r = await see(t);
+      ok('the Moon starts afresh by itself', !(await same()) && r.moon && r.m === 'walk' && !r.note, r);
+      await t.p.evaluate(() => moon.sound(true));
+      await broken();
       await t.p.waitForFunction(() => !document.documentElement.classList.contains('moon'), null, { timeout: 60000 });
       r = await see(t);
-      ok('in every picture: there is the text, and a way back', !r.moon && /could not draw/.test(r.note) && r.back, r);
+      ok('the second time there is the text, and a way back', (await same()) && !r.moon && /could not draw/.test(r.note) && r.back, r);
+      // it is quiet there, and stays so when you have looked at something else
+      const quiet = () => t.p.evaluate(() => moon.snd.c.state);
+      const before = await quiet();
+      await t.p.evaluate(async () => {
+        for (const h of [true, false]) {
+          Object.defineProperty(document, 'hidden', { configurable: true, get: () => h });
+          document.dispatchEvent(new Event('visibilitychange'));
+          await new Promise(r => setTimeout(r, 300));
+        }
+      });
+      ok(
+        'the text is quiet, also after you were away',
+        before === 'suspended' && (await quiet()) === 'suspended',
+        `${before} ${await quiet()}`,
+      );
+      await t.p.click('#back');
+      await t.p.waitForFunction(() => !window.same, null, { timeout: 60000, polling: 100 }).catch(() => {});
+      r = await see(t);
+      ok('the way back leads to a Moon that is well', !(await same()) && r.moon && r.m === 'walk' && !r.note, r);
+      await t.end();
+    },
+    // ---- you are nowhere: a number that is none, and the picture would be black for ever
+    async nowhere() {
+      const t = await open({ size: [360, 200] });
+      let r = await see(t);
+      await t.p.evaluate(() => {
+        window.same = 1;
+        moon.P.pos.x = NaN;
+      });
+      await t.p.waitForFunction(() => !window.same, null, { timeout: 60000, polling: 100 }).catch(() => {});
+      r = await see(t);
+      ok(
+        'the Moon starts afresh, and you are somewhere',
+        !(await t.p.evaluate(() => !!window.same)) && r.moon && !(await numbers(t)).length,
+        r,
+      );
       await t.end();
     },
     // ---- nothing that could make a sound

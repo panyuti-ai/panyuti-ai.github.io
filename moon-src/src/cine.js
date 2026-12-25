@@ -1,4 +1,5 @@
 // Small scenes: "move this from here to there in two seconds, then do that". Can always be skipped.
+import { tell } from './again.js';
 export const ease = {
   in: t => t * t,
   out: t => 1 - (1 - t) * (1 - t),
@@ -6,6 +7,15 @@ export const ease = {
   glide: t => t * t * t * (t * (t * 6 - 15) + 10),
   line: t => t,
   back: t => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2,
+};
+// a movement with a mistake in it is over at once. so the film goes on with the next one, and nobody waits in it for ever
+const sure = f => {
+  try {
+    return f();
+  } catch (e) {
+    tell(e);
+    return true;
+  }
 };
 export class Cine {
   constructor() {
@@ -18,7 +28,7 @@ export class Cine {
     if (key) this.stop(key);
     return new Promise(ok => {
       if (this.fast || s <= 0) {
-        fn(1, s);
+        sure(() => fn(1, s));
         ok();
       } else this.list.push({ t: 0, s, fn, e, ok, key });
     });
@@ -37,7 +47,7 @@ export class Cine {
   // wait until something has happened, but not longer than s
   until(done, s) {
     return new Promise(ok => {
-      if (this.fast || done()) ok();
+      if (this.fast || sure(done)) ok();
       else this.list.push({ t: 0, s, fn: () => {}, e: ease.line, ok, done });
     });
   }
@@ -46,9 +56,12 @@ export class Cine {
       for (const a of [...this.list]) {
         if (!this.list.includes(a)) continue;
         a.t += dt;
-        const k = this.fast || a.done?.() ? 1 : Math.min(1, a.t / a.s);
-        a.fn(a.e(k), a.t);
-        if (k === 1) {
+        const over = sure(() => {
+          const k = this.fast || a.done?.() ? 1 : Math.min(1, a.t / a.s);
+          a.fn(a.e(k), a.t);
+          return k === 1;
+        });
+        if (over) {
           const i = this.list.indexOf(a);
           if (i >= 0) this.list.splice(i, 1);
           a.ok();

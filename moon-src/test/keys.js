@@ -43,6 +43,42 @@ const { open } = require('./t.js');
   await key('Escape');
   await idle();
   await go(0.3);
+  // a switch or a slider that was clicked does not keep the keys for itself
+  for (const [what, open] of [
+    ['#calm', () => moon.help()],
+    ['#steer', () => moon.help()],
+    ['#sun', () => moon.outside.solar()],
+  ]) {
+    await ev(open);
+    await idle();
+    await go(1);
+    await p.locator(what).scrollIntoViewIfNeeded();
+    if (what === '#sun') await p.focus(what);
+    else for (let i = 0; i < 2; i++) await p.click(what);
+    const yaw = await ev(() => moon.P.yawT),
+      sun = await ev(() => moon.sc.t);
+    if (what === '#sun') {
+      await key('ArrowRight');
+      say(
+        'an arrow moves the slider, not your head',
+        (await ev(() => moon.sc.t)) > sun && Math.abs((await ev(() => moon.P.yawT)) - yaw) < 1e-6,
+      );
+      await key('ArrowLeft');
+    }
+    const there = await ev(w => moon.ui.isOpen && document.activeElement === document.querySelector(w), what);
+    await key('Escape');
+    await idle();
+    await go(0.5);
+    say(`Escape closes, also after ${what}`, there && (await ev(() => !moon.ui.isOpen && moon.m === 'walk')));
+    if (await ev(() => moon.ui.isOpen)) await ev(() => moon.ui.close());
+    await idle();
+    await go(0.5);
+  }
+  await ev(() => {
+    moon.P.stand(0, 1.0, 'room');
+    moon.P.face([0, 1.2, -2], true);
+  });
+  await go(0.4);
   const a = await ev(() => [moon.P.pos.x, moon.P.pos.z, moon.P.yaw]);
   await p.keyboard.down('s');
   await go(0.6);

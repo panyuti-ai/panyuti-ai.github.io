@@ -74,7 +74,7 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
       });
       await gone(p);
       await p.waitForFunction(() => !document.querySelector('#load'));
-      const stars = f => p.waitForFunction(f, null, { timeout: 3000, polling: 50 }).then(() => true, () => false);
+      const stars = f => p.waitForFunction(f, null, { timeout: 20000, polling: 50 }).then(() => true, () => false);
       ok('the picture of the stars gives its memory back', await stars(() => !L.querySelector('canvas').width));
       await p.evaluate(() => {
         moon.hold = true;

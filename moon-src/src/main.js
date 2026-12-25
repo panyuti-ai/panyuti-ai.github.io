@@ -19,6 +19,7 @@ import { FIX, LAMPS, TOOLS, TODO, MAIL, INTRO, HERO, word } from './data.js';
 import { EARTH, AR } from './sky.js';
 import { H } from './plan.js';
 import { read, first } from './warm.js';
+import { tell } from './again.js';
 import { work } from './worker.js';
 import workerCode from 'worker-text';
 const V = (...q) => new THREE.Vector3(...q),
@@ -29,6 +30,8 @@ const V = (...q) => new THREE.Vector3(...q),
       c.port1.onmessage = () => r();
       c.port2.postMessage(0);
     });
+// where a thing is. null: at the moment it is nowhere
+const where = s => (s.pos ? s.pos() : s.at);
 // how far the loading is: every kind of work has its share of the way, about as long as it takes on an ordinary computer
 const WAY = { page: 3, files: 24, ground: 16, build: 24, read: 17, first: 16 };
 export class App {
@@ -37,6 +40,7 @@ export class App {
     this.cv = $('#c');
     this.w = $('#world');
     this.time = 0;
+    this.told = {};
     this.exp = 1.05;
     this.cine = new Cine();
     this.snd = new Sound();
@@ -133,7 +137,8 @@ export class App {
     try {
       const you = new Suit(file, sc.S);
       sc.scene.add(you.group);
-      sc.visor = this.visor = new Visor(sc, this.P, you, this.air);
+      const visor = (this.visor = new Visor(sc, this.P, you, this.air));
+      sc.visor = { first: f => visor.first(f), draw: () => this.safe('visor', () => visor.draw(), true) };
       return you;
     } catch (e) {
       console.warn('You have no shadow today:', e?.stack || e);
@@ -498,8 +503,8 @@ export class App {
       k = this.H / 2 / Math.tan((c.fov * Math.PI) / 360),
       v = V();
     for (const s of this.spots) {
-      if (!s.seen || !s.r) continue;
-      const at = s.pos ? s.pos() : s.at;
+      const at = s.seen && s.r && where(s);
+      if (!at) continue;
       v.set(...at);
       const d = v.distanceTo(c.position);
       v.project(c);
@@ -594,8 +599,8 @@ export class App {
     s.act();
   }
   face(s) {
-    const at = s.pos ? s.pos() : s.at;
-    if (this.m === 'walk') this.P.face(at);
+    const at = where(s);
+    if (at && this.m === 'walk') this.P.face(at);
   }
   use() {
     const c = this.sc.cam,
@@ -603,17 +608,18 @@ export class App {
       f = c.getWorldDirection(V());
     let b = null,
       q = 0.55;
-    for (const s of this.spots)
-      if (s.seen && s.r) {
-        v.set(...(s.pos ? s.pos() : s.at)).sub(c.position);
-        const d = v.length();
-        if (d > 7) continue;
-        const k = 1 - v.normalize().dot(f) + d * 0.03 + (s.mute ? 0.12 : 0);
-        if (k < q) {
-          q = k;
-          b = s;
-        }
+    for (const s of this.spots) {
+      const at = s.seen && s.r && where(s);
+      if (!at) continue;
+      v.set(...at).sub(c.position);
+      const d = v.length();
+      if (d > 7) continue;
+      const k = 1 - v.normalize().dot(f) + d * 0.03 + (s.mute ? 0.12 : 0);
+      if (k < q) {
+        q = k;
+        b = s;
       }
+    }
     if (b) this.pick(b);
   }
   space(down) {
@@ -878,10 +884,14 @@ export class App {
     await this.cine.tween(s, k => {
       e.style.opacity = k;
     });
-    await fn();
-    await this.cine.tween(s * 1.4, k => {
-      e.style.opacity = 1 - k;
-    });
+    try {
+      await fn();
+    } finally {
+      // whatever went wrong behind them, the eyes open again
+      await this.cine.tween(s * 1.4, k => {
+        e.style.opacity = 1 - k;
+      });
+    }
   }
   async place(k) {
     const P = this.P,
@@ -1165,45 +1175,62 @@ export class App {
     // some browsers round their clock. when no time has passed since the last picture, nothing moves, and nothing is divided by it
     if (!(dt > 0)) return;
     this.time += dt;
-    const P = this.P,
-      sc = this.sc;
-    this.pad?.();
-    this.cine.step(dt);
-    P.step(dt);
-    this.inside.step(dt, this.time);
-    this.outside.step(dt, this.time);
-    this.pets?.step(dt);
-    this.you?.step(P, dt, this.body());
-    this.snd.tick();
-    this.mouse.step();
-    if (this.mouse.on) {
-      // something is open, or the mouse has another job here
-      if (this.ui.isOpen || !['walk', 'drive', 'cine'].includes(this.m)) this.mouse.give();
-      else this.aim(this.m === 'walk' ? this.hit(this.W / 2, this.H / 2) || this.ui.words(this.W / 2, this.H / 2) : null);
+    this.ill = false;
+    const { P, sc } = this;
+    this.safe('pad', () => this.pad?.(), true);
+    this.safe('film', () => this.cine.step(dt));
+    // a film broke off, and nobody brought you back
+    if (!this.cine.busy && !this.cine.list.length && (this.m === 'cine' || (this.m === 'walk' && P.mode === 'cine'))) this.ill = true;
+    this.safe('walk', () => {
+      P.step(dt);
+      const { x, y, z } = sc.cam.position;
+      if (!Number.isFinite(x + y + z + P.yaw + P.pitch + P.fov)) throw new Error('nobody can be here: ' + [x, y, z, P.yaw, P.pitch, P.fov]);
+    });
+    this.safe('room', () => this.inside.step(dt, this.time));
+    this.safe('yard', () => this.outside.step(dt, this.time));
+    this.safe('pets', () => this.pets?.step(dt), true);
+    this.safe('you', () => this.you?.step(P, dt, this.body()), true);
+    this.safe('sound', () => this.snd.tick(), true);
+    this.safe('eyes', () => this.eyes(dt));
+    this.safe('things', () => this.see());
+    this.safe('dot', () => this.dot());
+    this.safe('signs', () => this.ui.place(this.spots, sc.cam, this.W, this.H, dt));
+  }
+  // one part of the Moon. a mistake in it is told, but not in every picture, and the other parts go on.
+  // extra: without this one it is still the Moon. when another one fails again and again, the page starts afresh (entry.js)
+  safe(name, part, extra) {
+    try {
+      part();
+    } catch (e) {
+      if (!extra) this.ill = true;
+      const n = (this.told[name] = (this.told[name] || 0) + 1);
+      if (n < 4) tell(e);
     }
-    const out = P.area === 'out',
-      n = sc.night,
-      lit = this.inside.k,
-      goal = this.expWant ?? (out ? 1.03 + 0.55 * n : 1.06 + (1 - lit) * (0.55 + 0.55 * n));
+  }
+  // your eyes get used to the dark, and to the light
+  eyes(dt) {
+    const n = this.sc.night,
+      goal = this.expWant ?? (this.P.area === 'out' ? 1.03 + 0.55 * n : 1.06 + (1 - this.inside.k) * (0.55 + 0.55 * n));
     this.exp += (goal - this.exp) * (1 - Math.exp(-dt * (goal > this.exp ? 0.9 : 1.7)));
-    sc.exposure = this.exp;
-    const c = sc.cam.position,
-      idle = this.m === 'walk' || (this.m === 'panel' && false);
+    this.sc.exposure = this.exp;
+  }
+  // which things can be seen from here?
+  see() {
+    const c = this.sc.cam.position,
+      room = this.P.area !== 'out';
     for (const s of this.spots) {
       if (s.area === 'sky') continue;
-      if (!(idle || s.in === this.m) || s.off || (s.area === 'room') !== !out) {
-        s.seen = false;
-        continue;
-      }
-      const at = s.pos ? s.pos() : s.at;
-      if (!at) {
-        s.seen = false;
-        continue;
-      }
-      const d = Math.hypot(at[0] - c.x, at[1] - c.y, at[2] - c.z);
-      s.seen = d < (s.near || 30) && this.clear(c, at, s);
+      const at = (this.m === 'walk' || s.in === this.m) && !s.off && (s.area === 'room') === room && where(s);
+      s.seen = !!at && Math.hypot(at[0] - c.x, at[1] - c.y, at[2] - c.z) < (s.near || 30) && this.clear(c, at, s);
     }
-    this.ui.place(this.spots, sc.cam, this.W, this.H, dt);
+  }
+  // while the mouse is your head: what is in the middle of the picture?
+  dot() {
+    this.mouse.step();
+    if (!this.mouse.on) return;
+    // something is open, or the mouse has another job here
+    if (this.ui.isOpen || !['walk', 'drive', 'cine'].includes(this.m)) this.mouse.give();
+    else this.aim(this.m === 'walk' ? this.hit(this.W / 2, this.H / 2) || this.ui.words(this.W / 2, this.H / 2) : null);
   }
   // inside: the Earth is only seen through the window. outside: not through the house
   clear(c, at, s) {
@@ -1247,7 +1274,7 @@ export class App {
   ready() {
     this.sc.shadowAt = null;
     this.sc.indoors = this.P.area === 'room' || this.m === 'scope';
-    this.pets?.draw();
+    this.safe('fur', () => this.pets?.draw(), true);
   }
   draw() {
     this.ready();

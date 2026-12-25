@@ -16,6 +16,8 @@ export function rest() {
   const n = store.get('alone', {}).n || 0;
   store.set('alone', { n: n + 1, until: Date.now() + DAY * 7 ** Math.min(n, 2) });
 }
+// a mistake in one part of the Moon is told like every other mistake, and the other parts go on (App.safe)
+export const tell = e => (self.reportError || console.error)(e);
 // may the page start again by itself? not twice in a row, not inside another page, and not where it cannot remember that it did
 export function retry() {
   try {

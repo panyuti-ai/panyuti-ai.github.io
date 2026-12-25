@@ -1,6 +1,7 @@
 // The mouse is your head: it goes to the right, and you look to the right. While you walk with W A S D nobody has to hold a button, and Esc
 // gives the mouse back.
-//   node test/mouse.js hold | walk | real | use | flight | refused | safari | button | rover | off | jobs golf | jobs helm | jobs star | jobs egg
+//   node test/mouse.js hold | walk | real | use | gone | things 0..3 | flight | refused | safari | button | rover | off | jobs golf | jobs helm |
+//     jobs star | jobs egg
 const { open } = require('./t.js'),
   part = process.argv[2] || 'hold',
   fail = [],
@@ -304,6 +305,152 @@ const { open } = require('./t.js'),
       await t.ev(() => go(0.2));
       await p.waitForTimeout(150);
       ok('the map gives it back', await t.ev(() => moon.ui.isOpen && !locked()));
+      await t.end();
+    },
+    // ---- something vanishes while you look at it: a house pops under your click, or a stone falls on it. the dot lets go, and that is all.
+    // (once every picture after that was a mistake, and a second and a half later there was the plain page)
+    async gone() {
+      const t = await start({ w: 900, h: 560 }),
+        p = t.p;
+      await t.stride();
+      await p.keyboard.up('w');
+      const q = await t.ev(async () => {
+        const H = moon.outside.helm,
+          c = document.querySelector('#c'),
+          // some steps away from a house, and straight at it
+          look = async () => {
+            const s = H.slot.find(s => s.st === 'ok'),
+              spot = moon.spots.find(q => q.id === 'pod' + s.i);
+            moon.P.stand(s.x, s.z + 5.5, 'out');
+            moon.P.face(spot.pos(), true);
+            await go(0.3);
+            return { s, spot, before: moon.ui.hover === spot };
+          },
+          after = async ({ s, spot, before }) => {
+            await go(0.1);
+            const gone = !spot.pos() && moon.ui.hover !== spot;
+            // a new one comes soon, and it can be looked at like the old one
+            for (let i = 0; i < 60 && H.ok < H.want; i++) await go(0.5);
+            return { before, gone, again: H.ok >= H.want, st: s.st };
+          },
+          out = {};
+        let l = await look();
+        for (const k of ['pointerdown', 'pointerup'])
+          c.dispatchEvent(
+            new PointerEvent(k, { bubbles: true, pointerId: 1, pointerType: 'mouse', button: 0, buttons: k === 'pointerdown' ? 1 : 0 }),
+          );
+        out.click = await after(l);
+        // the stone picks a house by chance. so there is only one, and you look at it
+        const was = H.want;
+        H.set(1);
+        for (let i = 0; i < 60 && !(H.ok === 1 && H.here.length === 1); i++) await go(0.5);
+        l = await look();
+        H.rock = 0.01;
+        await go(0.05);
+        out.stone = await after(l);
+        H.set(was);
+        out.head = locked();
+        return out;
+      });
+      for (const [k, what] of [
+        ['click', 'you pop a house'],
+        ['stone', 'a stone falls on it'],
+      ])
+        ok(`${what}, and the dot lets go`, q[k].before && q[k].gone && q[k].again, JSON.stringify(q[k]));
+      ok('it still belongs to your head', q.head);
+      // and every other thing that can vanish, in every way to ask for its place
+      const l = await t.ev(() => {
+        const wrong = [];
+        for (const s of moon.spots.filter(s => s.pos)) {
+          const { pos, seen } = s;
+          s.seen = true;
+          s.pos = () => null;
+          for (const [k, f] of Object.entries({ look: () => moon.hit(500, 300), use: () => moon.use(), face: () => moon.face(s) }))
+            try {
+              f();
+            } catch (e) {
+              wrong.push(`${s.id} ${k}: ${e.message}`);
+            }
+          Object.assign(s, { pos, seen });
+          if (moon.cine.busy) moon.cine.skip();
+        }
+        return wrong;
+      });
+      ok('nothing minds when a thing is not there', !l.length, l.slice(0, 6).join(' | '));
+      // on the plain page you need the mouse
+      await t.idle();
+      await t.stride();
+      await p.keyboard.up('w');
+      const had = await t.ev(() => locked());
+      await t.ev(() => document.querySelector('[data-nav=plain]').click());
+      await p.waitForTimeout(200);
+      ok('the plain page gives you the mouse', had && !(await t.ev(() => locked())), `${had}`);
+      await t.end();
+    },
+    // ---- look at every single thing and click it. n: this quarter of them
+    async things(n = +process.argv[3] || 0) {
+      const t = await start({ w: 700, h: 440, store: { asked: 1 } }),
+        l = await t.ev(async n => {
+          const c = document.querySelector('#c'),
+            P = moon.P,
+            out = [],
+            at = s => (s.pos ? s.pos() : s.at),
+            key = (type, code) =>
+              document.body.dispatchEvent(
+                new KeyboardEvent(type, { code, key: code.slice(3).toLowerCase(), bubbles: true, cancelable: true }),
+              ),
+            home = async () => {
+              for (let i = 0; i < 9 && (moon.m !== 'walk' || moon.ui.isOpen || moon.cine.busy); i++) {
+                moon.back();
+                await go(2);
+              }
+            },
+            // from where can it be seen, and be under the dot?
+            find = async s => {
+              for (let d = s.area === 'room' ? 1 : 2; d < 9; d += s.area === 'room' ? 0.5 : 1)
+                for (let k = 0; k < 12; k++) {
+                  const [x, , z] = at(s),
+                    X = x + Math.sin(k * 0.5236) * d,
+                    Z = z + Math.cos(k * 0.5236) * d;
+                  if (s.area === 'room' && (Math.abs(X) > 2.4 || Z < -0.7 || Z > 3.6)) continue;
+                  P.stand(X, Z, s.area === 'room' ? 'room' : 'out');
+                  P.face(at(s), true);
+                  await go(0.1);
+                  if (moon.ui.hover === s) return true;
+                }
+            };
+          Object.assign(moon.outside.items.swing, { k: 1 });
+          Object.assign(moon.outside.items.door, { k: 1 });
+          Object.assign(moon.outside.items.dome, { k: 1 });
+          moon.outside.flagAt ||= [9, moon.outside.sc.h?.(9, 9) ?? 0, 9];
+          const all = moon.spots.filter(s => s.r && s.area !== 'sky' && !s.off && (!s.in || s.in === 'helm') && at(s));
+          for (const s of all.filter((_, i) => i % 4 === n)) {
+            await home();
+            for (let i = 0; i < 60 && !locked(); i++) {
+              key('keydown', 'KeyW');
+              nudge(1, 0);
+              await new Promise(r => setTimeout(r, 50));
+              nudge(1, 0);
+              key('keyup', 'KeyW');
+              await go(0.04);
+            }
+            const r = { id: s.id, head: locked(), found: !!(await find(s)) };
+            for (const k of ['pointerdown', 'pointerup'])
+              c.dispatchEvent(
+                new PointerEvent(k, { bubbles: true, pointerId: 1, pointerType: 'mouse', button: 0, buttons: k === 'pointerdown' ? 1 : 0 }),
+              );
+            await go(3);
+            r.m = moon.m;
+            out.push(r);
+          }
+          await home();
+          return out;
+        }, n);
+      ok(
+        'every thing can be looked at and clicked',
+        l.length > 9 && l.every(r => r.head && r.found),
+        l.map(r => `${r.id}${r.head && r.found ? '' : ` (${r.head ? 'not found' : 'no head'})`} ${r.m}`).join(', '),
+      );
       await t.end();
     },
     // ---- on the way through the airlock nobody turns your head, and outside it goes on

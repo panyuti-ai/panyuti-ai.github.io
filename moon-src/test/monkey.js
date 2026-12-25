@@ -1,4 +1,5 @@
 // somebody who presses everything in any order. after every step the world must still be a world. use: node monkey.js seed steps [touch]
+// with a mouse it is the head most of the time (mouse.js), the sound is on, and stones fall on the small houses again and again
 const { open } = require('./t.js');
 const seed = +process.argv[2] || 1,
   N = +process.argv[3] || 300,
@@ -71,6 +72,9 @@ const seed = +process.argv[2] || 1,
           'BracketLeft',
           'BracketRight',
           'KeyG',
+          'KeyF',
+          'KeyN',
+          'KeyQ',
           'Escape',
           'Enter',
           'Tab',
@@ -79,7 +83,7 @@ const seed = +process.argv[2] || 1,
           'ShiftLeft',
           'Slash',
         ],
-        words = ['duck', 'snow', 'cheese', 'party', 'why', 'how'];
+        words = Object.keys(m.outside.words());
       const key = (c, type) => {
         const e = new KeyboardEvent(type, {
           code: c,
@@ -93,13 +97,62 @@ const seed = +process.argv[2] || 1,
         });
         (document.activeElement || document.body).dispatchEvent(e);
       };
+      // fast screens, slow computers, and one that stands still for a moment
+      let hz = 30,
+        ill = 0,
+        most = 0;
+      const once = dt => {
+        m.step(dt);
+        m.ready();
+        ill = m.ill ? ill + 1 : 0;
+        most = Math.max(most, ill);
+      };
       const step = async sec => {
-        for (let i = 0; i < sec * 30; i++) {
-          m.step(1 / 30);
+        for (let i = 0; i < sec * hz; i++) {
+          once(1 / hz);
           await 0;
         }
         await new Promise(r => setTimeout(r, 0));
       };
+      // the mouse goes over the picture without a button. while the browser keeps it, only the way counts
+      const slide = (dx, dy, o = {}) =>
+        cv.dispatchEvent(
+          new PointerEvent('pointermove', {
+            pointerId: 7,
+            pointerType: 'mouse',
+            movementX: dx,
+            movementY: dy,
+            clientX: W / 2,
+            clientY: H / 2,
+            bubbles: true,
+            ...o,
+          }),
+        );
+      const mouse = !matchMedia('(pointer:coarse)').matches;
+      // walk with a hand on the mouse, and look at something. outside mostly a few steps away from one of the things
+      const stride = async () => {
+        const c = pick(['KeyW', 'KeyW', 'KeyA', 'KeyS', 'KeyD']),
+          at = q => (q.pos ? q.pos() : q.at),
+          near = m.spots.filter(q => q.area === 'out' && q.r && at(q));
+        if (m.m === 'walk' && P.area === 'out' && !m.cine.busy && !m.ui.isOpen && R() < 0.6) {
+          const [x, , z] = at(pick(near)),
+            a = R() * 6.28,
+            d = 2 + R() * 6;
+          P.stand(x + Math.sin(a) * d, z + Math.cos(a) * d, 'out');
+          P.face([x, 1.2, z], true);
+        }
+        key(c, 'keydown');
+        slide(1, 0);
+        await new Promise(r => setTimeout(r, 1));
+        slide((R() - 0.5) * 60, (R() - 0.5) * 20);
+        await step(R() * 0.8);
+        if (R() < 0.8) key(c, 'keyup');
+        const l = m.spots.filter(q => q.seen && q.r && at(q));
+        if (l.length && R() < 0.7 && m.m === 'walk') P.face(at(pick(l)));
+        await step(R() * 6);
+        key(c, 'keyup');
+      };
+      if (mouse) m.act('sound');
       const tests = () => {
         const w = [];
         const fin = (n, ...v) => {
@@ -110,6 +163,8 @@ const seed = +process.argv[2] || 1,
         fin('look', P.yaw, P.pitch, P.yawT, P.pitchT, P.fov, P.fovT, P.zoom);
         fin('pos', ...P.pos.toArray());
         fin('exposure', m.exp ?? 1);
+        // one or two pictures lie between the end of a film and the moment when you can walk again. the page waits for 90 (entry.js)
+        if (ill > 15) w.push('a part of the Moon is missing');
         if (Math.abs(m.sc.t) > 1.01) w.push('sun outside ' + m.sc.t);
         if (P.mode === 'walk' && !m.cine.busy) {
           const f = P.floor(P.pos.x, P.pos.z, P.pos.y + 0.5);
@@ -144,12 +199,44 @@ const seed = +process.argv[2] || 1,
         return w;
       };
       let n = 0;
+      // a mistake, and what happened before it. the ones in a part of the Moon are only told, and the rest goes on (App.safe)
+      const oops = (e, stack = '') =>
+        (wrong['ERROR ' + e.slice(0, 160)] ||= `[${n}] ${stack
+          .split('\n')
+          .slice(1, 4)
+          .map(l => l.trim().split(' (')[0])
+          .join(' < ')}: ${log.slice(-6).join(' > ')}`);
+      addEventListener('error', e => oops(e.message, e.error?.stack));
       for (; n < N; n++) {
         let k = R(),
           what;
         if (k < 0.2 && !['walk', 'panel'].includes(m.m) && R() < 0.7) k = 0.46 + R() * 0.42;
         try {
-          if (k < 0.2) {
+          if (mouse && k > 0.02 && k < 0.98 && R() < 0.4) {
+            hz = pick([20, 30, 30, 60, 144]);
+            m.outside.helm.rock = Math.min(m.outside.helm.rock, R() * 9);
+            const j = R();
+            if (j < 0.6) {
+              what = 'stride';
+              await stride();
+              what += m.mouse.on ? ' (head)' : '';
+            } else if (j < 0.85) {
+              const o = { pointerId: 7, pointerType: 'mouse', button: 0, buttons: 1, clientX: W / 2, clientY: H / 2, bubbles: true };
+              what = 'click ' + (m.mouse.on ? 'as head on ' + (m.ui.hover?.id || 'nothing') : 'in the middle');
+              cv.dispatchEvent(new PointerEvent('pointerdown', o));
+              cv.dispatchEvent(new PointerEvent('pointerup', { ...o, buttons: 0 }));
+            } else if (j < 0.93) {
+              const q = Math.floor(R() * 3);
+              what = 'quality ' + q;
+              m.sc.quality(q);
+            } else {
+              what = 'another tab';
+              for (const h of [true, false]) {
+                Object.defineProperty(document, 'hidden', { configurable: true, get: () => h });
+                document.dispatchEvent(new Event('visibilitychange'));
+              }
+            }
+          } else if (k < 0.2) {
             const p = pick(places);
             what = 'place ' + p;
             m.act('place', p);
@@ -216,13 +303,16 @@ const seed = +process.argv[2] || 1,
             what = 'wait';
             await step(3);
           }
+          log.push(what || '-');
+          await step([0.03, 0.1, 0.3, 0.8, 2][Math.floor(R() * 5)]);
         } catch (e) {
-          wrong['ERROR ' + e.message.slice(0, 160)] ||= log.slice(-5).concat(what).join(' > ');
+          oops(e.message, e.stack);
         }
-        log.push(what || '-');
-        await step([0.03, 0.1, 0.3, 0.8, 2][Math.floor(R() * 5)]);
         {
-          const q = m.m + (m.ui.isOpen ? (m.m === 'panel' ? '+' : '+' + (m.ui.id || document.getElementById('ptitle')?.textContent)) : '');
+          const q =
+            m.m +
+            (m.mouse.on ? ' as head' : '') +
+            (m.ui.isOpen ? (m.m === 'panel' ? '+' : '+' + (m.ui.id || document.getElementById('ptitle')?.textContent)) : '');
           seenM[q] = (seenM[q] || 0) + 1;
         }
         for (const w of tests()) wrong[w.replace(/-?\d+\.?\d*/g, '#')] ||= `[${n}] ${w}: ` + log.slice(-7).join(' > ');
@@ -243,6 +333,7 @@ const seed = +process.argv[2] || 1,
       end.porch = [P.pos.x, P.pos.z].map(v => +v.toFixed(1)).join(',');
       end.mode = m.m;
       end.sun = +m.sc.t.toFixed(2);
+      end.most = most;
       return { n, wrong, end, seenM };
     },
     [seed, N],
