@@ -20,7 +20,7 @@ export class Golf {
     this.tee = V(this.pv.ball[0], this.pv.ball[1] + (sc.dy.golf || 0), this.pv.ball[2]);
     this.stand = [x + Math.cos(r) * 0.62 + Math.sin(r) * 0.1, z - Math.sin(r) * 0.62 + Math.cos(r) * 0.1];
     this.best = store.get('golf', 0);
-    this.flag = store.get('golfAt', null);
+    this.flag = store.spot('golfAt', 2);
     this.glow = o.glows.add(this.tee.clone(), [0, 0, 0], 0.16, 0.015);
     this.mark = o.glows.add(V(0, -50, 0), [1.6, 0.5, 0.2], 0.22, 0.006);
     this.setFlag();

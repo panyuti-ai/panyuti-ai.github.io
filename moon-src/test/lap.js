@@ -1,4 +1,4 @@
-// do words, buttons and sticks lie on each other? every mode, many window sizes. node lap.js 0..3
+// do words, buttons and sticks lie on each other? every mode, many window sizes. node lap.js 0..8
 const { open } = require('./t.js');
 const SZ = [
   [1200, 609],
@@ -13,12 +13,18 @@ const SZ = [
   [360, 640],
   [844, 390],
   [700, 500],
+  [1280, 640],
+  [1200, 440],
+  [1020, 700],
+  [667, 375],
+  [932, 430],
+  [1180, 820],
 ];
 const part = +(process.argv[2] || 0);
 (async () => {
   let bad = 0;
-  for (const [w, h] of SZ.filter((_, i) => i % 4 === part)) {
-    const phone = w < 500 || h < 450,
+  for (const [w, h] of SZ.filter((_, i) => i % 9 === part)) {
+    const phone = w < 500 || (h < 450 && w < 1000) || w === 1180,
       t = await open({ w, h, store: { been: 1, went: 1, met: 1 }, ctx: phone ? { hasTouch: true, isMobile: true } : {} }),
       { ev, go, idle } = t;
     const look = async (n, opt = {}) => {
@@ -58,6 +64,7 @@ const part = +(process.argv[2] || 0);
         add('hop', '#hop', box);
         add('power', '#power', box);
         add('hero', '#hero', words);
+        add('pets', '#pets .pet', box);
         add('panel', '#panel[open]', box);
         const out = [],
           ks = Object.keys(L),
@@ -81,6 +88,25 @@ const part = +(process.argv[2] || 0);
     };
     await go(0.4);
     await look('home');
+    await ev(() => {
+      moon.ui.say('Slow here? "Plain version" at the top has everything too.', 30);
+    });
+    await look('home-say');
+    await ev(() => {
+      moon.act('about');
+    });
+    await go(0.5);
+    await idle();
+    await ev(() => {
+      moon.ui.say('Slow here? "Plain version" at the top has everything too.', 30);
+    });
+    await look('home-panel', { ok: w <= 860 || h <= 480 ? ['hint+panel', 'bar+panel', 'stick+panel', 'hop+panel', 'name+panel', 'nav+panel', 'pets+panel'] : [] });
+    await ev(() => {
+      moon.ui.close();
+      moon.ui.say('', 0.01);
+    });
+    await go(0.4);
+    await idle();
     await ev(() => {
       moon.place('porch');
     });

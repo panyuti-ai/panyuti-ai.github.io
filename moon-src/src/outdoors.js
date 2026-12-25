@@ -154,7 +154,7 @@ export class Outdoors {
     m.frustumCulled = false;
     m.renderOrder = 4;
     this.sc.scene.add(m);
-    const fl = store.get('flag', null);
+    const fl = store.spot('flag', 3);
     if (fl) this.setFlag(...fl);
     this.flagText(store.get('ask', ''));
     this.swingA = 0;

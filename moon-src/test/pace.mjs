@@ -69,5 +69,26 @@ r = run(q => 6, { start: { res: 0.5 } });
 say('was slow last time, is fast now', r.p.res === 1 && r.below < 40, r);
 r = run(() => 5, { start: { res: 'x', limit: 7 } });
 say('nonsense in the memory', r.p.res === 1 && r.p.limit === 23, r);
+{
+  // measured on Windows, on a computer without a graphics card: the opening film, every picture. half a second each, but in bursts
+  const film = `17 3633 33 33 233 467 750 650 1083 50 17 1467 17 17 1017 17 933 1000 17 1017 17 67 1483 17 17 250 17 67 2800 17 1067 17 200 133 17
+    2317 17 17 267 450 133 2517 17 17 1767 17 17 1150 17 217 2150 17 1167 33 17 1150 17 317 2167 17 33 17 2617 17 1467 17 967 17 17 133`.match(/\d+/g),
+    p = new Pace(),
+    log = [];
+  let t = 0;
+  for (const ms of [...film, ...film]) {
+    t += ms / 1000;
+    if (p.add(+ms)) log.push([+t.toFixed(1), p.res, p.level]);
+    if (p.tired) break;
+  }
+  say('pictures in bursts', log[0]?.[0] < 16 && log[0][1] === 0.5 && p.tired && t < 34, { p, log, below: t });
+}
+{
+  const p = new Pace(),
+    q = new Pace(),
+    no = !p.begin(300) && p.res === 1 && !p.begin(undefined),
+    yes = q.begin(2400) && q.res === 0.5 && q.level === 2 && !q.begin(2400);
+  say('the first picture takes seconds: coarse at once', no && yes, { p: q, log: [], below: 0 });
+}
 console.log('wrong', bad);
 process.exit(bad ? 1 : 0);

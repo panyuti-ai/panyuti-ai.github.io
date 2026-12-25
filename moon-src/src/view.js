@@ -165,6 +165,13 @@ export class Post {
       d.setSize(w, h);
     }
   }
+  // the card can read these programs together with all the others (warm.js)
+  compile() {
+    for (const m of [this.down, this.up, this.last]) {
+      this.q.material = m;
+      this.r.compile(this.s, this.c);
+    }
+  }
   pass(m, to) {
     this.q.material = m;
     this.r.setRenderTarget(to);

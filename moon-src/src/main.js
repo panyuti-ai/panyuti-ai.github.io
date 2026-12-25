@@ -14,6 +14,7 @@ import { P as PANEL, places } from './panels.js';
 import { FIX, LAMPS, TOOLS, TODO, MAIL, INTRO, HERO, word } from './data.js';
 import { EARTH, AR } from './sky.js';
 import { H } from './plan.js';
+import { read, first } from './warm.js';
 import { work } from './worker.js';
 import workerCode from 'worker-text';
 const V = (...q) => new THREE.Vector3(...q),
@@ -24,6 +25,8 @@ const V = (...q) => new THREE.Vector3(...q),
       c.port1.onmessage = () => r();
       c.port2.postMessage(0);
     });
+// how far the loading is: every kind of work has its share of the way, about as long as it takes on an ordinary computer
+const WAY = { page: 3, files: 24, ground: 16, build: 24, read: 17, first: 16 };
 export class App {
   constructor(o) {
     this.o = o;
@@ -37,26 +40,33 @@ export class App {
     this.secrets = store.get('secret', []);
     this.reduce = matchMedia('(prefers-reduced-motion: reduce)');
   }
+  // between two pieces of work: the page breathes, and whoever reads the text in the meantime is left in peace
+  async pause() {
+    await pause();
+    await this.o.wanted?.();
+  }
   async build(step, fonts) {
     const o = this.o,
-      done = { data: 0, ground: 0 },
+      done = { page: 1 },
       part = k => v => {
-        done[k] = Math.max(done[k], v);
-        step(0.3 * done.data + 0.3 * done.ground);
+        done[k] = Math.max(done[k] || 0, v);
+        step(Object.entries(done).reduce((s, [k, v]) => s + WAY[k] * v, 0) / 100);
       };
-    const data = assets(part('data')),
-      wait = this.ground(part('ground'));
+    const data = assets(part('files'), o.alone),
+      wait = this.ground(part('ground')),
+      rest = () => this.pause();
     data.catch(() => {});
     await fonts;
     const pre = {};
     for (const [k, f] of Object.entries(early)) {
-      await pause();
+      await rest();
       pre[k] = f();
     }
     const a = (this.assets = await data);
     a.ground = await wait;
     const sc = (this.sc = new Scene(this.cv, a, { ...o.gl, lamps: LAMPS.length, later: true, pre }));
-    await sc.run(k => step(0.6 + k * 0.3), pause);
+    const built = part('build');
+    await sc.run(k => built(k * 0.8), rest);
     this.size();
     this.ui = new Ui({
       act: (k, v, b) => this.act(k, v, b),
@@ -88,15 +98,17 @@ export class App {
     });
     this.touchPad();
     this.nav();
-    step(0.93);
+    built(1);
     this.P.fov = this.P.fovT = this.fit(56);
     this.P.look();
-    try {
-      await sc.r.compileAsync(sc.scene, sc.cam);
-    } catch {
-      /* older browser: it compiles while drawing */
-    }
-    step(1);
+    await read(sc, part('read'), rest);
+    if (this.pets && !sc.reads(...this.pets.list.map(p => p.coat.group))) this.part();
+    sc.refused = !sc.reads(sc.scene);
+    this.first = async () => {
+      if (sc.refused) return false;
+      this.ready();
+      return (await first(sc, this.time, part('first'), rest)) && !sc.refused;
+    };
   }
   // Mocha and the puppy. if something is wrong with them, the Moon is there without them
   async animals(files) {
@@ -108,6 +120,15 @@ export class App {
       $('#pets').hidden = true;
       return null;
     }
+  }
+  // this graphics card cannot read how the animals are drawn. drawing them anyway would take the whole picture away
+  part() {
+    console.warn('The animals stay at home: this graphics card cannot draw them.');
+    const { list, spots } = this.pets;
+    this.pets = null;
+    this.sc.scene.remove(...list.map(p => p.coat.group));
+    this.spots = this.spots.filter(s => !spots.includes(s));
+    $('#pets').hidden = true;
   }
   // the slow sums run beside the page. where that is not allowed, they run here
   ground(step) {
@@ -148,10 +169,20 @@ export class App {
       w.postMessage(n);
     });
   }
+  // how large the picture should be now: width, height, dots of the screen for one step
+  // never more dots than a 4K screen has: the memory of a small graphics card would not last for a wall of screens
+  get want() {
+    const w = this.w.clientWidth || innerWidth || 1,
+      h = this.w.clientHeight || innerHeight || 1;
+    return [w, h, Math.min(devicePixelRatio || 1, this.o.dpr || 1.5, Math.sqrt(8.3e6 / w / h)) * (this.res || 1)];
+  }
+  get fits() {
+    const [w, h, d] = this.want;
+    return w === this.W && h === this.H && d === this.dpr;
+  }
   size() {
-    const W = (this.W = this.w.clientWidth || innerWidth),
-      H = (this.H = this.w.clientHeight || innerHeight);
-    this.sc.size(W, H, (this.dpr = Math.min(devicePixelRatio || 1, this.o.dpr || 1.5) * (this.res || 1)));
+    [this.W, this.H, this.dpr] = this.want;
+    this.sc.size(this.W, this.H, this.dpr);
     if (this.P) {
       const f = this.fit(56);
       if (this.P.mode === 'walk') this.P.fovT = f;
@@ -312,8 +343,7 @@ export class App {
       const b = e.target.closest('[data-nav],[data-id]');
       if (!b) return;
       const k = b.dataset.nav || b.dataset.id;
-      if (k === 'plain') return this.o.plain(true);
-      if (!this.P) return;
+      if (k === 'plain' || !this.P) return;
       this.act(k);
     };
     $('#top').addEventListener('click', go);
@@ -555,8 +585,8 @@ export class App {
     if (this.m === 'pet') this.pets.rise();
   }
   back() {
-    if (this.cine.busy) this.cine.skip();
-    else if (this.ui.isOpen) this.ui.close();
+    if (this.ui.isOpen) this.ui.close();
+    else if (this.cine.busy) this.cine.skip();
     else if (this.m === 'egg') this.unseat();
     else if (this.m === 'pet') this.pets.rise();
     else this.outside.back?.();
@@ -723,7 +753,7 @@ export class App {
     this.visit(this.here(), () => ({ id: 'places', title: 'Places', wide: true, html: places(this.outside.map?.()) }));
   }
   chart() {
-    const c = store.get('star');
+    const c = this.outside.stars.own;
     this.visit({ p: [0.92, 2.05, 2.75], at: [0.92, 2.45, 4.33], fov: 42 }, () => ({
       title: c ? esc(c.name) : 'Not mapped yet',
       html: c
@@ -1068,6 +1098,8 @@ export class App {
   }
   // ---- one picture
   step(dt) {
+    // some browsers round their clock. when no time has passed since the last picture, nothing moves, and nothing is divided by it
+    if (!(dt > 0)) return;
     this.time += dt;
     const P = this.P,
       sc = this.sc;
@@ -1141,10 +1173,13 @@ export class App {
     }
     return true;
   }
-  draw() {
+  ready() {
     this.sc.shadowAt = null;
     this.sc.indoors = this.P.area === 'room' || this.m === 'scope';
     this.pets?.draw();
+  }
+  draw() {
+    this.ready();
     this.sc.draw(this.time);
   }
   touchPad() {

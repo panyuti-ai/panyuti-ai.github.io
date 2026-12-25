@@ -29,6 +29,14 @@ export class Sun {
     };
     this.B = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
   }
+  // the shadows have drawing programs of their own. the card can read them together with all the others (warm.js)
+  compile(cam) {
+    const l = [];
+    this.scene.traverse(o => o.material && o.layers.isEnabled(CAST) && l.push([o, o.material]));
+    for (const [o] of l) o.material = this.mat;
+    this.r.compile(this.scene, cam);
+    for (const [o, m] of l) o.material = m;
+  }
   // redraw only what changed: the close one every frame (from inside, through the window, every third is enough), the wide one when you or the sun have moved a little
   draw(at, dir, force, level = 0, indoors) {
     if (dir.y < -0.01) return;

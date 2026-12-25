@@ -120,6 +120,9 @@ kbd,
 }
 #world {
   --dim: 20, 10, 6;
+  /* how high the faces of the animals stand, and the lowest place for a sentence above them */
+  --pets: calc(max(24px, env(safe-area-inset-bottom)) + max(46px, var(--hint, 0px)) + 12px);
+  --over: calc(var(--pets) + 52px);
   position: fixed;
   inset: 0;
   overflow: hidden;
@@ -542,7 +545,7 @@ kbd,
   isolation: isolate;
   position: absolute;
   left: 50%;
-  bottom: clamp(92px, 15vh, 150px);
+  bottom: max(clamp(92px, 15vh, 150px), var(--over));
   transform: translateX(-50%);
   width: min(620px, calc(100vw - 40px));
   text-align: center;
@@ -661,6 +664,12 @@ kbd,
     width: min(520px, calc(100vw - 580px));
   }
 }
+@media (max-width: 860px) {
+  /* the plate lies where the sentence would be */
+  .open #say {
+    display: none;
+  }
+}
 #meter {
   position: absolute;
   left: 50%;
@@ -762,9 +771,13 @@ kbd,
 #pets {
   position: absolute;
   left: max(28px, env(safe-area-inset-left));
-  bottom: calc(max(24px, env(safe-area-inset-bottom)) + max(46px, var(--hint, 0px)) + 12px);
+  bottom: var(--pets);
   display: flex;
   gap: 8px;
+}
+/* nobody to keep free of here */
+#world.star {
+  --over: 0px;
 }
 .pet {
   display: flex;
@@ -823,8 +836,8 @@ kbd,
   opacity: 0.85;
 }
 @media (max-width: 980px) {
-  #pets {
-    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 56px + max(46px, var(--hint, 0px)) + 12px);
+  #world {
+    --pets: calc(max(24px, env(safe-area-inset-bottom)) + 56px + max(46px, var(--hint, 0px)) + 12px);
   }
 }
 /* the white plate: same as the signs in the house */
@@ -1319,11 +1332,17 @@ input[type='range'] {
     padding: 9px 15px;
   }
   /* a finger only gets the faces, beside the jump button */
+  #world {
+    --pets: calc(max(24px, env(safe-area-inset-bottom)) + 82px);
+  }
   #pets {
     left: auto;
     right: calc(var(--gap) + 104px);
-    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 82px);
     gap: 10px;
+  }
+  /* they stand on the side of the plate here */
+  .open #pets {
+    display: none;
   }
   .pet {
     padding: 2px;
@@ -1426,15 +1445,20 @@ input[type='range'] {
   }
 }
 @media (pointer: fine) and (max-width: 860px) {
+  #world {
+    --pets: calc(max(18px, env(safe-area-inset-bottom)) + 54px + max(46px, var(--hint, 0px)) + 10px);
+  }
   #pets {
     left: 18px;
-    bottom: calc(max(18px, env(safe-area-inset-bottom)) + 54px + max(46px, var(--hint, 0px)) + 10px);
   }
 }
 @media (pointer: coarse) and (max-width: 374px) {
+  #world {
+    --pets: calc(max(24px, env(safe-area-inset-bottom)) + 58px);
+    --over: calc(var(--pets) + 112px);
+  }
   #pets {
     flex-direction: column;
-    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 58px);
     gap: 8px;
   }
 }
@@ -1505,7 +1529,7 @@ input[type='range'] {
 }
 @media (max-width: 980px) {
   #say {
-    bottom: clamp(146px, 21vh, 190px);
+    bottom: max(clamp(146px, 21vh, 190px), var(--over));
   }
 }
 @media (max-width: 520px) {
@@ -1546,7 +1570,7 @@ input[type='range'] {
     opacity: 0;
   }
   #say {
-    bottom: 84px;
+    bottom: max(84px, var(--over));
   }
   #hero {
     top: 64px;
@@ -1570,52 +1594,165 @@ input[type='range'] {
     border-radius: 14px;
   }
 }
-/* first seconds */
+/* a phone on its side: the sentence stands between the stick and the faces */
+@media (pointer: coarse) and (max-height: 480px) {
+  #world:not(.star, .golf, .helm, .film, .cap, .open) #say {
+    bottom: 84px;
+    left: calc(50% - 51px);
+    width: min(620px, calc(100vw - 2 * var(--gap) - 358px));
+  }
+}
+/* sitting under the stars needs two rows of buttons there */
+@media (max-height: 480px) and (max-width: 830px) {
+  .star #say {
+    bottom: 112px;
+  }
+}
+/* colours of the visitor's own system: they paint every background, so the cross needs one of theirs */
+@media (forced-colors: active) {
+  .x::before,
+  .x::after {
+    background: ButtonText;
+  }
+}
+/* first seconds: the view from the window before there is a house around it. all of it was photographed on the Moon itself
+   (../window.mjs), and --k goes from 0 to 1 while the page is loading: the day comes over the ground, the Earth comes up, the sky fills
+   with stars (first.js). only things move that keep moving while the computer is busy. at the end everything is where the window
+   shows it, so the house simply appears around you */
 #load {
   position: absolute;
   inset: 0;
-  background: #05070d;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  text-align: center;
-  gap: 18px;
-  padding: 24px;
-  transition: opacity 1.1s;
   z-index: 6;
+  overflow: hidden;
+  container-type: size;
+  background: #03050b;
+  transition: opacity 1.1s;
 }
 #load.gone {
   opacity: 0;
   pointer-events: none;
 }
-#load p {
+/* the words go first, and then the room comes */
+#load.gone .far {
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+/* the eyes open as wide as in the house (fit() in main.js). 1em: as far to the side as straight ahead */
+#load .view {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  font-size: max(53.62vh, min(94.04vh, 75.23vw));
+  font-size: max(53.62cqh, min(94.04cqh, 75.23cqw));
+}
+#load .view * {
+  position: absolute;
+  background-size: 100% 100%;
+}
+#load canvas {
+  left: -50cqw;
+  top: -50cqh;
+  width: 100cqw;
+  height: 100cqh;
+}
+#load .milky {
+  left: -1.9em;
+  top: -0.95em;
+  width: 3.8em;
+  height: 0.95em;
+  background-image: url(SKYPIC);
+  opacity: calc(0.35 + 0.65 * var(--k, 0));
+  transition: opacity 0.7s;
+}
+#load .earth {
+  left: calc(EARTHX * 1em - 0.28em);
+  top: calc(EARTHY * -1em - 0.28em);
+  width: 0.56em;
+  height: 0.56em;
+  background-image: url(EARTHPIC);
+  transform: translateY(calc((1 - var(--k, 0)) * 0.47em));
+  transition: transform 0.7s cubic-bezier(0.2, 0.6, 0.3, 1);
+}
+#load .land {
+  left: -1.9em;
+  top: -0.45em;
+  width: 3.8em;
+  height: 1.4em;
+  background: #05080f url(GROUNDPIC) 0 0/100% 100%;
+  clip-path: polygon(HORIZON);
+}
+/* the Earth is a big lamp here: the ground below it gets blue */
+#load .land::after {
+  content: '';
+  position: absolute;
+  left: calc((1.9 + EARTHX - 1.1) * 1em);
+  top: 0;
+  width: 2.2em;
+  height: 1em;
+  background: radial-gradient(closest-side at 50% 38%, rgb(74 142 255 / 0.4), transparent);
+  opacity: var(--k, 0);
+  transition: opacity 0.7s;
+}
+/* the night goes to the left, the day follows */
+#load .land i {
+  left: calc(1.9em - 50cqw);
+  top: 0;
+  width: 150cqw;
+  height: 100%;
+  background: linear-gradient(to left, transparent, rgb(4 7 16 / 0.62) 12%, rgb(4 7 16 / 0.93) 32%);
+  transform: translateX(calc(var(--k, 0) * -100%));
+  transition: transform 0.7s cubic-bezier(0.2, 0.6, 0.3, 1);
+}
+#load .far {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: clamp(10px, 7cqh, 72px);
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  text-shadow: 0 0 18px rgb(3 5 11 / 0.8);
+}
+#load .number {
   font:
-    clamp(24px, 3.4vw, 42px)/1.2 Hand,
-    cursive;
+    clamp(48px, 15cqh, 136px)/1 B6,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
   margin: 0;
 }
-#load .moon {
-  width: 118px;
-  height: 118px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 32% 40%, #e9ecef 0 40%, #aeb5bd 70%, #6b727c);
-  box-shadow: 0 0 70px rgba(150, 180, 230, 0.24);
-  position: relative;
-  overflow: hidden;
+#load .number b {
+  font-weight: 400;
 }
-#load .moon i {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: #070a12;
-  transform: translateX(calc(var(--k, 0) * 106%));
-  box-shadow: 0 0 14px 8px #070a12;
-  transition: transform 0.5s;
+#load .number span {
+  font-size: 0.42em;
+  margin-left: 0.12em;
+  color: #9fc4ff;
+}
+#load #loadp {
+  font:
+    clamp(20px, 4.3cqh, 38px)/1.2 Hand,
+    cursive;
+  margin: 0.3em 0 0;
 }
 #load button {
+  margin-top: clamp(2px, 1.4cqh, 14px);
   padding: 10px 18px;
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  #load .earth {
+    transform: none;
+    opacity: var(--k, 0);
+    transition: opacity 0.7s;
+  }
+  #load .land i {
+    transform: none;
+    opacity: calc(1 - var(--k, 0));
+    width: 300cqw;
+    transition: opacity 0.7s;
+  }
 }
 /* on the way to a write-up and back, one page melts into the other */
 @media (prefers-reduced-motion: no-preference) {

@@ -5,6 +5,7 @@ import { opening, home } from './opening.js';
 import { bigEarth } from './assets.js';
 import { Pace } from './pace.js';
 import { LOADING } from './data.js';
+import { alone, rest, retry } from './again.js';
 import { plain as text } from './panels.js';
 const root = document.documentElement,
   PLAIN = ['plain', 'open-source', 'work', 'contact', 'fixes'],
@@ -31,11 +32,18 @@ if (globalThis.FACTS) {
     for (const i of open) document.getElementById(i)?.setAttribute('open', '');
   }
 }
-const app = (window.moon = new App({ dpr: 1.5, gl: {}, plain, big: bigEarth, dust: 2400 }));
+// whoever asks for the text while the Moon is still on its way gets it, and nothing works in the background. the way back goes on here
+let back = null;
+const wanted = async () => {
+  if (!root.classList.contains('moon')) await new Promise(ok => (back = ok));
+  back = null;
+};
+const app = (window.moon = new App({ dpr: 1.5, gl: {}, plain, wanted, big: bigEarth, dust: 2400, alone: alone() }));
 let state = 'none',
   stop = false,
   raf = 0,
-  last = 0;
+  last = 0,
+  since = 0;
 // ---- the plain page is always there, below. it also helps when 3D does not work
 function plain(on, why, first) {
   root.classList.toggle('moon', !on);
@@ -45,7 +53,7 @@ function plain(on, why, first) {
     app.snd.pause?.(true);
     if (app.ui?.isOpen) app.ui.close();
     const h = at();
-    if (!wantsPlain()) hash('#plain');
+    if (!wantsPlain() && state !== 'lost') hash('#plain');
     const n = $('#nogl');
     n.hidden = !why;
     if (why) n.textContent = why;
@@ -57,46 +65,60 @@ function plain(on, why, first) {
   } else {
     hash(location.pathname + location.search);
     app.snd.pause?.(false);
+    back?.();
     if (state === 'none') load();
     else if (state === 'ready') run();
+    else if (state === 'lost') location.reload();
   }
 }
+let said;
 const step = k => {
-    $('#load').style.setProperty('--k', k);
-    line(LOADING.findLast(l => k >= l[0])?.[1]);
+    window.first?.to(k);
+    line(LOADING.filter(l => k >= l[0]).pop()?.[1]);
   },
   line = t => {
     const p = $('#loadp');
-    if (p && t && p.textContent !== t) p.textContent = t;
+    // not compared with what is there: the browser may have translated it
+    if (p && t && said !== t) p.textContent = said = t;
   };
-// can this browser draw 3D at all? asked first, so that nobody waits for nothing
+// can this browser draw 3D at all? asked first, so that nobody waits for nothing. and asked with the canvas that is used later: Chrome
+// counts everything that is lost with the graphics card, and a second canvas would make two accidents out of one (again.js)
+let no = '';
+app.cv.addEventListener('webglcontextcreationerror', e => (no = e.statusMessage || ''));
 const can = () => {
   try {
-    const g = document.createElement('canvas').getContext('webgl2');
-    g?.getExtension('WEBGL_lose_context')?.loseContext();
-    return !!g;
+    return !!app.cv.getContext('webgl2', { antialias: false, powerPreference: 'high-performance' });
   } catch {
     return false;
   }
 };
-// did a picture really arrive? some graphics cards say yes to everything and then draw nothing
-const drawn = () => {
-  const g = app.sc.r.getContext(),
-    b = new Uint8Array(4),
-    W = g.drawingBufferWidth,
-    H = g.drawingBufferHeight;
-  let n = 0;
-  for (let i = 0; i < 24; i++) {
-    g.readPixels(((W * (((i * 7) % 24) + 0.5)) / 24) | 0, ((H * (i + 0.5)) / 24) | 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, b);
-    if (b[0] + b[1] + b[2] > 12) n++;
+const BREAK = 'The graphics card took a break. Reload the page to go back to the Moon.';
+// is the graphics card still there? when it is not, the browser says so in a moment, and the lines above take care of it
+const gone = () => state === 'lost' || app.sc.r.getContext().isContextLost();
+// ---- the graphics card gave up (again.js). whoever reads something may read on, and a tab that nobody looks at can wait
+app.cv.addEventListener('webglcontextlost', e => {
+  // three.js is about to ask the browser for the picture back, on this page. then everything that is still on its way would go to the
+  // card once more, and that would be the second accident before the new page is there. so the question is not passed on
+  e.preventDefault = () => {};
+  state = 'lost';
+  stop = true;
+  cancelAnimationFrame(raf);
+  if (!root.classList.contains('moon')) return;
+  const young = !since || performance.now() - since < 20000;
+  if (!app.o.alone && (young || app.m === 'pet')) rest();
+  if (retry()) {
+    const go = () => (document.hidden || app.ui?.isOpen ? setTimeout(go, 400) : root.classList.contains('moon') && location.reload());
+    return go();
   }
-  return n > 3 && !app.sc.refused;
-};
+  $('#back').hidden = true;
+  plain(true, BREAK);
+});
 async function load() {
   state = 'loading';
   const L = $('#load');
   L.classList.remove('gone');
   step(0);
+  let quick, fine;
   try {
     if (!can()) throw new Error('no 3D here');
     const fonts = Promise.all(
@@ -110,33 +132,40 @@ async function load() {
     } finally {
       clearTimeout(long);
     }
+    await wanted();
+    if (gone()) return;
+    // no film for a computer that is known to be slow: it would go on for minutes
+    quick = app.P.calm || store.get('been', 0) || store.get('tired', 0) || at() === 'home';
+    if (quick) home(app);
+    app.step(1 / 60);
+    fine = await app.first();
   } catch (e) {
     console.warn('The Moon could not be drawn:', e?.stack || e);
-    state = 'broken';
+    if (state === 'lost') return;
+    // blocked: not for ever. it ends when somebody reloads the page
+    const later = /block/i.test(no);
+    state = later ? 'lost' : 'broken';
     $('#back').hidden = true;
     if (root.classList.contains('moon'))
-      plain(true, (e?.net ? 'The Moon did not load' : 'Your browser could not draw the Moon') + ', so here is everything as plain text.');
+      plain(
+        true,
+        later ? BREAK : (e?.net ? 'The Moon did not load' : 'Your browser could not draw the Moon') + ', so here is everything as plain text.',
+      );
     return;
   }
+  await wanted();
+  if (gone()) return;
+  step(1);
+  await window.first?.there();
+  await wanted();
+  if (gone()) return;
+  paced(() => pace.begin(app.sc.took));
+  // the phone may have been turned in the meantime
+  if (!app.fits) app.size();
+  // from now on the picture follows the window, and the labels make room for the words in it
   state = 'ready';
+  app.ui.kt = 0;
   new ResizeObserver(size).observe($('#world'));
-  app.cv.addEventListener('webglcontextlost', e => {
-    e.preventDefault();
-    state = 'broken';
-    $('#back').hidden = true;
-    plain(true, 'The graphics card took a break. Reload the page to go back to the Moon.');
-  });
-  if (!root.classList.contains('moon')) {
-    stop = true;
-    home(app);
-    return;
-  }
-  const quick = app.P.calm || store.get('been', 0) || at() === 'home';
-  if (quick) home(app);
-  app.step(1 / 60);
-  app.draw();
-  app.draw();
-  const fine = drawn();
   L.classList.add('gone');
   setTimeout(() => L.remove(), 1400);
   if (!fine) {
@@ -155,7 +184,7 @@ let sizeT;
 function size() {
   clearTimeout(sizeT);
   sizeT = setTimeout(() => {
-    if (state !== 'ready') return;
+    if (app.fits) return;
     app.size();
     if (!stop) app.draw();
   }, 60);
@@ -163,8 +192,8 @@ function size() {
 // ---- pictures. when they take too long, they get a little coarser (pace.js). a slow computer sees fewer pictures, not slow motion
 const pace = new Pace(store.get('pace', {}));
 app.res = pace.res;
-function paced(ms) {
-  if (app.fixed || document.hidden || !pace.add(ms)) return;
+function paced(change) {
+  if (app.fixed || document.hidden || !change()) return;
   store.set('pace', { res: pace.res, limit: pace.limit });
   if (app.res !== pace.res) {
     app.res = pace.res;
@@ -181,6 +210,8 @@ function paced(ms) {
 function run() {
   stop = false;
   last = 0;
+  hand = performance.now();
+  since ||= hand;
   cancelAnimationFrame(raf);
   raf = requestAnimationFrame(tick);
 }
@@ -194,36 +225,51 @@ for (const e of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchmove'])
     },
     { passive: true },
   );
-// nobody touches anything for a while: every second picture is enough, the computer stays cool
-const still = t =>
-  t - hand > 45000 &&
-  !app.cine.busy &&
-  app.m !== 'drive' &&
-  app.m !== 'golf' &&
-  app.m !== 'helm' &&
-  !Object.values(app.P.keys).some(Boolean);
+// nobody touches anything for a while: every second picture is enough, the computer stays cool. a film or a ride counts as touching
+const still = t => {
+  if (app.cine.busy || ['drive', 'golf', 'helm'].includes(app.m) || Object.values(app.P.keys).some(Boolean)) hand = t;
+  return t - hand > 45000;
+};
+let hurt = 0,
+  looked = 0;
 function tick(t) {
   if (stop) return;
   raf = requestAnimationFrame(tick);
+  // a mistake in one picture is no harm. in every picture it is: then there is the text, not a picture that stands still
+  if (++hurt > 90) {
+    hurt = 0;
+    return plain(true, 'Your browser could not draw the Moon, so here is everything as plain text.');
+  }
   if (app.hold) {
-    last = 0;
+    last = hurt = 0;
     return;
   }
   const rest = still(t);
   if (rest && (odd = !odd)) return;
+  // on another screen the dots can be finer while the window stays as large as it was. nobody says so. and it is done here and now: on a
+  // very slow computer the next picture always comes before anything that is only planned
+  if (t - looked > 1000) {
+    looked = t;
+    if (!app.fits) app.size();
+  }
   const ms = last ? t - last : 16;
   last = t;
   let d = Math.min(0.25, ms / 1000);
   do app.step(Math.min(0.05, d));
   while ((d -= 0.05) > 0.002);
   app.draw();
-  if (!rest) paced(ms);
+  hurt = 0;
+  if (!rest) paced(() => pace.add(ms));
 }
 document.addEventListener('visibilitychange', () => {
   last = 0;
   app.snd.pause?.(document.hidden);
 });
 $('#back').onclick = () => plain(false);
+// the way to the text works from the first moment, also while the Moon is still on its way
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-nav=plain]')) plain(true);
+});
 $$('.skip').forEach(e => {
   e.onclick = v => {
     v.preventDefault();

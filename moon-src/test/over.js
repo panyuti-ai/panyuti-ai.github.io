@@ -1,4 +1,4 @@
-// in the first picture after coming in, no label may lie on the big words. many window sizes
+// in the first picture after coming in, no label may lie on the big words. many window sizes.   node test/over.js 0, or 1
 const { open } = require('./t.js');
 (async () => {
   let bad = 0;
@@ -10,7 +10,7 @@ const { open } = require('./t.js');
     [820, 1100],
     [390, 780],
     [700, 500],
-  ]) {
+  ].filter((_, i) => i % 2 === +process.argv[2])) {
     const t = await open({ w, h, ctx: w < 500 ? { hasTouch: true, isMobile: true } : {}, settle: 0 });
     await t.ev(() => {
       moon.step(1 / 60);

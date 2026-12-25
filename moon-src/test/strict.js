@@ -110,7 +110,7 @@ float xNorm(float a){ return normalize(a); } vec2 xNorm(vec2 a){ return dot(a,a)
     };
   });
   await p.goto(ONE);
-  await p.waitForFunction(() => window.moon?.m === 'walk', null, { timeout: 90000, polling: 100 });
+  await p.waitForFunction(() => window.moon?.m === 'walk' && !document.querySelector('#load:not(.gone)'), null, { timeout: 90000, polling: 100 });
   console.log('programs made strict', await p.evaluate(() => window.__swapped));
   const go = (s, dt) => p.evaluate(([s, dt]) => window.go(s, dt), [s, dt]),
     idle = () =>

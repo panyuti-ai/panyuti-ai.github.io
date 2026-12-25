@@ -52,7 +52,16 @@ if (window.fetch && window.DecompressionStream && window.ResizeObserver && windo
  <div id="bar" role="group" aria-label="What you can do"></div>
  <dialog id="panel" aria-labelledby="ptitle"><header><div id="head"></div><button id="close" class="x" type="button" aria-label="Close"></button></header><div id="body" tabindex="0"></div></dialog>
  <div id="live" class="vh" aria-live="polite"></div>
- <div id="load"><div class="moon"><i></i></div><p id="loadp">{{INTRO}}</p><button type="button" data-nav="plain">Read the plain version instead</button></div>
+ <div id="load">
+  <div class="view" aria-hidden="true"><div class="milky"></div><canvas></canvas><div class="earth"></div><div class="land"><i></i></div></div>
+  <div class="far">
+   <progress class="vh" max="100" value="0" aria-labelledby="loadp"></progress>
+   <p class="number" aria-hidden="true"><b>0</b><span>%</span></p>
+   <p id="loadp">{{INTRO}}</p>
+   <button type="button" data-nav="plain">Read the plain version instead</button>
+  </div>
+ </div>
+ <script>{{FIRST}}</script>
 </div>
 {{PLAIN}}
 [one]{{BIG}}
@@ -70,6 +79,7 @@ if (window.fetch && window.DecompressionStream && window.ResizeObserver && windo
   function start() {
     if (started) return;
     started = true;
+    w.first && w.first.to(0.02);
     var s = d.createElement('script');
     s.src = '{{MOONJS}}';
     s.onload = s.onerror = function () {

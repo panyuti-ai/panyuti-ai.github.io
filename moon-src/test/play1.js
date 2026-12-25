@@ -87,7 +87,7 @@ const { open } = require('./t.js');
   }
   say('jumps off and lands', await ev(() => moon.m === 'walk' && !moon.P.air), air.toFixed(1) + ' s in the air');
   await p.reload();
-  await p.waitForFunction(() => window.moon?.m === 'walk', null, { timeout: 60000 });
+  await p.waitForFunction(() => window.moon?.m === 'walk' && !document.querySelector('#load:not(.gone)'), null, { timeout: 60000 });
   await go(0.3);
   say('flag is still there after a reload', await ev(() => !!moon.outside.flagAt));
   console.log('problems', t.bad.length);

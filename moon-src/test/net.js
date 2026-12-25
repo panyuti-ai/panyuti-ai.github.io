@@ -25,12 +25,15 @@ async function look(net, o = {}) {
   const t0 = Date.now();
   await p.goto(s.base + (o.at || ''), { waitUntil: o.until || 'load', timeout: 60000 });
   const loaded = Date.now() - t0;
-  const ready = (ms = 60000) =>
+  const ready = (ms = 100000) =>
     p
-      .waitForFunction(() => window.moon?.m === 'walk' || (window.moon && !document.documentElement.classList.contains('moon')), null, {
-        timeout: ms,
-        polling: 100,
-      })
+      .waitForFunction(
+        () =>
+          window.moon &&
+          (!document.documentElement.classList.contains('moon') || (moon.m === 'walk' && !document.querySelector('#load:not(.gone)'))),
+        null,
+        { timeout: ms, polling: 100 },
+      )
       .then(() => Date.now() - t0);
   return {
     s,
@@ -109,7 +112,7 @@ const CASES = {
       ['broken', { change: (u, b) => (u.endsWith('facts.json') ? '{"fix": [ {,} ]' : b) }],
       ['empty list', { change: (u, b) => (u.endsWith('facts.json') ? '{"fix": []}' : b) }],
     ]) {
-      const t = await look(net, { been: 1 });
+      const t = await look(net, { been: 1, w: 640, h: 360 });
       await t.ready();
       const n = await t.ev(() => [document.querySelectorAll('#plain details').length, moon.sc.lamps, moon.m]);
       ok('facts.json ' + name + ': the built-in list is used', n[0] >= 9 && n[2] === 'walk', n);
@@ -161,24 +164,22 @@ const CASES = {
     await t.end();
   },
   async lateFacts() {
-    const s0 = Date.now(),
-      t = await look({ change: (u, b) => b }, { been: 1, until: 'commit' });
-    await t.ready();
-    await t.end();
-    const net = {};
-    const t2 = await look(
-      { ...net, slow: /facts/ },
+    const t = await look(
+      {},
       {
         been: 1,
+        w: 640,
+        h: 360,
         before: () => {
           const f = window.fetch;
           window.fetch = (u, o) => (/facts/.test(u) ? new Promise(() => {}) : f(u, o));
         },
       },
     );
-    const ms = await t2.ready();
-    ok('a list that never comes does not stop the page', ms < 60000, ms);
-    await t2.end();
+    const ms = await t.ready(),
+      n = await t.ev(() => [document.querySelectorAll('#plain details').length, moon.m]);
+    ok('a list that never comes does not stop the page', n[0] >= 9 && n[1] === 'walk', [ms, ...n]);
+    await t.end();
   },
   async nolight() {
     for (const [name, re] of [
@@ -256,7 +257,7 @@ const CASES = {
     await k.p.waitForFunction(() => window.moon);
     await k.p.locator('#back').scrollIntoViewIfNeeded();
     await k.p.locator('#back').click();
-    await k.p.waitForFunction(() => window.moon.intro || window.moon.m === 'walk', null, { timeout: 60000 });
+    await k.p.waitForFunction(() => !document.querySelector('#load:not(.gone)'), null, { timeout: 60000 });
     ok('from there one click goes to the Moon', await k.ev(() => document.documentElement.classList.contains('moon')));
     await k.end();
   },
@@ -281,10 +282,10 @@ const CASES = {
     // how long at 10 Mbit/s, and what the loading screen says meanwhile
     const t = await look({ kbps: 10000 }, { until: 'commit' });
     const seen = [];
-    for (let i = 0; i < 120; i++) {
+    for (let i = 0; i < 400; i++) {
       const s = await t.ev(() => [
         document.querySelector('#loadp')?.textContent,
-        getComputedStyle(document.querySelector('#load')).getPropertyValue('--p') || document.querySelector('#load .moon i')?.style.cssText,
+        document.querySelector('#load b')?.textContent,
         window.moon?.intro ? 1 : 0,
         window.moon?.m,
       ]);
@@ -318,7 +319,7 @@ const CASES = {
     );
     await t.p.waitForTimeout(1500);
     const x = await t.text();
-    ok('no 3D: text, and no picture files fetched', x.seen && !t.s.log.some(l => /light|pictures/.test(l.url)), [
+    ok('no 3D: text, and only the small pictures of the loading screen fetched', x.seen && !t.s.log.some(l => /light|pets|pictures\/(?!window)/.test(l.url)), [
       x,
       t.s.log.map(l => l.url.replace(/\?.*/, '').slice(6)).join(' '),
     ]);

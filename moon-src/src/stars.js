@@ -60,8 +60,8 @@ export class Stars {
     this.star = i => V(st.d[i * 3], st.d[i * 3 + 1], st.d[i * 3 + 2]);
     this.names = true;
     this.k = 0;
-    this.own = store.get('star', null);
-    if (this.own && !(this.own.pts || []).every(i => i < st.n)) this.own = null;
+    const { name, pts } = store.get('star', {});
+    this.own = name && Array.isArray(pts) && pts.length && pts.every(i => st.m[i] !== undefined) ? { name, pts } : null;
     this.draw = null;
     // all lines as thin glowing ribbons
     const seg = [];

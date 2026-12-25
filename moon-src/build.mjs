@@ -129,11 +129,31 @@ const page = (mode, put) => {
   });
 };
 const CSS = (await transform(read('src/style.css'), { loader: 'css', minifyWhitespace: true })).code.trim();
-const style = font =>
-  Object.entries({ hand: 'HANDFONT', b6b: 'B6BFONT', b6: 'B6FONT', bm: 'BMFONT', kai: 'KAIFONT' }).reduce(
-    (css, [k, word]) => css.replace(word, () => font(k)),
-    CSS,
-  );
+// the loading screen shows the view from the window (window.mjs): the horizon is the edge of the ground picture
+const VIEW = JSON.parse(read('data/window.json')),
+  part = v => `${+(v * 100).toFixed(2)}%`,
+  edge = VIEW.line.map((y, i) => `${part(i / (VIEW.line.length - 1))} ${part((VIEW.low - y) / (VIEW.low + VIEW.up))}`);
+const style = (font, picture) =>
+  Object.entries({
+    HANDFONT: () => font('hand'),
+    B6BFONT: () => font('b6b'),
+    B6FONT: () => font('b6'),
+    BMFONT: () => font('bm'),
+    KAIFONT: () => font('kai'),
+    SKYPIC: () => picture('sky'),
+    GROUNDPIC: () => picture('ground'),
+    EARTHPIC: () => picture('earth'),
+    EARTHX: () => VIEW.at[0],
+    EARTHY: () => VIEW.at[1],
+    HORIZON: () => [...edge, '100% 100%', '0 100%'].join(),
+  }).reduce((css, [word, what]) => {
+    if (!css.includes(word)) throw new Error(`style.css has no place for ${word}`);
+    return css.replaceAll(word, what);
+  }, CSS);
+// the program of the loading screen, a small one of its own inside the page
+const FIRST = (
+  await build({ entryPoints: [at('src/first.js')], bundle: true, format: 'iife', target: 'es2022', minify: !DEV, write: false, logLevel: 'warning' })
+).outputFiles[0].text.trim();
 
 // the list of fixes lives in moon/. it is read here, never written
 const facts = JSON.parse(read('../moon/facts.json'));
@@ -145,6 +165,7 @@ const words = p => ({
   HERO: p.HERO.join('<br>'),
   LINE: p.LINE,
   INTRO: p.LOADING[0][1],
+  FIRST,
   PLAIN: p.plain(),
   SHARETEXT: `${p.HERO.join(' ')} ${facts.desc.replace(/^[^,]+, software engineer in Taiwan\. /, '')}`.replace(/"/g, '&quot;'),
 });
@@ -236,7 +257,8 @@ async function web(dir) {
   );
   const [ICONSVG, ICONPNG, ICONICO] = ['icon.svg', 'icon-180.png', 'favicon.ico'].map(n => file(dir, n, ICONS[n]));
   const put = { ...words(p), HOME, WHO: who(p), MOONJS: moonjs, ICONSVG, ICONPNG, ICONICO, FONTHAND: fonts.hand, FONTB6: fonts.b6 };
-  let html = page('web', { ...put, CSS: style(k => fonts[k]) }),
+  const picture = k => file(dir, `moon/pictures/window-${k}.webp`, fs.readFileSync(at('data', `window-${k}.webp`)));
+  let html = page('web', { ...put, CSS: style(k => fonts[k], picture) }),
     list = JSON.stringify(facts, null, 2) + '\n';
   if (PREVIEW) {
     const search = /\[one\](<meta name="claude:search"[^\n]*)/.exec(read('src/page.html'))[1],
@@ -259,7 +281,10 @@ async function one(dir) {
   const put = {
     ...words(p),
     JS: js,
-    CSS: style(k => `data:font/woff2;base64,${base64(`fonts/${k}.woff2`)}`),
+    CSS: style(
+      k => `data:font/woff2;base64,${base64(`fonts/${k}.woff2`)}`,
+      k => `data:image/webp;base64,${base64(`data/window-${k}.webp`)}`,
+    ),
     ICON: encodeURIComponent(ICONS['icon.svg'].trim())
       .replace(/%20/g, ' ')
       .replace(/%3D/g, '=')

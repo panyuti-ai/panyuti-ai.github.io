@@ -23,7 +23,7 @@ export class Why extends Bot {
     this.rest = 1;
     this.text = '';
     this.follow = false;
-    this.qi = store.get('why', 0);
+    this.qi = Math.max(0, store.get('why', 0) | 0);
     this.near = V();
     this.side = 1;
     this.waveT = 2.5;

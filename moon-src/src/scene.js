@@ -28,6 +28,19 @@ export class Scene {
     if (o.later) this.todo = j;
     else for (const f of j) f();
   }
+  // can the graphics card read all drawing programs of these things? Windows says yes even when it cannot, and drawing with such a
+  // program takes the whole picture away. its notes tell: it tries three times, and the last try must not have failed
+  reads(...things) {
+    const { r } = this,
+      g = r.getContext(),
+      all = new Set(),
+      add = m => r.properties.get(m).programs?.forEach(p => all.add(p.program));
+    for (const t of things) t.traverse(o => o.material && [o.material].flat().forEach(add));
+    [this.sun.mat, this.post.down, this.post.up, this.post.last].forEach(add);
+    return [...all].every(
+      p => g.getProgramParameter(p, g.LINK_STATUS) && !/compilation failed with [\w ]+ flags\. \(\w+\)(?!\s*Retrying)/.test(g.getProgramInfoLog(p)),
+    );
+  }
   async run(step, pause) {
     const n = this.todo.length;
     for (let i = 0; i < n; i++) {
@@ -471,11 +484,11 @@ export class Scene {
       q ? Q[i].set(q[0], q[1], q[2], q[3]) : Q[i].set(0, 0, 1, 0);
     }
   }
-  draw(time, o = {}) {
+  // everything that has to be right before a picture is drawn: lamps, stones, shadows
+  ready(time) {
     const c = this.cam,
-      S = this.S,
-      r = this.r;
-    r.info.reset();
+      S = this.S;
+    this.r.info.reset();
     S.time.value = time;
     S.warm.value = this.warm;
     if (this.flash) S.fillC.value.copy(this.fill0).add(this.flash);
@@ -489,14 +502,22 @@ export class Scene {
     const at = this.shadowAt || c.position;
     if (S.sunD.value.y > -0.01) this.sun.draw(at, S.sunD.value, this.shadowDirty, this.level, this.indoors);
     this.shadowDirty = false;
+  }
+  draw(time) {
+    this.paint(time);
+    this.post.finish(time);
+  }
+  // the picture before the last touch: without the glow, and nobody sees it yet
+  paint(time) {
+    const { r } = this;
+    this.ready(time);
     if (this.probeIn.busy) this.probeIn.step(r, this.scene);
     else if (this.probeOut.busy) this.probeOut.step(r, this.scene);
     const u = this.post.last.uniforms;
     u.exposure.value = this.exposure;
     r.setRenderTarget(this.post.main);
     r.clear();
-    r.render(this.scene, c);
-    this.post.finish(time);
+    r.render(this.scene, this.cam);
   }
 }
 // Stones. Only those in view are drawn, far ones with fewer corners. The ones behind you still throw their shadow.

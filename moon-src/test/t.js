@@ -81,10 +81,13 @@ exports.open = async (o = {}) => {
   const t0 = Date.now();
   await p.goto(base + (o.page || 'index.html') + (o.hash || ''));
   if (!o.nowait)
-    await p.waitForFunction(() => window.moon?.m === 'walk' || document.documentElement.className !== 'moon', null, {
-      timeout: 90000,
-      polling: 100,
-    });
+    await p.waitForFunction(
+      () =>
+        document.documentElement.className !== 'moon' ||
+        (window.moon?.m === 'walk' && !document.querySelector('#load:not(.gone)')),
+      null,
+      { timeout: 90000, polling: 100 },
+    );
   const ready = Date.now() - t0;
   const go = (s, dt) => p.evaluate(([s, dt]) => window.go(s, dt), [s, dt]),
     pic = async (name, k = 2) => {

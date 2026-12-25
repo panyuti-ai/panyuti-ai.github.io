@@ -15,7 +15,11 @@ const LONGEST = 175_000;
 
 const ALL = [
   // the page, the text version, a bad connection, browsers and graphics cards that make trouble
-  ...['first', 'start2', 'plain', 'no3d', 'trouble', 'strict', 'limits', 'onefile', 'pace', 'icon'],
+  ...['words', 'thinks', 'coarse', 'film', 'left'].map(c => `start2 ${c}`),
+  ...['first', 'plain', 'no3d', 'trouble', 'strict', 'windows', 'limits', 'onefile', 'pace', 'icon'],
+  ...['number', 'same', 'text', 'size', 'calm', 'without', 'hidden', 'plain'].map(c => `loading ${c}`),
+  ...['windows', 'refuse', 'retry', 'ground', 'fur', 'loading', 'back', 'all', 'later', 'hidden', 'reading', 'plain', 'nostore', 'one', 'blocked', 'real'].map(c => `again ${c}`),
+  ...['old', 'mistake', 'silent', 'memory0', 'memory1', 'animals', 'files0', 'files1', 'translated', 'history', 'zoom', 'screen', 'slow', 'contrast', 'clock', 'tabs'].map(c => `odd ${c}`),
   ...['write-ups 0', 'write-ups 1', 'write-ups 2', 'write-ups walk'],
   ...['noscript', 'noprogram', 'nofacts', 'newfix', 'newfix2', 'lateFacts', 'nolight'].map(c => `net ${c}`),
   ...['flaky', 'address', 'early', 'slow', 'nothreed', 'old'].map(c => `net ${c}`),
@@ -23,7 +27,7 @@ const ALL = [
   ...['words', 'keys', 'ime', 'nav1', 'nav2', 'label', 'sel', 'touch a', 'touch b'],
   ...['list-go 0 1200 610 0 2', 'list-go 0 1200 610 1 2', 'list-go 1 1200 610 0 2', 'list-go 1 1200 610 1 2'],
   // is there room for everything, in every size of window?
-  ...['widths 0', 'widths 1', 'widths 2', 'widths 3', 'lap 0', 'lap 1', 'lap 2', 'lap 3', 'over', 'ph1', 'ph2'],
+  ...['widths 0', 'widths 1', 'widths 2', 'widths 3', ...Array.from({ length: 9 }, (_, i) => `lap ${i}`), 'over 0', 'over 1', 'ph1', 'ph2'],
   ...['film-gap 1100 640', 'film-gap 390 780 touch'],
   // the things to do
   ...['smoke-in', 'smoke-out', 'play1', 'play2', 'play3', 'play4', 'helm a', 'helm b', 'helm c', 'helm d'],

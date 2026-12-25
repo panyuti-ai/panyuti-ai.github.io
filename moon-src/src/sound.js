@@ -106,8 +106,13 @@ export class Sound {
       return !!this.c;
     }
     if (!given && !Ctx) return false;
-    const c = (this.c = given || new Ctx()),
-      G = v => {
+    let c;
+    try {
+      c = this.c = given || new Ctx();
+    } catch {
+      return false; // no loudspeaker, or too many pages with sound
+    }
+    const G = v => {
         const g = c.createGain();
         g.gain.value = v;
         return g;
@@ -195,7 +200,7 @@ export class Sound {
   }
   toggle(v = !this.on) {
     this.on = v;
-    if (v) this.start();
+    if (v && !this.start()) this.on = v = false;
     if (this.c) {
       this.c.resume?.();
       this.master.gain.setTargetAtTime(v ? 1 : 0, this.c.currentTime, 0.08);

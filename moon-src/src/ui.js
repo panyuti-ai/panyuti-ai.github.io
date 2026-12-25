@@ -10,11 +10,17 @@ export const el = h => {
 export const store = {
   get(k, d) {
     try {
-      const v = localStorage.getItem('moon.' + k);
-      return v === null ? d : JSON.parse(v);
+      const v = JSON.parse(localStorage.getItem('moon.' + k));
+      // something else than expected: as if there was nothing
+      return v === null || (d != null && (typeof v !== typeof d || Array.isArray(v) !== Array.isArray(d))) ? d : v;
     } catch {
       return d;
     }
+  },
+  // a place: so many numbers, or nothing
+  spot(k, n) {
+    const v = this.get(k, []);
+    return v.length === n && v.every(Number.isFinite) ? v : null;
   },
   set(k, v) {
     try {

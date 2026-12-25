@@ -1,4 +1,4 @@
-// the start of the page: 1. without 3D it is plain at once  2. a graphics card that is still thinking  3. what the loading screen says  4. a slow computer gets coarser pictures and one hint
+// the start of the page: 1. without 3D it is plain at once  2. a graphics card that is still thinking  3. what the loading screen says  4. a slow computer gets coarser pictures and one hint, and no film
 const { OUT, ONE } = require('./where.js');
 const { open } = require('./t.js'),
   { chromium } = require('playwright');
@@ -8,7 +8,9 @@ const { open } = require('./t.js'),
     if (!ok) bad++;
     console.log(ok ? 'ok   ' : 'WRONG', ...a);
   };
-  {
+  const only = process.argv[2],
+    part = n => !only || only === n;
+  if (part('words')) {
     const t = await open({ w: 480, h: 270, nowait: true });
     const seen = [];
     const t0 = Date.now();
@@ -35,7 +37,7 @@ const { open } = require('./t.js'),
     );
     await t.b.close();
   }
-  {
+  if (part('thinks')) {
     const b = await chromium.launch({
         args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
       }),
@@ -61,7 +63,7 @@ const { open } = require('./t.js'),
     });
     await p.goto(ONE);
     const t0 = Date.now();
-    await p.waitForFunction(() => window.moon?.m === 'walk', null, { timeout: 90000, polling: 100 });
+    await p.waitForFunction(() => window.moon?.m === 'walk' && !document.querySelector('#load:not(.gone)'), null, { timeout: 90000, polling: 100 });
     const r = await p.evaluate(() => [window.__asked, moon.sc.r.info.programs.length]);
     say(
       r[0] > 0 && !err.length,
@@ -74,7 +76,7 @@ const { open } = require('./t.js'),
     );
     await b.close();
   }
-  {
+  if (part('coarse')) {
     const b = await chromium.launch({
         args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
       }),
@@ -83,7 +85,7 @@ const { open } = require('./t.js'),
       localStorage.setItem('moon.been', '1');
     });
     await p.goto(ONE);
-    await p.waitForFunction(() => window.moon?.m === 'walk', null, { timeout: 90000, polling: 100 });
+    await p.waitForFunction(() => window.moon?.m === 'walk' && !document.querySelector('#load:not(.gone)'), null, { timeout: 90000, polling: 100 });
     const t0 = Date.now(),
       l = [];
     let hint = '';
@@ -99,7 +101,7 @@ const { open } = require('./t.js'),
     await p.screenshot({ path: OUT + 'slow.png' });
     await b.close();
   }
-  {
+  if (part('film')) {
     const b = await chromium.launch({
         args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
       }),
@@ -117,6 +119,19 @@ const { open } = require('./t.js'),
       's',
       JSON.stringify(r),
     );
+    await b.close();
+  }
+  if (part('left')) {
+    // a slow computer, and the page was closed in the middle of the first film. the next time there is no film to wait for
+    const b = await chromium.launch({
+        args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+      }),
+      p = await b.newPage({ viewport: { width: 640, height: 360 } });
+    await p.addInitScript(() => localStorage.setItem('moon.tired', '1'));
+    await p.goto(ONE);
+    await p.waitForFunction(() => window.moon && document.querySelector('#load')?.classList.contains('gone'), null, { timeout: 60000, polling: 50 });
+    const r = await p.evaluate(() => [moon.m, !!moon.intro]);
+    say(r[0] === 'walk' && !r[1], 'known to be slow, but never got to the end of the film: straight into the room', JSON.stringify(r));
     await b.close();
   }
   console.log('wrong', bad);

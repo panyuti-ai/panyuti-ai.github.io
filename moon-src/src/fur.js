@@ -96,12 +96,13 @@ vec3 hair(Root r,float h){ float l=r.l, b=length(r.c); vec3 c=r.c;
  if(hand.w>0.){ float k=1.-smoothstep(.35,1.,distance(r.p,hand.xyz)/hand.w); c=mix(c,stroke-r.n*dot(stroke,r.n),k*.85); l*=1.-.45*k; b=mix(b,1.,k); }
  return r.p+l*(r.n*(h-.42*b*h*h)+c*h*h*.95)+(sway+hang*l)*h*h*min(1.,l*30.); }`;
 // light for one direction: six colours for the six sides, the sun, and how much of the sun arrives. own: the little lamp in the helmet
+// the shadow is asked for with texture(). Windows cannot translate textureLod() here (error X4532), and then the whole picture is lost
 const GLOW = `
 uniform vec4 lamp; uniform vec3 lampC; vec3 own(vec3 p,vec3 n){ if(lamp.w<=0.) return vec3(0.); vec3 d=lamp.xyz-p; float l=dot(d,d), r=l/(lamp.w*lamp.w); return lampC*max(0.,dot(n,d)/max(1e-4,sqrt(l))*.65+.35)/(1.+r*r*3.); }
 uniform vec3 cube[6]; uniform vec3 sunD,sunC; uniform float sunK; uniform mat4 shM0; uniform vec2 shPx;
 #ifdef SHADOW
 precision highp sampler2DShadow; uniform sampler2DShadow sh0;
-float shade(vec3 p){ vec3 q=(shM0*vec4(p,1.)).xyz, a=abs(q-.5); if(max(a.x,max(a.y,a.z))>.485) return 1.; float k=0.; for(int i=0;i<4;i++) k+=textureLod(sh0,q+vec3(float(i%2)*2.-1.,float(i/2)*2.-1.,-1.)*vec3(shPx.x*1.3,shPx.x*1.3,.0009),0.); return k*.25; }
+float shade(vec3 p){ vec3 q=(shM0*vec4(p,1.)).xyz, a=abs(q-.5); if(max(a.x,max(a.y,a.z))>.485) return 1.; float k=0.; for(int i=0;i<4;i++) k+=texture(sh0,q+vec3(float(i%2)*2.-1.,float(i/2)*2.-1.,-1.)*vec3(shPx.x*1.3,shPx.x*1.3,.0009)); return k*.25; }
 #else
 float shade(vec3 p){ return 1.; }
 #endif

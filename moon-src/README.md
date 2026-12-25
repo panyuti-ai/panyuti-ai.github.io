@@ -36,7 +36,7 @@ This needs [Node.js](https://nodejs.org) 22 or newer.
 npm install      # gets three.js, which draws, esbuild, which packs the code, and resvg, which turns the icon into a picture for phones
 npm run build    # writes ../index.html, the icons and ../moon/, and fills in the end of every write-up
 npm start        # shows it on http://localhost:8080
-npm test         # opens the real page and plays with it, about a quarter of an hour
+npm test         # opens the real page and plays with it, about half an hour
 ```
 
 The tests also need [Playwright](https://playwright.dev) with its Chromium.
@@ -51,8 +51,11 @@ The tests also need [Playwright](https://playwright.dev) with its Chromium.
 | `src/player.js`, `outdoors.js`, `rover.js`, `games.js`, `helm.js`, `stars.js` | walking and the things to do |
 | `src/pets.js`, `pet.js`, `moves.js`, `fur.js`, `looks.js` | Mocha and the puppy: who comes along, what they do, how they move, their fur |
 | `src/panels.js`, `term.js`, `ui.js`, `page.html`, `style.css` | everything you can read |
+| `src/entry.js`, `first.js`, `warm.js` | the first seconds: the view on the loading screen, its number, and what the graphics card has to get ready |
+| `src/pace.js`, `again.js` | what happens when the graphics card is too slow, or gives up |
 | `icon.mjs` | the icon, a patch with one stitch for every merged fix |
 | `photos.mjs` | the pictures of the write-ups and of `404.html`, taken on this Moon |
+| `window.mjs` | the pictures and the stars of the loading screen. They are the view from the window, so take them again when that view has changed |
 | `data/` | pictures, star places, and light that was worked out before |
 | `light/` | works that light out again. Only needed after a shape or a lamp has moved |
 | `pets/` | makes the two animals in Blender. Only needed to change how they are built |

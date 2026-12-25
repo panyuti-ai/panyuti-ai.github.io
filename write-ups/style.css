@@ -766,8 +766,18 @@ footer::before {
   }
 }
 
+/* on Windows the scroll bar takes 15 dots away from the window. the links stay in the top line there, too */
+@media (max-width: 374px) {
+  .top {
+    column-gap: 2px;
+  }
+  .top nav a {
+    padding-inline: 4px;
+  }
+}
+
 /* so narrow that the links need a line of their own */
-@media (max-width: 349px) {
+@media (max-width: 355px) {
   .sky {
     padding-top: 122px;
   }

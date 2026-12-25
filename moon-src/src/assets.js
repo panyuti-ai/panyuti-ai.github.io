@@ -55,13 +55,13 @@ const image = async (f, got) => {
     setTimeout(() => URL.revokeObjectURL(u), 9000);
   }
 };
-// the animals. when one of their files does not arrive, the Moon is there without them
+// the animals. when one of their files does not arrive, the Moon is there without them. some graphics cards do without them, too (again.js)
 const animals = (f, got) =>
   open(f, got).catch(e => {
     console.warn('The animals did not arrive:', e?.message || e);
     return null;
   });
-const gather = async step => {
+const gather = async (step, alone) => {
   const list = [
       [milky, image],
       [day, image],
@@ -69,7 +69,7 @@ const gather = async step => {
       [water, image],
       [stars, plain],
       ...[house, yard, lamp, field, helm, pod, pad].map(f => [f, open]),
-      ...[air, mocha, dog].map(f => [f, animals]),
+      ...(alone ? [] : [air, mocha, dog]).map(f => [f, animals]),
     ],
     all = list.reduce((s, [f]) => s + (f.size || 0), 0) || 1;
   let n = 0;
@@ -83,11 +83,11 @@ const gather = async step => {
     starBytes: s,
     frame,
     lights: { house: h, yard: y, lamp: l, field: f, helm: w, pod: p, pad: q },
-    pets: pets.every(Boolean) && { air: pets[0], mocha: pets[1], dog: pets[2] },
+    pets: !alone && pets.every(Boolean) && { air: pets[0], mocha: pets[1], dog: pets[2] },
   };
 };
-export const assets = (step = () => {}) =>
-  gather(step).catch(e => {
+export const assets = (step = () => {}, alone) =>
+  gather(step, alone).catch(e => {
     throw Object.assign(new Error('a file did not arrive', { cause: e }), { net: true });
   });
 // sharper pictures of the Earth for the telescope: inside the page, or as files next to it. only fetched when somebody looks

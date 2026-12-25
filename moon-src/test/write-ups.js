@@ -51,7 +51,10 @@ async function lamps(b, url, name) {
     at = [box.x + box.width / 2, box.y + box.height / 2];
   await p.mouse.click(...at);
   await p.mouse.move(5, 5);
-  await p.waitForTimeout(1000);
+  await p
+    .waitForFunction(() => +getComputedStyle(document.querySelector('.glow img')).opacity === 0, null, { timeout: 9000 })
+    .catch(() => {});
+  await p.waitForTimeout(300);
   const night = await now();
   is(name + ' lamp off, page dark', night.night && night.pressed === 'false' && night.light === 0 && night.page !== day.page, night);
   const dark = await p.screenshot({ clip }),

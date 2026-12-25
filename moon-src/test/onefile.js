@@ -13,7 +13,7 @@ const { chromium } = require('playwright');
     if (!/^(file|data|blob):/.test(r.url())) bad.push('ASKS THE NET ' + r.url());
   });
   await p.goto(ONE);
-  await p.waitForFunction(() => window.moon && (moon.intro || moon.m === 'walk'), null, { timeout: 90000, polling: 300 });
+  await p.waitForFunction(() => window.moon && !document.querySelector('#load:not(.gone)'), null, { timeout: 90000, polling: 300 });
   console.log('film runs', await p.evaluate(() => !!moon.intro));
   await p.evaluate(() => {
     moon.fixed = true;

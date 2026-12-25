@@ -36,7 +36,7 @@ const { chromium } = require('playwright');
     }, how);
     await p.goto(ONE);
     await p.waitForFunction(
-      () => !document.documentElement.classList.contains('moon') || window.moon?.m === 'walk' || window.moon?.intro,
+      () => window.moon && (!document.documentElement.classList.contains('moon') || !document.querySelector('#load:not(.gone)')),
       null,
       { timeout: 90000, polling: 100 },
     );
