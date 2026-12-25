@@ -6,6 +6,7 @@ import { P as PANEL } from './panels.js';
 import { RECORDS } from './sound.js';
 import { store, esc } from './ui.js';
 import { ease } from './cine.js';
+import { wrap } from './moves.js';
 const PI = Math.PI,
   V = (...q) => new THREE.Vector3(...q);
 export const taipei = (o = { hour: '2-digit', minute: '2-digit', hour12: false }) =>
@@ -319,6 +320,23 @@ export class Indoors {
       P.range = [P.yaw, P.pitch, 1.5, 0.8];
     });
     a.mode('egg', 'Nothing to do here. That is the point.');
+  }
+  // you in the hanging chair: it looks across the room, and the boots touch the floor (suit.js)
+  body() {
+    const e = this.a.P.eye,
+      y = 1.85;
+    return {
+      M: new THREE.Matrix4().makeRotationY(y).setPosition(e.x, 0, e.z),
+      eye: [0, e.y, 0],
+      feet: [
+        [-0.13, 0.15, -0.46],
+        [0.13, 0.15, -0.5],
+      ],
+      hands: [V(-0.17, 0.76, -0.3), V(0.17, 0.76, -0.32)],
+      yaw: wrap(this.a.P.yaw - y),
+      up: this.a.P.pitch,
+      toe: 0,
+    };
   }
   async sleep() {
     const a = this.a,

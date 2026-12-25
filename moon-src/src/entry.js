@@ -254,12 +254,13 @@ function tick(t) {
   }
   const ms = last ? t - last : 16;
   last = t;
+  // before the drawing: a new size empties the picture, and afterwards everybody would see that
+  if (!rest) paced(() => pace.add(ms));
   let d = Math.min(0.25, ms / 1000);
   do app.step(Math.min(0.05, d));
   while ((d -= 0.05) > 0.002);
   app.draw();
   hurt = 0;
-  if (!rest) paced(() => pace.add(ms));
 }
 document.addEventListener('visibilitychange', () => {
   last = 0;

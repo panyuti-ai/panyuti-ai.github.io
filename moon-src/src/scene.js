@@ -120,6 +120,13 @@ export class Scene {
           ping: val(0.35),
           trail: val(1),
           cheese: val(0),
+          // your picture in the golden visor (visor.js)
+          selfT: val(null),
+          selfO: val(V()),
+          selfX: val(V(1, 0, 0)),
+          selfY: val(V(0, 1, 0)),
+          selfN: val(V(0, 0, 1)),
+          selfK: val(0),
         };
       },
       () => {
@@ -502,6 +509,7 @@ export class Scene {
     const at = this.shadowAt || c.position;
     if (S.sunD.value.y > -0.01) this.sun.draw(at, S.sunD.value, this.shadowDirty, this.level, this.indoors);
     this.shadowDirty = false;
+    this.visor?.draw();
   }
   draw(time) {
     this.paint(time);

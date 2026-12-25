@@ -1,6 +1,8 @@
 // The sun's shadows of things (house, robots, rocks, you): two pictures seen from the sun, one close and sharp, one wide.
 import * as THREE from 'three';
-export const CAST = 2;
+// layers: what throws a shadow, and what only the golden visor can see
+export const CAST = 2,
+  SELF = 4;
 export class Sun {
   constructor(r, scene, px = 2048) {
     this.r = r;
@@ -32,7 +34,7 @@ export class Sun {
   // the shadows have drawing programs of their own. the card can read them together with all the others (warm.js)
   compile(cam) {
     const l = [];
-    this.scene.traverse(o => o.material && o.layers.isEnabled(CAST) && l.push([o, o.material]));
+    this.scene.traverse(o => o.material?.allowOverride && o.layers.isEnabled(CAST) && l.push([o, o.material]));
     for (const [o] of l) o.material = this.mat;
     this.r.compile(this.scene, cam);
     for (const [o, m] of l) o.material = m;

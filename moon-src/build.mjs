@@ -38,6 +38,7 @@ const NAMES = {
   'stars.bin': 'pictures/stars.bin',
   'mocha.pet': 'pets/mocha.bin',
   'dog.pet': 'pets/puppy.bin',
+  'suit.pet': 'suit/suit.bin',
   'mocha-face.webp': 'pets/mocha.webp',
   'dog-face.webp': 'pets/puppy.webp',
 };

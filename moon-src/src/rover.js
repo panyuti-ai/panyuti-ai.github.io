@@ -63,6 +63,23 @@ export class Rover {
   at(x, y, z, v = V()) {
     return v.set(x, y, z).applyMatrix4(this.M);
   }
+  // you on the left seat: the boots on the floor, both hands towards the wheel. all of it seen from the rover (suit.js)
+  body() {
+    const P = this.a.P,
+      s = Math.sin(this.steer) * 0.15,
+      c = Math.cos(this.steer) * 0.15;
+    return {
+      M: this.M,
+      eye: [-0.34, 1.46 + (this.b || 0) * 0.8, 0.26],
+      feet: [
+        [-0.47, 0.63, -0.4],
+        [-0.21, 0.63, -0.4],
+      ],
+      hands: [V(-0.34 - c, 0.84 - s, -0.5), V(-0.34 + c, 0.84 + s, -0.5)],
+      yaw: wrap(P.yaw - this.yaw),
+      up: P.pitch - this.pitch,
+    };
+  }
   put() {
     const Y = this.sc.yard,
       q = new THREE.Quaternion().setFromEuler(new THREE.Euler(this.pitch, this.yaw, this.roll, 'YXZ'));
@@ -248,7 +265,8 @@ export class Rover {
       this.seen = this.yaw;
       P.yaw += dy;
       P.yawT += dy;
-      if (!P.held && Math.abs(this.v) > 1.2) {
+      // your eyes come back to the way by themselves, but not while you look at something
+      if (!P.held && !(P.looked < 1.6) && Math.abs(this.v) > 1.2) {
         const q = 1 - Math.exp(-dt * 1.3);
         P.yawT += wrap(this.yaw - this.steer * 0.5 - P.yawT) * q;
         P.pitchT += (-0.1 + this.pitch * 0.6 - P.pitchT) * q;

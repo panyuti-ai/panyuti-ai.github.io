@@ -127,6 +127,11 @@ export class Ui {
     this.powerEl.hidden = k === undefined;
     if (k !== undefined) this.powerEl.firstElementChild.style.transform = `scaleX(${k})`;
   }
+  // whose words are at this place of the picture?
+  words(x, y) {
+    for (const [s, q] of this.tagOf) if (s.seen && q.box && x > q.box[0] && x < q.box[2] && y > q.box[1] && y < q.box[3]) return s;
+    return null;
+  }
   // ---- labels. they are placed again in every picture
   make(s) {
     const b = el(`<button class="tag dot" type="button"><span></span><i></i></button>`);
@@ -182,7 +187,8 @@ export class Ui {
         q.b.style.visibility = vis ? 'visible' : 'hidden';
       }
       q.b.tabIndex = d < (s.far || 30) ? 0 : -1;
-      if (vis) list.push({ s, q, x, y, d, k: Math.hypot(x / W - 0.5, (y / H - 0.5) * 0.8) + d * (s.star ? 0 : 0.012) - (s.star || 0) });
+      if (!vis) q.box = null;
+      else list.push({ s, q, x, y, d, k: Math.hypot(x / W - 0.5, (y / H - 0.5) * 0.8) + d * (s.star ? 0 : 0.012) - (s.star || 0) });
     }
     list.sort((a, b) => (b.s === this.hover) - (a.s === this.hover) || a.k - b.k);
     const boxes = [],
@@ -222,6 +228,7 @@ export class Ui {
         boxes.push(box);
         n++;
       }
+      q.box = show && [cx - half, top, cx + half, top + q.h];
       const under =
         !show &&
         (this.blocks.some(b => b[0] < x + 9 && b[2] > x - 9 && b[1] < y + 9 && b[3] > y - 9) ||

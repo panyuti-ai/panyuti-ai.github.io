@@ -31,6 +31,21 @@ export class Golf {
     this.low = [x - Math.cos(r) * 0.36 + Math.sin(r) * 1.2, z + Math.sin(r) * 0.36 + Math.cos(r) * 1.2];
     sc.yard.parts.club.visible = false;
   }
+  // somebody has to swing the club while your eyes are down at the ball: you, beside it, with both hands at its upper end (suit.js)
+  body() {
+    const [x, z] = PLACE.golf,
+      s = Math.sin(this.dir),
+      c = Math.cos(this.dir),
+      at = (a, y, b) => V(x + c * a + s * b, y, z - s * a + c * b),
+      p = at(0.98, 0, 0.2);
+    return {
+      golf: 1,
+      at: [p.x, this.a.P.floor(p.x, p.z, 1), p.z],
+      yaw: this.dir + Math.PI / 2,
+      turn: -this.swing,
+      grip: at(0.565, this.pv.club[1] - 0.1425, 0.2035).applyMatrix4(this.sc.yard.parts.club.matrix),
+    };
+  }
   setFlag() {
     if (this.flag) {
       const [x, z] = this.flag;

@@ -16,6 +16,7 @@ import pad from '../data/pad.light';
 import air from '../data/air.light';
 import mocha from '../data/mocha.pet';
 import dog from '../data/dog.pet';
+import suit from '../data/suit.pet';
 import bigDay from '../data/earth-day-big.webp';
 import bigNight from '../data/earth-night-clouds-big.webp';
 import { loadImage } from './sky.js';
@@ -55,10 +56,11 @@ const image = async (f, got) => {
     setTimeout(() => URL.revokeObjectURL(u), 9000);
   }
 };
-// the animals. when one of their files does not arrive, the Moon is there without them. some graphics cards do without them, too (again.js)
-const animals = (f, got) =>
+// the animals and your suit. when one of their files does not arrive, the Moon is there without them. some graphics cards do without
+// them, too (again.js)
+const maybe = (f, got) =>
   open(f, got).catch(e => {
-    console.warn('The animals did not arrive:', e?.message || e);
+    console.warn('This did not arrive, so the Moon does without it:', e?.message || e);
     return null;
   });
 const gather = async (step, alone) => {
@@ -69,11 +71,13 @@ const gather = async (step, alone) => {
       [water, image],
       [stars, plain],
       ...[house, yard, lamp, field, helm, pod, pad].map(f => [f, open]),
-      ...(alone ? [] : [air, mocha, dog]).map(f => [f, animals]),
+      ...(alone ? [] : [suit, air, mocha, dog]).map(f => [f, maybe]),
     ],
     all = list.reduce((s, [f]) => s + (f.size || 0), 0) || 1;
   let n = 0;
-  const [a, b, c, d, s, h, y, l, f, w, p, q, ...pets] = await Promise.all(list.map(([f, how]) => how(f, k => step(Math.min(1, (n += k) / all)))));
+  const [a, b, c, d, s, h, y, l, f, w, p, q, you, light, ...pets] = await Promise.all(
+    list.map(([f, how]) => how(f, k => step(Math.min(1, (n += k) / all)))),
+  );
   step(1);
   return {
     milky: a,
@@ -83,7 +87,9 @@ const gather = async (step, alone) => {
     starBytes: s,
     frame,
     lights: { house: h, yard: y, lamp: l, field: f, helm: w, pod: p, pad: q },
-    pets: !alone && pets.every(Boolean) && { air: pets[0], mocha: pets[1], dog: pets[2] },
+    suit: you,
+    air: light,
+    pets: !alone && !!light && pets.every(Boolean) && { mocha: pets[0], dog: pets[1] },
   };
 };
 export const assets = (step = () => {}, alone) =>

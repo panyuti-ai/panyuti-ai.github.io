@@ -6,55 +6,14 @@ import * as THREE from 'three';
 import { Pet } from './pet.js';
 import { read } from './fur.js';
 import { wrap } from './moves.js';
-import { readLight } from './stage.js';
 import { store, $, el } from './ui.js';
-import { AIR, H } from './plan.js';
+import { H } from './plan.js';
 import mochaFace from '../data/mocha-face.webp';
 import dogFace from '../data/dog-face.webp';
 const V = (...q) => new THREE.Vector3(...q),
   cl = (x, a, b) => (x < a ? a : x > b ? b : x),
   Z = H.door.z,
   FACE = { mocha: mochaFace.url || mochaFace, dog: dogFace.url || dogFace };
-// ---- the light in the room and in the airlock, measured at some hundred points, each one towards six sides (light/bake.mjs air)
-class Air {
-  constructor(bytes) {
-    this.n = [AIR.x, AIR.y, AIR.z];
-    this.d = readLight(bytes, AIR.x[2] * AIR.y[2] * AIR.z[2] * 6);
-  }
-  // six colours for the place in between. warm: how bright the lamps are, win: the light from the window
-  at(x, y, z, to, warm, win) {
-    const [nx, , nz] = this.n.map(q => q[2]),
-      c = [x, y, z].map((v, i) => {
-        const [a, b, n] = this.n[i];
-        return cl(((v - a) / (b - a)) * (n - 1), 0, n - 1.001);
-      }),
-      f = c.map(v => v % 1),
-      d = this.d;
-    for (let s = 0; s < 6; s++) {
-      let r = 0,
-        g = 0,
-        b = 0,
-        sky = 0;
-      for (let q = 0; q < 8; q++) {
-        const i = q & 1,
-          j = (q >> 1) & 1,
-          l = q >> 2,
-          w = (i ? f[0] : 1 - f[0]) * (j ? f[1] : 1 - f[1]) * (l ? f[2] : 1 - f[2]),
-          o = ((((Math.floor(c[1]) + j) * nz + Math.floor(c[2]) + l) * nx + Math.floor(c[0]) + i) * 6 + s) * 4;
-        r += d[o] * w;
-        g += d[o + 1] * w;
-        b += d[o + 2] * w;
-        sky += d[o + 3] * w;
-      }
-      r = r * warm + win.x * sky;
-      g = g * warm + win.y * sky;
-      b = b * warm + win.z * sky;
-      // the lamps are orange, and cream fur would be brown. so half of the colour goes, and there is more light, as in a portrait
-      const l = (r * 0.3 + g * 0.59 + b * 0.11) * 0.55;
-      to[s].set(r * 0.45 + l * 1.12, g * 0.45 + l, b * 0.45 + l * 0.84).multiplyScalar(2.1);
-    }
-  }
-}
 // ---- a door that opens as long as an animal needs it
 class Door {
   constructor(a, turn) {
@@ -77,7 +36,7 @@ class Door {
 export class Pets {
   constructor(a, files) {
     this.a = a;
-    this.air = new Air(files.air);
+    this.air = a.air;
     this.speed = a.ui.touch ? 0.6 : 1;
     this.film = this.held = null;
     this.hand = { on: 0, v: 0, side: 0, at: V(), to: V(), ball: 0 };
@@ -126,7 +85,8 @@ export class Pets {
     if (come && !store.get('stroked', 0)) this.lead ??= list[0];
     a.snd.fx('call', { up: come });
     if (a.cine.busy) return;
-    this.eyes = come && a.m === 'walk' && !a.P.calm ? { who: list, t: out ? 12 : 5, first: a.P.yawT, yaw: a.P.yawT, pitch: a.P.pitchT } : null;
+    this.eyes =
+      come && a.m === 'walk' && !a.P.calm ? { who: list, t: out ? 12 : 5, first: a.P.yawT, yaw: a.P.yawT, pitch: a.P.pitchT } : null;
     const [who, one] = list.length > 1 ? ['Both of them', 0] : [list[0].K.call, 1];
     a.ui.say(
       come
@@ -443,7 +403,8 @@ export class Pets {
     for (const p of this.list) p.step(dt);
     const sc = this.a.sc;
     for (const { b, K, area } of this.list)
-      if (area === 'out' && !b.held) sc.moving.push([b.at.x, b.at.z, K.r * 1.25, 0.6 * cl(1 - (b.at.y - sc.ter.height(b.at.x, b.at.z)) * 1.8, 0, 1)]);
+      if (area === 'out' && !b.held)
+        sc.moving.push([b.at.x, b.at.z, K.r * 1.25, 0.6 * cl(1 - (b.at.y - sc.ter.height(b.at.x, b.at.z)) * 1.8, 0, 1)]);
   }
   draw() {
     const sc = this.a.sc,

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { texture } from './view.js';
 import { lin } from './world.js';
-import { NOISE, MAPS, LIGHT } from './gl.js';
+import { NOISE, MAPS, LIGHT, SELF_F } from './gl.js';
 import { CAST } from './light.js';
 const V = (...a) => new THREE.Vector3(...a);
 const VS = `attribute vec4 irr; attribute vec3 tint; varying vec4 vI; varying vec3 vT; centroid varying vec3 vN, vP; varying vec2 vU; varying float vS;
@@ -32,6 +32,9 @@ const REFL = `uniform samplerCube env; uniform vec3 bLo,bHi,bAt; vec3 mirror(vec
 #endif
  return min(textureLod(env,R,lod).rgb,vec3(24.)); }`;
 const FS = `${HEAD} ${LIGHT} ${REFL} uniform sampler2D map; uniform float cutY; uniform vec3 base, winC; uniform float rough, f0, metal, bump, gloss, sunHere, lod, amber;
+#ifdef SELF
+${SELF_F}
+#endif
 void main(){
 #ifdef GROW
  if(vP.y>cutY) discard;
@@ -57,7 +60,11 @@ void main(){
 #ifdef FLAG
  L=max(L,(sunC*.17+vec3(.10,.10,.13))*(.85+.15*N.y))+sunC*.10*step(0.,-dot(N,sunD));
 #endif
- float li=dot(L,vec3(.3,.6,.1)); vec3 sp=mirror(reflect(-E,N),rough*7.)*clamp(li*3.+.06,0.,1.)*gloss; vec3 H=normalize(sunD+E); float a=max(rough*rough,.03), p=min(2./(a*a),900.); sp+=sunC*s*sh*pow(max(dot(N,H),0.),p)*(p+8.)*.022*min(gloss,1.);
+ float li=dot(L,vec3(.3,.6,.1)); vec3 R=reflect(-E,N), sp=mirror(R,rough*7.);
+#ifdef SELF
+ vec4 you=self(vP,R); sp=sp*(1.-you.a)+you.rgb;
+#endif
+ sp*=clamp(li*3.+.06,0.,1.)*gloss; vec3 H=normalize(sunD+E); float a=max(rough*rough,.03), p=min(2./(a*a),900.); sp+=sunC*s*sh*pow(max(dot(N,H),0.),p)*(p+8.)*.022*min(gloss,1.);
  gl_FragColor=vec4(alb*L*(1.-metal)+sp*mix(vec3(fr),alb*(.75+.25*fr),metal),1.);
 #ifdef GROW
  gl_FragColor.rgb+=vec3(.10,.42,1.)*3.*(1.-smoothstep(.0,.10,cutY-vP.y));
@@ -154,6 +161,7 @@ export class Small {
       if (b.part || o.count) def.NEAR = 1;
       if (o.grow) def.GROW = 1;
       if (d.flag) def.FLAG = 1;
+      if (d.self && !o.out) def.SELF = 1;
       if (o.onPart) o.onPart(b, g);
       const m = (this.mats[name] = d.make
         ? d.make(u, VS, this, def)

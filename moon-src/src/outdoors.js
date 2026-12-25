@@ -14,6 +14,7 @@ import { EARTH } from './sky.js';
 import { edge } from './ground.js';
 import { store, esc } from './ui.js';
 import { ease } from './cine.js';
+import { wrap } from './moves.js';
 import { P as PANEL } from './panels.js';
 import { LAMPS, MAIL, DUCK, NAME, WAIT, sum } from './data.js';
 import { taipei } from './indoors.js';
@@ -823,6 +824,37 @@ export class Outdoors {
       s = Math.sin(this.sa || 0),
       c = Math.cos(this.sa || 0);
     return V(o.x, o.y + 4.9 - L * c, o.z - L * s);
+  }
+  // where your body is while you sit or play (suit.js)
+  body() {
+    const P = this.a.P;
+    if (this.rover.on) return this.rover.body();
+    if (this.golf.on) return this.golf.body();
+    if (!this.swinging || P.mode !== 'seat') return;
+    // on the swing the legs reach out on the way forward, and fold on the way back
+    const o = this.items.swing,
+      a = this.sa || 0,
+      k = cl(0.5 + (this.sv || 0) * 0.9, 0, 1);
+    this.leg = (this.leg ?? 0.5) + (k - (this.leg ?? 0.5)) * 0.08;
+    const z = -0.34 - this.leg * 0.32,
+      y = 0.24 + this.leg * 0.12;
+    return {
+      M: new THREE.Matrix4()
+        .copy(o.W)
+        .multiply(new THREE.Matrix4().makeTranslation(0, 4.9, 0))
+        .multiply(new THREE.Matrix4().makeRotationX(a))
+        .multiply(new THREE.Matrix4().makeTranslation(0, -4.9, 0)),
+      eye: [0, 1.42, 0],
+      feet: [
+        [-0.13, y, z],
+        [0.13, y, z - 0.03],
+      ],
+      hands: [V(-0.3, 1.22, -0.02), V(0.3, 1.22, -0.02)],
+      yaw: wrap(P.yaw),
+      up: P.pitch - a,
+      lean: -0.05 - this.leg * 0.14,
+      toe: 0.25 * this.leg,
+    };
   }
   // ---- modes
   bar(m, snd) {

@@ -74,7 +74,9 @@ export async function first(sc, time, step, pause) {
       }
       return !g.isContextLost();
     };
-  sc.ready(time);
+  // you, too: your shadow, and your picture in the golden visor
+  if (sc.visor) sc.visor.first(() => sc.ready(time));
+  else sc.ready(time);
   mark();
   scene.traverseVisible(o => {
     if (!o.material || !o.layers.test(cam.layers)) return;

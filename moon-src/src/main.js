@@ -3,11 +3,15 @@ import * as THREE from 'three';
 import { Scene, early } from './scene.js';
 import { assets } from './assets.js';
 import { Player, controls, EYE } from './player.js';
+import { Mouse } from './mouse.js';
 import { Cine, ease } from './cine.js';
 import { Ui, $, $$, store, esc, el } from './ui.js';
 import { Indoors, taipei } from './indoors.js';
 import { Outdoors } from './outdoors.js';
 import { Pets } from './pets.js';
+import { Suit } from './suit.js';
+import { Visor } from './visor.js';
+import { Air } from './air.js';
 import { Sound } from './sound.js';
 import { Term } from './term.js';
 import { P as PANEL, places } from './panels.js';
@@ -78,18 +82,29 @@ export class App {
     this.term = new Term(this);
     this.inside = new Indoors(this);
     this.outside = new Outdoors(this);
+    this.air = a.air && new Air(a.air);
+    this.you = this.self(a.suit);
     this.pets = await this.animals(a.pets);
     this.spots = [...this.inside.spots, ...this.outside.spots, ...(this.pets?.spots || [])];
     sc.lampAt.forEach((l, i) => {
       l.on = LAMPS[i].wait ? 0.5 : 1;
     });
+    this.mouse = new Mouse(this.cv, this.P, store.get('steer', true), {
+      may: () => !this.intro && !this.cine.busy && !this.ui.isOpen && ['walk', 'drive'].includes(this.m),
+      changed: on => {
+        this.ui.cls('steer', on);
+        this.aim(null);
+        this.hints();
+      },
+    });
     this.pad = controls(this.cv, this.P, {
+      mouse: this.mouse,
       over: this.ui.tagsEl,
       tap: e => this.tap(e),
       move: e => this.point(e),
       space: d => this.space(d),
       key: e => this.key(e),
-      use: () => this.use(),
+      use: aimed => (aimed ? this.shoot() : this.use()),
       back: () => this.back(),
       moved: () => this.moved(),
       down: e => (this.m === 'pet' ? this.pets.point(e) : this.outside.down?.(e)),
@@ -103,12 +118,41 @@ export class App {
     this.P.look();
     await read(sc, part('read'), rest);
     if (this.pets && !sc.reads(...this.pets.list.map(p => p.coat.group))) this.part();
+    if (this.you && !sc.reads(this.you.group)) this.nobody();
     sc.refused = !sc.reads(sc.scene);
     this.first = async () => {
       if (sc.refused) return false;
       this.ready();
       return (await first(sc, this.time, part('first'), rest)) && !sc.refused;
     };
+  }
+  // you, for the sun and for the golden visor. if something is wrong with the suit, you have no shadow, and everything else is there
+  self(file) {
+    const { sc } = this;
+    if (!file) return null;
+    try {
+      const you = new Suit(file, sc.S);
+      sc.scene.add(you.group);
+      sc.visor = this.visor = new Visor(sc, this.P, you, this.air);
+      return you;
+    } catch (e) {
+      console.warn('You have no shadow today:', e?.stack || e);
+      return this.nobody();
+    }
+  }
+  nobody() {
+    const { sc } = this;
+    if (this.you) {
+      sc.scene.remove(this.you.group);
+      for (const m of this.you.group.children) m.material.dispose();
+    }
+    return (this.you = this.visor = sc.visor = null);
+  }
+  // where your body is when it does not stand on its own two feet (suit.js)
+  body() {
+    const { P } = this;
+    if (P.mode === 'seat' && P.seat?.kind === 'egg') return this.inside.body();
+    return P.area === 'out' ? this.outside.body() : undefined;
   }
   // Mocha and the puppy. if something is wrong with them, the Moon is there without them
   async animals(files) {
@@ -323,19 +367,23 @@ export class App {
   hints() {
     const m = this.m,
       out = this.P.area === 'out',
-      n = store.get('seen', 0);
+      esc = '<kbd>esc</kbd> get the mouse back';
     this.ui.hint(
       this.ui.touch
         ? ''
-        : m === 'walk'
-          ? out
-            ? '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk &nbsp; <kbd>space</kbd> jump, hold it to fly higher'
-            : '<kbd>space</kbd> jump, you are light here'
-          : m === 'egg'
-            ? '<kbd>drag</kbd> look around'
-            : m === 'pet'
-              ? 'Stroke the fur with the mouse, or hold <kbd>space</kbd>'
-              : this.outside.hint?.(m) || '',
+        : this.mouse?.on
+          ? m === 'drive'
+            ? `${this.outside.hint(m)} &nbsp; ${esc}`
+            : `<kbd>click</kbd> use what you look at &nbsp; ${esc}`
+          : m === 'walk'
+            ? out
+              ? '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk &nbsp; <kbd>space</kbd> jump, hold it to fly higher'
+              : '<kbd>space</kbd> jump, you are light here'
+            : m === 'egg'
+              ? '<kbd>drag</kbd> look around'
+              : m === 'pet'
+                ? 'Stroke the fur with the mouse, or hold <kbd>space</kbd>'
+                : this.outside.hint?.(m) || '',
     );
   }
   nav() {
@@ -478,8 +526,18 @@ export class App {
     if (this.m === 'pet') return this.pets.point(e);
     if (e.pointerType === 'touch' || this.P.held) return;
     const s = this.m === 'walk' || this.m === 'helm' ? this.hit(...this.xy(e)) : null;
-    if (this.ui.hover !== s) this.ui.hover = s;
+    this.aim(s);
+  }
+  // the thing you point at
+  aim(s) {
+    this.ui.hover = s;
     this.cv.classList.toggle('on', !!s);
+    $('#aim').classList.toggle('on', !!s);
+  }
+  // a click while the mouse is your head: the thing you look at
+  shoot() {
+    if (this.intro || this.cine.busy) this.cine.skip();
+    else if (this.m === 'walk' && this.ui.hover) this.pick(this.ui.hover);
   }
   tap(e) {
     if (this.intro || this.cine.busy) {
@@ -604,7 +662,8 @@ export class App {
         this.ui.cls('shot', false);
         return;
       }
-      return this.back();
+      if (!this.mouse.esc()) this.back();
+      return;
     }
     let n = 0;
     const late = this.late;
@@ -733,12 +792,17 @@ export class App {
       ...PANEL.help(this.ui.touch),
       ready: b => {
         const c = b.querySelector('#calm'),
-          s = b.querySelector('#sun');
+          s = b.querySelector('#sun'),
+          m = b.querySelector('#steer');
         c.checked = this.P.calm;
         c.onchange = () => {
           this.P.calm = c.checked;
           store.set('calm', c.checked);
         };
+        if (m) {
+          m.checked = this.mouse.want;
+          m.onchange = () => store.set('steer', (this.mouse.want = m.checked));
+        }
         s.value = this.sc.t;
         s.oninput = () => this.sunAt(+s.value);
       },
@@ -1109,7 +1173,14 @@ export class App {
     this.inside.step(dt, this.time);
     this.outside.step(dt, this.time);
     this.pets?.step(dt);
+    this.you?.step(P, dt, this.body());
     this.snd.tick();
+    this.mouse.step();
+    if (this.mouse.on) {
+      // something is open, or the mouse has another job here
+      if (this.ui.isOpen || !['walk', 'drive', 'cine'].includes(this.m)) this.mouse.give();
+      else this.aim(this.m === 'walk' ? this.hit(this.W / 2, this.H / 2) || this.ui.words(this.W / 2, this.H / 2) : null);
+    }
     const out = P.area === 'out',
       n = sc.night,
       lit = this.inside.k,

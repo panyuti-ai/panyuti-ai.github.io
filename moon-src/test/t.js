@@ -75,6 +75,24 @@ exports.open = async (o = {}) => {
     await p.addInitScript(() => {
       window.__run = true;
     });
+  // while a browser without a window keeps the mouse, it sends itself mouse messages without an end, and a busy computer does not get to
+  // anything else. one with a window does not do that. so here the page only believes that the mouse is kept. o.lock, or LOCK=1 for
+  // every test: ask the browser itself
+  if (!o.lock && !process.env.LOCK)
+    await p.addInitScript(() => {
+      let kept = null;
+      const set = el =>
+        setTimeout(() => {
+          if (kept === el) return;
+          kept = el;
+          document.dispatchEvent(new Event('pointerlockchange'));
+        });
+      Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => kept });
+      Element.prototype.requestPointerLock = async function () {
+        set(this);
+      };
+      document.exitPointerLock = () => void set(null);
+    });
   const sv = process.env.ONE ? await serve() : await require('./pages.js').pages(o.net),
     base = sv.base || `http://127.0.0.1:${sv.address().port}/`;
   b.on('disconnected', () => sv.close());

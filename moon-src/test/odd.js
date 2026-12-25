@@ -434,6 +434,53 @@ const half = b => b.subarray(0, b.length >> 1),
       ok('a rough clock: they come when they are called', !bad.length && (await t.p.evaluate(() => moon.pets.list.every(p => p.with))), bad.slice(0, 4));
       await t.end();
     },
+    // ---- when the pictures take long, they get coarser by themselves. a new size empties the picture, and nobody should ever see that
+    async blink() {
+      const t = await open({
+        size: [320, 180],
+        before: () => {
+          // the very first picture was quick, so it begins with fine ones
+          const w = setInterval(() => {
+            if (!window.moon?.sc) return;
+            clearInterval(w);
+            Object.defineProperty(moon.sc, 'took', { get: () => 100, set() {} });
+          }, 1);
+          // how long the others take: the page believes what it is told here
+          const raf = window.requestAnimationFrame.bind(window);
+          let real = 0,
+            told = 0;
+          window.requestAnimationFrame = f =>
+            raf(t => {
+              if (t !== real) told = window.takes ? told + window.takes : t;
+              real = t;
+              f(told);
+            });
+        },
+      });
+      await see(t);
+      // comes after the page in every round: what is in the picture that the browser is about to show?
+      await t.p.evaluate(() => {
+        const g = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+        g.canvas.width = 32;
+        g.canvas.height = 18;
+        window.seen = { pictures: 0, empty: 0, wide: [moon.cv.width] };
+        const look = () => {
+          requestAnimationFrame(look);
+          g.clearRect(0, 0, 32, 18);
+          g.drawImage(moon.cv, 0, 0, 32, 18);
+          seen.pictures++;
+          if (!g.getImageData(0, 0, 32, 18).data.some((v, i) => i % 4 < 3 && v > 40)) seen.empty++;
+          if (seen.wide.at(-1) !== moon.cv.width) seen.wide.push(moon.cv.width);
+        };
+        requestAnimationFrame(look);
+        window.takes = 100;
+      });
+      await t.p.waitForFunction(() => seen.wide.length > 3, null, { timeout: 90000, polling: 50 }).catch(() => 0);
+      const r = await t.p.evaluate(() => seen);
+      ok('the pictures got coarser, step by step', r.wide.join() === '320,230,165,160', r.wide);
+      ok('and none of them was empty', !r.empty, r);
+      await t.end();
+    },
     // ---- twenty tabs of it. a browser keeps 16 pictures at a time and takes the oldest away
     async tabs() {
       const t = await open({ size: [320, 200] });

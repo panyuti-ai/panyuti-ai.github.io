@@ -243,7 +243,7 @@ export function skins(w) {
   w.def('grow', { kind: 'glow', strength: 2.4, lamp: 1 });
   w.def('leafm', { albedo: [1, 1, 1], rough: 0.85, gloss: 0.4 });
   w.def('patchm', { albedo: [0.5, 0.5, 0.5], map: 'atlas', rough: 0.9, gloss: 0.25 });
-  w.def('visor', { albedo: [0.95, 0.62, 0.22], rough: 0.05, metal: 1, f0: 0.9 });
+  w.def('visor', { albedo: [0.95, 0.62, 0.22], rough: 0.05, metal: 1, f0: 0.9, self: 1 });
   w.def('port', { albedo: [0.03, 0.045, 0.07], rough: 0.04, f0: 0.1, gloss: 1.2 });
   w.def('amber', { kind: 'glow', strength: 3, u: 'amber' });
   for (const m of ['soft', 'bulb', 'q', 'lit']) w.mats[m].lamp = 1;

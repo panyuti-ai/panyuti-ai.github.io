@@ -1,4 +1,8 @@
 // Pieces of drawing code shared by the ground, the sky and everything that stands outside.
+// what the golden visor adds to its picture of the room: you (visor.js). it asks for the picture before anything is decided, so that the
+// size of the steps is right everywhere
+export const SELF_F = `uniform sampler2D selfT; uniform vec3 selfO,selfX,selfY,selfN; uniform float selfK;
+vec4 self(vec3 p,vec3 R){ float f=dot(R,selfN), t=dot(selfO-p,selfN)/(abs(f)<1e-3?1e-3:f); vec3 X=p+R*t-selfO; vec2 q=vec2(dot(X,selfX),dot(X,selfY)); vec4 c=texture(selfT,clamp(q*.5+.5,0.,1.)); vec2 e=step(abs(q),vec2(.995)); return c*selfK*step(0.,t)*e.x*e.y; }`;
 export const NOISE = `
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }

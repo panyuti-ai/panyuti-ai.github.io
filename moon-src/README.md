@@ -2,7 +2,7 @@
 
 The source of [panyuti-ai.github.io](https://panyuti-ai.github.io), a small house on the Moon that you walk through yourself.
 
-There are no bought or downloaded 3D models in here. The shapes, their surfaces and the sounds are made by the code in `src/`, and [three.js](https://threejs.org) draws them. The two animals are made by the code in `pets/`, in [Blender](https://www.blender.org). Only the pictures of the Earth and the Milky Way, the places of the stars and the letters come from somewhere else, see [`src/licenses.txt`](src/licenses.txt).
+There are no bought or downloaded 3D models in here. The shapes, their surfaces and the sounds are made by the code in `src/`, and [three.js](https://threejs.org) draws them. The two animals and your space suit are made by the code in `pets/` and `suit/`, in [Blender](https://www.blender.org). Only the pictures of the Earth and the Milky Way, the places of the stars and the letters come from somewhere else, see [`src/licenses.txt`](src/licenses.txt).
 
 ## Add a fix
 
@@ -48,8 +48,9 @@ The tests also need [Playwright](https://playwright.dev) with its Chromium.
 | `src/data.js` | every sentence that is not about a fix |
 | `src/house.js`, `yard.js`, `field.js`, `pods.js`, `me.js`, `land.js` | the shapes |
 | `src/ground.js`, `terrain.js`, `sky.js`, `stage.js` | craters, stars, the Earth, light and shadow |
-| `src/player.js`, `outdoors.js`, `rover.js`, `games.js`, `helm.js`, `stars.js` | walking and the things to do |
+| `src/player.js`, `mouse.js`, `outdoors.js`, `rover.js`, `games.js`, `helm.js`, `stars.js` | walking and the things to do |
 | `src/pets.js`, `pet.js`, `moves.js`, `fur.js`, `looks.js` | Mocha and the puppy: who comes along, what they do, how they move, their fur |
+| `src/suit.js`, `visor.js`, `air.js` | you: the suit that throws your shadow, how it walks, and how the golden visor shows you |
 | `src/panels.js`, `term.js`, `ui.js`, `page.html`, `style.css` | everything you can read |
 | `src/entry.js`, `first.js`, `warm.js` | the first seconds: the view on the loading screen, its number, and what the graphics card has to get ready |
 | `src/pace.js`, `again.js` | what happens when the graphics card is too slow, or gives up |
@@ -59,4 +60,5 @@ The tests also need [Playwright](https://playwright.dev) with its Chromium.
 | `data/` | pictures, star places, and light that was worked out before |
 | `light/` | works that light out again. Only needed after a shape or a lamp has moved |
 | `pets/` | makes the two animals in Blender. Only needed to change how they are built |
+| `suit/` | makes your space suit in Blender, with real folds in its cloth. Only needed to change how it is built |
 | `test/` | the tests |

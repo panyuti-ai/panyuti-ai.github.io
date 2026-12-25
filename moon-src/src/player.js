@@ -1,7 +1,6 @@
 // You: two feet, two eyes, and very little weight.
 import * as THREE from 'three';
 import { H, PLACE, PODS } from './plan.js';
-import { CAST } from './light.js';
 import { ease } from './cine.js';
 import { trail } from './ground.js';
 const V = (...q) => new THREE.Vector3(...q),
@@ -55,7 +54,6 @@ export class Player {
     this.stuck = 0;
     this.eye = V(0, EYE, 2.25);
     this.solids();
-    this.body();
     this.look();
   }
   // ---- what is in the way, outside. top: how high it is, you can land on it
@@ -355,9 +353,12 @@ export class Player {
     });
   }
   // ---- eyes
-  drag(dx, dy) {
+  // a finger pulls the picture, and the picture follows it. a mouse is your head: you look where it goes, and at once
+  drag(dx, dy, mouse) {
     if (this.grip) return this.grip(dx, dy);
-    const k = 0.0031 * (this.fov / FOV) * (900 / Math.max(500, innerHeight)) ** 0.4;
+    const k = 0.0031 * (this.fov / FOV) * (900 / Math.max(500, innerHeight)) ** 0.4 * (mouse ? -1 : 1);
+    this.quick = mouse ? 0.25 : 0;
+    this.looked = 0;
     this.yawT += dx * k;
     this.pitchT = cl(this.pitchT + dy * k, -1.45, 1.52);
     if (this.range) {
@@ -367,7 +368,9 @@ export class Player {
     }
   }
   look2(dt) {
-    const k = this.calm && !this.held ? 1 : 1 - Math.exp(-dt * 17);
+    const k = this.calm && !this.held ? 1 : 1 - Math.exp(-dt * (this.quick > 0 ? 34 : 17));
+    this.quick -= dt;
+    this.looked += dt;
     this.yaw += (this.yawT - this.yaw) * k;
     this.pitch += (this.pitchT - this.pitch) * k;
     this.fov += (this.fovT * this.zoom - this.fov) * (1 - Math.exp(-dt * 9));
@@ -387,18 +390,6 @@ export class Player {
       c.updateProjectionMatrix();
     }
     c.updateMatrixWorld();
-    const b = this.figure;
-    if (b) {
-      b.visible = this.area === 'out' && this.mode !== 'cine' && !this.noBody;
-      if (b.visible) {
-        b.position.set(this.eye.x, this.eye.y - EYE, this.eye.z);
-        b.rotation.y = this.yaw;
-        const w = this.air ? 0.35 : Math.sin((this.stride || 0) * 5) * 0.35,
-          sp = Math.hypot(this.vel.x, this.vel.z);
-        this.legs[0].rotation.x = w * Math.min(1, sp);
-        this.legs[1].rotation.x = -w * Math.min(1, sp);
-      }
-    }
   }
   // turn to a place, now or softly
   face(at, now) {
@@ -460,36 +451,9 @@ export class Player {
     this.zoom = 1;
     this.dip = this.dipV = 0;
   }
-  // your own shadow: a person in a suit. only the sun can see it
-  body() {
-    const m = new THREE.MeshBasicMaterial(),
-      g = (this.figure = new THREE.Group()),
-      add = (geo, x, y, z, to = g) => {
-        const q = new THREE.Mesh(geo, m);
-        q.position.set(x, y, z);
-        q.layers.set(CAST);
-        to.add(q);
-        return q;
-      };
-    add(new THREE.SphereGeometry(0.2, 16, 12), 0, 1.62, 0);
-    add(new THREE.CapsuleGeometry(0.24, 0.42, 4, 14), 0, 1.12, 0);
-    const pk = add(new THREE.BoxGeometry(0.44, 0.66, 0.26), 0, 1.24, 0.28);
-    this.legs = [];
-    for (const s of [-1, 1]) {
-      const a = add(new THREE.CapsuleGeometry(0.085, 0.48, 3, 10), s * 0.33, 1.08, -0.06);
-      a.rotation.set(-0.35, 0, s * 0.22);
-      const l = new THREE.Group();
-      l.position.set(s * 0.12, 0.8, 0);
-      add(new THREE.CapsuleGeometry(0.11, 0.56, 3, 10), 0, -0.36, 0, l);
-      add(new THREE.BoxGeometry(0.17, 0.12, 0.32), 0, -0.74, -0.05, l);
-      this.legs.push(l);
-      g.add(l);
-    }
-    g.visible = false;
-    this.sc.scene.add(g);
-  }
 }
 // ---- fingers, mouse, keys, gamepad. a finger may also start on a label (o.over): the labels float on the picture, so pulling and two fingers go on as usual, only a short tap is left to the label
+const LETTERS = ['KeyW', 'KeyA', 'KeyS', 'KeyD'];
 export function controls(el, P, o) {
   const pts = new Map(),
     K = {
@@ -507,6 +471,11 @@ export function controls(el, P, o) {
       PageUp: 'tu',
       PageDown: 'td',
     };
+  // the letters for walking. who uses the arrow keys does not have a hand on the mouse
+  const walk = () => {
+      P.keys.walk = LETTERS.some(k => held.has(k));
+    },
+    held = new Set();
   const grab = id => {
     try {
       el.setPointerCapture(id);
@@ -515,8 +484,10 @@ export function controls(el, P, o) {
     }
   };
   let pulled = false;
+  const kept = e => o.mouse.on && e.pointerType === 'mouse';
   const down = label => e => {
     if (e.button) return;
+    if (kept(e)) return o.mouse.down();
     pulled = false;
     if (!label) grab(e.pointerId);
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), far: 0, label });
@@ -534,6 +505,7 @@ export function controls(el, P, o) {
     }
   };
   const move = e => {
+    if (o.mouse.move(e)) return;
     const q = pts.get(e.pointerId);
     o.move?.(e);
     if (!q) return;
@@ -554,13 +526,14 @@ export function controls(el, P, o) {
     if (pts.size === 2 && P.pinch) {
       const [a, b] = [...pts.values()];
       P.zoom = cl((P.pinch.z * P.pinch.d) / Math.hypot(a.x - b.x, a.y - b.y), P.near || 0.4, 1.15);
-    } else if (q.far > (q.label ? 6 : 4) && !P.cine.busy) P.drag(dx, dy);
+    } else if (q.far > (q.label ? 6 : 4) && !P.cine.busy) P.drag(dx, dy, e.pointerType === 'mouse');
   };
   const up = e => {
     const q = pts.get(e.pointerId);
-    if (!q) return;
     pts.delete(e.pointerId);
     P.held = pts.size > 0;
+    if (kept(e)) return void (!e.button && o.mouse.up() && o.use(true));
+    if (!q) return;
     P.pinch = null;
     if (!q.label) o.up?.(e);
     if (!q.label && e.type === 'pointerup' && q.far < 7 && performance.now() - q.t < 600) o.tap(e);
@@ -602,6 +575,9 @@ export function controls(el, P, o) {
     const k = K[e.code];
     if (k && !(inUi(e) && /Arrow|Page/.test(e.code) && e.target.closest('dialog'))) {
       P.keys[k] = true;
+      held.add(e.code);
+      walk();
+      if (LETTERS.includes(e.code)) o.mouse.key(e.repeat);
       if (/Arrow|Page/.test(e.code)) e.preventDefault();
       o.moved?.();
     }
@@ -613,11 +589,16 @@ export function controls(el, P, o) {
   });
   addEventListener('keyup', e => {
     const k = K[e.code];
-    if (k) P.keys[k] = false;
+    if (k) {
+      P.keys[k] = false;
+      held.delete(e.code);
+      walk();
+    }
     if (e.code === 'Space') o.space(false);
   });
   const clear = () => {
     P.keys = {};
+    held.clear();
     pts.clear();
     P.held = false;
   };
