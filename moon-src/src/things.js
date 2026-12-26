@@ -1,4 +1,4 @@
-// The small things in the house: laptop, headphones, books, plants, record player, backpack, jars, hanging chair, lantern, rug, bed things. They are made in Blender (things/),
+// The small things in the house: headphones, books, plants, record player, backpack, jars, hanging chair, lantern, rug, bed things. They are made in Blender (things/),
 // where also their surfaces are painted: one picture with the colours, one that says how high every dot is, and one for all leaves.
 import { THREE } from './world.js';
 import { read } from './fur.js';
@@ -16,14 +16,14 @@ const LEAF = [0.12, 0.26, 0.08],
     wax: { name: 'thing wax', kind: 'glow', strength: 1.7, lamp: 1 },
     shade: { name: 'thing shade', kind: 'glow', strength: 1.35, lamp: 1 },
   };
-// b: the file with the shapes
-export function fill(b) {
+// b: a file with shapes. more: they are added to the ones that are there already
+export function fill(b, more) {
   const f = read(b),
     pos = f.part('pos', Uint16Array),
     nor = f.part('nor', Uint8Array),
     uv = f.part('uv', Uint16Array),
     tri = f.part('tri', Uint32Array);
-  made = {};
+  if (!more) made = {};
   let v = 0,
     t = 0;
   for (const [name, sort, n, m, ...lo] of f.rows) {

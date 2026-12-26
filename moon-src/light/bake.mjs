@@ -32,6 +32,7 @@ await build({
 });
 const { bakeable, unpack } = await import(pathToFileURL(at('out/worlds.mjs')));
 unpack(fs.readFileSync(at('data/things.pet')));
+unpack(fs.readFileSync(at('data/mac.pet')), true);
 
 // the sums themselves: shapes and lamps go in as one file, three numbers of light for every point come back
 function run(world, name) {

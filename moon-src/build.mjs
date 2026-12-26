@@ -43,6 +43,10 @@ const NAMES = {
   'things.webp': 'things/things.webp',
   'things-high.webp': 'things/things-high.webp',
   'leaves.webp': 'things/leaves.webp',
+  'mac.pet': 'laptop/laptop.bin',
+  'mac-top.webp': 'laptop/keys.webp',
+  'wall.webp': 'laptop/jade-mountain.webp',
+  'signs.webp': 'laptop/signs.webp',
   'mocha-face.webp': 'pets/mocha.webp',
   'dog-face.webp': 'pets/puppy.webp',
   'photo-home.webp': 'pictures/photo-home.webp',
@@ -51,8 +55,10 @@ const NAMES = {
   'photo-puppy.webp': 'pictures/photo-puppy.webp',
   'photo-chair.webp': 'pictures/photo-chair.webp',
   'photo-house.webp': 'pictures/photo-house.webp',
+  'photo-dark.webp': 'pictures/photo-dark.webp',
+  'photo-game.webp': 'pictures/photo-game.webp',
 };
-const FONTS = { hand: 'shantell-sans', b6: 'b612', b6b: 'b612-bold', bm: 'b612-mono', kai: 'lxgw-wenkai-tc' };
+const FONTS = { hand: 'shantell-sans', b6: 'b612', b6b: 'b612-bold', bm: 'b612-mono', kai: 'lxgw-wenkai-tc', inter: 'inter', jet: 'jetbrains-mono' };
 
 // one file for the web: written next to the page or into moon/, and its address gets a mark that changes with its content.
 // browsers keep files for ten minutes; with the mark, a new page never meets an old file
@@ -151,6 +157,8 @@ const style = (font, picture) =>
     B6FONT: () => font('b6'),
     BMFONT: () => font('bm'),
     KAIFONT: () => font('kai'),
+    INTERFONT: () => font('inter'),
+    JETFONT: () => font('jet'),
     SKYPIC: () => picture('sky'),
     GROUNDPIC: () => picture('ground'),
     EARTHPIC: () => picture('earth'),

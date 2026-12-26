@@ -21,10 +21,15 @@ import shapes from '../data/things.pet';
 import colour from '../data/things.webp';
 import high from '../data/things-high.webp';
 import leaf from '../data/leaves.webp';
+import mac from '../data/mac.pet';
+import macTop from '../data/mac-top.webp';
+import wall from '../data/wall.webp';
+import signs from '../data/signs.webp';
 import bigDay from '../data/earth-day-big.webp';
 import bigNight from '../data/earth-night-clouds-big.webp';
 import { loadImage } from './sky.js';
 import { fill, paint } from './things.js';
+import { paintTop } from './mac.js';
 const wait = ms => new Promise(r => setTimeout(r, ms));
 // one file, counted while it arrives. a bad connection gets two more tries
 async function grab(f, got) {
@@ -76,20 +81,26 @@ const gather = async (step, alone, ready) => {
       [water, image],
       [stars, plain],
       // the house can be built as soon as these shapes are here
-      [shapes, (f, got) => open(f, got).then(fill).then(ready)],
+      [shapes, (f, got) => Promise.all([open(f, got), (macs = open(mac, got))]).then(([a, b]) => (fill(a), fill(b, true))).then(ready)],
       [colour, image],
       [high, image],
       [leaf, image],
+      [mac, () => macs],
+      [macTop, image],
+      [wall, image],
+      [signs, image],
       ...[house, yard, lamp, field, helm, pod, pad].map(f => [f, open]),
       ...(alone ? [] : [suit, air, mocha, dog]).map(f => [f, maybe]),
     ],
     all = list.reduce((s, [f]) => s + (f.size || 0), 0) || 1;
-  let n = 0;
-  const [a, b, c, d, s, , tc, th, tl, h, y, l, f, w, p, q, you, light, ...pets] = await Promise.all(
+  let n = 0,
+    macs;
+  const [a, b, c, d, s, , tc, th, tl, , top, wallpaper, icons, h, y, l, f, w, p, q, you, light, ...pets] = await Promise.all(
     list.map(([f, how]) => how(f, k => step(Math.min(1, (n += k) / all)))),
   );
   step(1);
   paint({ colour: tc, high: th, leaf: tl });
+  paintTop(top);
   return {
     milky: a,
     day: b,
@@ -100,6 +111,7 @@ const gather = async (step, alone, ready) => {
     lights: { house: h, yard: y, lamp: l, field: f, helm: w, pod: p, pad: q },
     suit: you,
     air: light,
+    desk: { wall: wallpaper, signs: icons },
     pets: !alone && !!light && pets.every(Boolean) && { mocha: pets[0], dog: pets[1] },
   };
 };

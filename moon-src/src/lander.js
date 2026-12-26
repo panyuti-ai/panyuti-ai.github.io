@@ -33,7 +33,8 @@ export class Lander {
       requestAnimationFrame(step);
       const dt = Math.min(0.05, (t - (this.last || t)) / 1000);
       this.last = t;
-      if (!this.box.isConnected || !this.box.offsetParent) return;
+      // it waits while another window is on top
+      if (!this.box.isConnected || !this.box.offsetParent || app.laptop.top !== 'lander') return;
       this.step(dt);
       this.draw();
     };
@@ -53,6 +54,7 @@ export class Lander {
     this.land[this.pad + 1] = this.land[this.pad];
     if (this.level < 3) this.land[this.pad + 2] = this.land[this.pad];
     this.wide = this.level < 3 ? 2 : 1;
+    this.paint();
     this.stars = Array.from({ length: 70 }, () => [r() * W, r() * H * 0.8, 0.4 + r()]);
     this.s = { x: 60 + r() * (W - 120), y: 34, vx: (r() - 0.5) * 34, vy: 4, a: 0, fuel: 1 };
     this.over = 0;
@@ -122,82 +124,133 @@ export class Lander {
       this.say(`${!home ? 'Not on the light.' : !up ? 'Not straight.' : 'Too fast.'} Press a key and try again.`);
     }
   }
+  // the ground, painted once for every try: dust, stones and craters with the light from the left
+  paint() {
+    const k = 2,
+      c = (this.soil ??= document.createElement('canvas')),
+      top = Math.floor(Math.min(...this.land)) - 6,
+      w = W * k,
+      h = (H - top) * k;
+    c.width = w;
+    c.height = h;
+    const g = c.getContext('2d'),
+      im = g.createImageData(w, h),
+      N = 256,
+      rnd = Float32Array.from({ length: N * N }, Math.random),
+      at = (x, y) => {
+        const i = Math.floor(x),
+          j = Math.floor(y),
+          a = x - i,
+          b = y - j,
+          u = a * a * (3 - 2 * a),
+          v = b * b * (3 - 2 * b),
+          q = (p, o) => rnd[(((o % N) + N) % N) * N + (((p % N) + N) % N)];
+        return (q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - v) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * v;
+      },
+      // craters: where, how wide. they are flat, because you look at them from the side
+      holes = Array.from({ length: 34 }, () => [Math.random() * w, 14 + Math.random() ** 0.7 * h, 5 + Math.random() ** 3 * 46]),
+      high = new Float32Array(w * h);
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        let v = 0;
+        for (let o = 0, f = 0.018, a = 15; o < 5; o++, f *= 2.3, a *= 0.44) v += at(x * f, y * f * 2.1 + o * 17) * a;
+        high[y * w + x] = v;
+      }
+    for (const [cx, cy, r] of holes)
+      for (let y = Math.max(0, Math.floor(cy - r * 0.6)); y < Math.min(h, cy + r * 0.6); y++)
+        for (let x = Math.max(0, Math.floor(cx - r * 1.4)); x < Math.min(w, cx + r * 1.4); x++) {
+          const d = Math.hypot(x - cx, (y - cy) * 2.6) / r;
+          if (d < 1.4) high[y * w + x] += r * 0.2 * (d < 1 ? d * d * 1.35 - 1 : (0.35 * (1.4 - d)) / 0.4);
+        }
+    const edge = x => this.ground(x / k) - (x / k > (this.pad * W) / 16 - 1 && x / k < ((this.pad + this.wide) * W) / 16 + 1 ? 0 : (at(x * 0.05, 3) - 0.5) * 5);
+    for (let x = 0; x < w; x++) {
+      const e = (edge(x) - top) * k,
+        rise = (edge(x + 6) - edge(x - 6)) / 6;
+      for (let y = Math.max(0, Math.floor(e)); y < h; y++) {
+        const i = y * w + x,
+          dx = high[i + (x < w - 1 ? 1 : 0)] - high[i - (x ? 1 : 0)],
+          dy = high[i + (y < h - 1 ? w : 0)] - high[i - (y ? w : 0)],
+          deep = (y - e) / 90,
+          // the side that looks to the sun is bright, and near the edge the shape of the hill counts
+          l = 0.58 + dx * 0.34 + dy * 0.12 - rise * 0.34 * Math.exp(-deep * 1.6) + 0.2 * Math.exp(-(y - e) / 3),
+          v = Math.max(0.05, Math.min(1.12, l)) * (0.94 - 0.36 * Math.min(1, deep));
+        im.data.set([v * 196, v * 194, v * 196, Math.min(1, y - e + 0.5) * 255], i * 4);
+      }
+    }
+    g.putImageData(im, 0, 0);
+    this.top = top;
+  }
   draw() {
     const { g, s } = this,
-      u = W / 16;
-    g.fillStyle = '#070c1a';
+      u = W / 16,
+      pic = this.a.laptop.pics.signs;
+    g.fillStyle = '#04060d';
     g.fillRect(0, 0, W, H);
-    g.fillStyle = '#fff';
     for (const [x, y, r] of this.stars) {
-      g.globalAlpha = 0.3 + r * 0.4;
-      g.fillRect(x, y, r, r);
-    }
-    g.globalAlpha = 1;
-    g.fillStyle = '#2f7fd0';
-    g.beginPath();
-    g.arc(W - 70, 62, 20, 0, 7);
-    g.fill();
-    g.fillStyle = 'rgba(234,244,255,.8)';
-    g.beginPath();
-    g.ellipse(W - 74, 56, 13, 5, -0.4, 0, 7);
-    g.fill();
-    g.beginPath();
-    g.moveTo(0, H);
-    this.land.forEach((y, i) => g.lineTo(i * u, y));
-    g.lineTo(W, H);
-    g.fillStyle = '#8b93a2';
-    g.fill();
-    g.strokeStyle = '#c9d1db';
-    g.lineWidth = 1.5;
-    g.stroke();
-    const px = this.pad * u,
-      py = this.land[this.pad],
-      l = g.createLinearGradient(0, py - 60, 0, py);
-    l.addColorStop(0, 'rgba(255,207,122,0)');
-    l.addColorStop(1, 'rgba(255,207,122,.4)');
-    g.fillStyle = l;
-    g.fillRect(px, py - 60, u * this.wide, 60);
-    g.fillStyle = '#ffcf7a';
-    g.fillRect(px, py - 2, u * this.wide, 4);
-    g.save();
-    g.translate(s.x, s.y);
-    const broken = this.over && !this.good;
-    g.rotate(broken ? 1.9 : s.a);
-    if (this.fire) {
-      g.fillStyle = '#ffb02e';
+      g.fillStyle = `rgba(255,255,255,${0.16 + r * 0.42})`;
       g.beginPath();
-      g.moveTo(-4, 8);
-      g.lineTo(0, 17 + Math.random() * 9);
-      g.lineTo(4, 8);
+      g.arc(x, y, r * 0.55, 0, 7);
       g.fill();
     }
-    g.strokeStyle = '#dfe6ee';
-    g.lineWidth = 2;
-    g.beginPath();
-    g.moveTo(-6, 5);
-    g.lineTo(-11, 13);
-    g.moveTo(6, 5);
-    g.lineTo(11, 13);
-    g.stroke();
-    g.fillStyle = '#e9b44c';
-    g.fillRect(-8, 0, 16, 7);
-    g.fillStyle = '#f2f5f9';
-    g.beginPath();
-    g.arc(0, -2, 8, Math.PI, 0);
-    g.fill();
-    g.fillStyle = '#23344d';
-    g.fillRect(-4, -7, 8, 4);
+    if (pic) g.drawImage(pic, 512, 768, 256, 256, W - 122, 18, 84, 84);
+    g.drawImage(this.soil, 0, this.top, W, H - this.top);
+    const px = this.pad * u,
+      py = this.land[this.pad],
+      l = g.createLinearGradient(0, py - 74, 0, py);
+    l.addColorStop(0, 'rgba(255,207,122,0)');
+    l.addColorStop(1, 'rgba(255,207,122,.34)');
+    g.fillStyle = l;
+    g.fillRect(px, py - 74, u * this.wide, 74);
+    g.save();
+    g.shadowColor = '#ffb84a';
+    g.shadowBlur = 14;
+    g.fillStyle = '#ffe2a6';
+    g.fillRect(px, py - 1, u * this.wide, 2.4);
+    for (const x of [px, px + u * this.wide]) {
+      g.beginPath();
+      g.arc(x, py - 1, 2.6, 0, 7);
+      g.fill();
+    }
+    g.restore();
+    g.save();
+    g.translate(s.x, s.y);
+    g.rotate(this.over && !this.good ? 1.9 : s.a);
+    if (this.fire) {
+      const long = 25 + Math.random() * 9,
+        f = g.createLinearGradient(0, 4, 0, long);
+      f.addColorStop(0, 'rgba(255,250,232,.95)');
+      f.addColorStop(0.3, 'rgba(255,196,96,.8)');
+      f.addColorStop(1, 'rgba(255,120,40,0)');
+      g.globalCompositeOperation = 'lighter';
+      g.fillStyle = f;
+      g.beginPath();
+      g.moveTo(-2.4, 5);
+      g.quadraticCurveTo(-5.5, 13, 0, long);
+      g.quadraticCurveTo(5.5, 13, 2.4, 5);
+      g.fill();
+      g.globalCompositeOperation = 'source-over';
+    }
+    // the feet of the picture stand 13 below the middle
+    if (pic) g.drawImage(pic, 256, 768, 256, 256, -28, -28.5, 56, 56);
     g.restore();
     // speed and what is left in the tank
-    g.font = '13px BM, monospace';
-    g.fillStyle = s.vy < 26 ? '#9fe3b4' : '#ff9d7a';
-    g.fillText(`down ${(Math.max(0, s.vy) / 10).toFixed(1)} m/s`, 14, 24);
-    g.fillStyle = '#c9d1db';
-    g.fillText('fuel', 14, 44);
-    g.strokeStyle = '#64708a';
-    g.lineWidth = 1;
-    g.strokeRect(54, 34, 80, 11);
-    g.fillStyle = s.fuel > 0.25 ? '#ffcf7a' : '#ff7a5c';
-    g.fillRect(55, 35, 78 * s.fuel, 9);
+    g.fillStyle = 'rgba(20,26,40,.72)';
+    g.beginPath();
+    g.roundRect(12, 12, 138, 46, 9);
+    g.fill();
+    g.font = '600 12px Mac, sans-serif';
+    g.fillStyle = s.vy < 26 ? '#9fe3b4' : '#ffab8c';
+    g.fillText(`down ${(Math.max(0, s.vy) / 10).toFixed(1)} m/s`, 23, 31);
+    g.fillStyle = '#dfe5ee';
+    g.fillText('fuel', 23, 48);
+    for (const [k, c] of [
+      [1, 'rgba(255,255,255,.2)'],
+      [s.fuel, s.fuel > 0.25 ? '#ffcf7a' : '#ff7a5c'],
+    ]) {
+      g.fillStyle = c;
+      g.beginPath();
+      g.roundRect(52, 41, 86 * k, 6, 3);
+      g.fill();
+    }
   }
 }

@@ -64,5 +64,6 @@ The tests also need [Playwright](https://playwright.dev) with its Chromium.
 | `light/` | works that light out again. Only needed after a shape or a lamp has moved |
 | `pets/` | makes the two animals in Blender. Only needed to change how they are built |
 | `suit/` | makes your space suit in Blender, with real folds in its cloth. Only needed to change how it is built |
+| `mac/` | makes the laptop in Blender, the signs on its desktop, and the mountain behind them: Yushan, from real heights. Only needed to change how they look |
 | `things/` | makes the small things in the house in Blender, and paints them. Only needed to change how they look. After that, work out the light again |
 | `test/` | the tests |

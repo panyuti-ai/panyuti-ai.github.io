@@ -131,7 +131,7 @@ async function load() {
   try {
     if (!can()) throw new Error('no 3D here');
     const fonts = Promise.all(
-      ['24px Hand', '16px B6', 'bold 16px B6', '16px BM', '24px Kai'].map((f, i) =>
+      ['24px Hand', '16px B6', 'bold 16px B6', '16px BM', '24px Kai', '16px Mac', '16px Jet'].map((f, i) =>
         document.fonts.load(f, i === 4 ? '天' : 'A').catch(() => 0),
       ),
     );

@@ -1,4 +1,5 @@
 // Puts the Moon, the sky, the house and the yard together and draws one picture of them.
+import { SCR } from './mac.js';
 import * as THREE from 'three';
 import { Terrain } from './terrain.js';
 import { Sky, readStars, EARTH } from './sky.js';
@@ -77,7 +78,7 @@ export class Scene {
         this.warm = 1;
         this.t = -0.72;
         this.exposure = 1.05;
-        this.post = new Post(r, {
+        const eye = {
           exposure: 1.05,
           bloom: 0.075,
           vig: 0.44,
@@ -87,7 +88,12 @@ export class Scene {
           ca: 0.0025,
           lift: [0.003, 0.006, 0.015],
           gain: [1, 1, 1],
-        });
+        };
+        this.post = new Post(r, eye);
+        SCR.sat.value = eye.sat;
+        SCR.con.value = eye.con;
+        SCR.lift.value.set(...eye.lift);
+        SCR.gain.value.set(...eye.gain);
         const un = (this.un = unknown(this.lamps));
         this.builtN = 128;
         this.built = new Uint8Array(this.builtN ** 2);
@@ -522,7 +528,7 @@ export class Scene {
     if (this.probeIn.busy) this.probeIn.step(r, this.scene);
     else if (this.probeOut.busy) this.probeOut.step(r, this.scene);
     const u = this.post.last.uniforms;
-    u.exposure.value = this.exposure;
+    u.exposure.value = SCR.exposure.value = this.exposure;
     r.setRenderTarget(this.post.main);
     r.clear();
     r.render(this.scene, this.cam);

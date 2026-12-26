@@ -84,7 +84,7 @@ export const ABOUT = [
 ];
 // what is on the desktop of the laptop. it is only about the person who lives here
 export const FREE = [
-  ['film', 'Watching films', 'Lights off, please.', 'dark', 'Turn the lights off'],
+  ['film', 'Watching films', 'Lights off, please.', 'light', 'Turn the lights off'],
   ['pad', 'Playing games', 'There is one on this laptop.', 'lander', 'Play it'],
   ['two', 'Going out with friends', 'That part needs the Earth.', 'photos', 'Who is here right now?'],
   ['alone', 'Sometimes, just being alone and thinking', 'There is a chair for that here.', 'egg', 'Take me there'],

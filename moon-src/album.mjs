@@ -3,6 +3,7 @@
 //
 //   node album.mjs             all of them
 //   node album.mjs mocha both  only these
+import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 const { open } = createRequire(import.meta.url)('./test/t.js'),
@@ -14,6 +15,7 @@ const VIEWS = {
   mocha: { p: [0.0, 0.45, 0.6], at: [0, 0.23, 1.75], fov: 28, pets: [[0, 1.75], null] },
   puppy: { p: [0.0, 0.55, 0.35], at: [0.0, 0.37, 1.75], fov: 34, pets: [null, [0, 1.75]] },
   chair: { p: [0.45, 1.45, 1.35], at: [2.0, 1.28, 0.1], fov: 52 },
+  dark: { p: [0.36, 1.24, 0.12], at: [-0.2, 0.99, -0.8], fov: 46, dark: 1 },
   house: { p: [7.5, 1.9, -8.5], at: [0, 1.7, 0], fov: 40, sun: -1.39 },
 };
 const want = process.argv.slice(2),
@@ -54,12 +56,43 @@ for (const [k, v] of Object.entries(VIEWS)) {
         q.b.pose('sit', true);
       });
   }, v.pets);
+  if (v.dark) {
+    await ev(() => moon.inside.light(false));
+    await go(4);
+  }
   await go(v.pets ? 0.5 : 0.04);
   await ev(() => shoot(3));
   await p.waitForTimeout(150);
   const png = path.join(OUT, `photo-${k}.png`);
   await p.screenshot({ path: png, timeout: 90000 });
   console.log(k);
+  if (v.dark) await ev(() => moon.inside.light(true));
+}
+// the game on the laptop, in the middle of a good landing
+if (!want.length || want.includes('game')) {
+  const png = await ev(() => {
+    const m = moon.laptop;
+    moon.place('laptop');
+    m.open();
+    m.go('lander');
+    const l = m.game;
+    l.run = false;
+    l.stars.length = 60;
+    l.land = [290, 262, 286, 300, 270, 254, 290, 302, 306, 306, 306, 286, 262, 296, 274, 238, 260];
+    l.pad = 8;
+    l.wide = 2;
+    l.paint();
+    Object.assign(l.s, { x: 356, y: 178, a: 0.1, vy: 12, fuel: 0.62 });
+    l.fire = true;
+    l.draw();
+    const c = document.createElement('canvas');
+    c.width = 960;
+    c.height = 600;
+    c.getContext('2d').drawImage(l.g.canvas, 300, 36, 980, 612, 0, 0, 960, 600);
+    return c.toDataURL().split(',')[1];
+  });
+  fs.writeFileSync(path.join(OUT, 'photo-game.png'), Buffer.from(png, 'base64'));
+  console.log('game');
 }
 console.log('problems', t.bad.length, t.bad.join('|').slice(0, 300));
 await t.b.close();

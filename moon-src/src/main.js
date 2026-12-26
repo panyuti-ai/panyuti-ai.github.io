@@ -87,7 +87,7 @@ export class App {
     });
     this.P = new Player(sc, this.cine, { calm: store.get('calm', this.reduce.matches), on: (k, v) => this.event(k, v) });
     this.term = new Term(this);
-    this.laptop = new Laptop(this);
+    this.laptop = new Laptop(this, a.desk);
     this.inside = new Indoors(this);
     this.outside = new Outdoors(this);
     this.air = a.air && new Air(a.air);
@@ -301,6 +301,8 @@ export class App {
     this.back1 ??= { x: P.pos.x, z: P.pos.z };
     this.lampOpen = null;
     this.snd.fx('open');
+    this.w.classList.add('mac');
+    this.inside.screen();
     this.mode('panel');
     P.mode = 'cine';
     P.range = null;

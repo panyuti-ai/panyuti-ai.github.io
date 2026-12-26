@@ -1,4 +1,5 @@
 // The room. The same code makes the shapes twice: once to work out the light, once in the browser.
+import { mac, macDefs } from './mac.js';
 import { PI, V, place, THREE, rng, rb, rod, ring, pipe, txt, pic } from './kit.js';
 import { base, flat, cushion, lantern, stick, shelf, notes } from './land.js';
 import { blob, ell, cap, half, grp } from './me.js';
@@ -117,7 +118,7 @@ export function house(atlas = 2048) {
   w.pivot = {};
   defs(w);
   thingDefs(w);
-  w.def('mac', { kind: 'glow', strength: 1.15, map: () => document.createElement('canvas') });
+  macDefs(w);
   // walls: wood below, white panels above
   const tube = (m, a, b, n, k, o = {}) =>
     grid(
@@ -375,27 +376,7 @@ function desk(w) {
     0.006,
     { R: 0.08, tint: '#7a8492' },
   );
-  w.at(
-    -0.1,
-    Y,
-    -0.66,
-    0.05,
-    () => {
-      thing(w, 'laptop');
-      w.at(
-        0,
-        0.012,
-        -0.115,
-        0,
-        () => {
-          w.card('mac', 0, 0.114, 0.002, 0.318, 0.198);
-          w.panel(0, 0.114, 0.004, 0.3, 0.19, '#6fb8ff', 1.6);
-        },
-        { rx: -0.24 },
-      );
-    },
-    { s: 1.14 },
-  );
+  mac(w);
   notes(w, 0.5, Y, -0.6, -0.22, 1.0);
   w.at(-1.5, Y, -0.82, 0.5, () => thing(w, 'peace'));
   w.at(1.42, Y, -0.8, 0, () => lantern(w, 1.15, { fine: 1 }));

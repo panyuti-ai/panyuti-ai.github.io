@@ -1,4 +1,4 @@
-"""On the desk and on the book shelf: laptop, headphones, eight books, a globe of the Moon."""
+"""On the desk and on the book shelf: headphones, books, a globe of the Moon."""
 from PIL import Image, ImageDraw, ImageFont
 
 from kit import *
@@ -18,102 +18,6 @@ def picture(name, w, h, bg, fn):
     p = f"{OUT}/{name}.png"
     im.save(p)
     return p
-
-
-# ---- laptop
-U = 0.0200  # one key
-ROWS = [
-    (0.0, 0.58, [(1.0357, s) for s in ["esc"] + [f"F{i}" for i in range(1, 13)] + ["o"]]),
-    (0.62, 0.92, [(1, s) for s in "` 1 2 3 4 5 6 7 8 9 0 - =".split()] + [(1.5, "delete")]),
-    (1.56, 0.92, [(1.5, "tab")] + [(1, s) for s in "Q W E R T Y U I O P [ ] \\".split()]),
-    (2.50, 0.92, [(1.75, "caps")] + [(1, s) for s in "A S D F G H J K L ; '".split()] + [(1.75, "return")]),
-    (3.44, 0.92, [(2.25, "shift")] + [(1, s) for s in "Z X C V B N M , . /".split()] + [(2.25, "shift")]),
-    (4.38, 0.92, [(1, "fn"), (1, "ctrl"), (1, "opt"), (1.25, "cmd"), (5, ""), (1.25, "cmd"), (1, "opt")]),
-]
-X0, Y0 = -7.25 * U, 0.0905  # left and back edge of the keys
-
-
-def laptop():
-    thing("laptop")
-    px = 6000
-    kw, kh = 14.5 * U, 5.36 * U
-
-    def draw(g, w, h):
-        for y, hh, keys in ROWS:
-            x = 0
-            for kwid, s in keys:
-                if s:
-                    a, b = (x + kwid / 2) * U * px, (y + hh / 2) * U * px
-                    size = 62 if len(s) == 1 else 30
-                    g.text((a, b), s, font=font(size), fill=(255, 255, 255), anchor="mm")
-                x += kwid
-        for i, s in enumerate("\u25c2\u25b8"):
-            pass
-
-    legends = picture("legends", int(kw * px), int(kh * px), (0, 0, 0), draw)
-
-    def keylook(t):
-        k = t.picture(legends, X0, Y0 - kh, X0 + kw, Y0, "xy")["Color"]
-        up = t.math("GREATER_THAN", t.xyz(t.normal)[2], 0.9)
-        c = t.light("#23262b", t.ramp(t.noise(60, 4), 0.2, 0.8, 0.8, 1.2))
-        return t.mix(c, "#d9dde2", t.math("MULTIPLY", k, up)), 0.5
-
-    look("keys", keylook, 0.5)
-
-    def alu(t):
-        q = t.xyz()
-        c = t.light("#c4c9cf", t.ramp(t.noise(26, 4), 0.2, 0.8, 0.95, 1.05))
-        # small holes left and right of the keys, for the sound
-        side = t.math("COMPARE", t.math("ABSOLUTE", q[0]), 0.1565, 0.0052)
-        deep = t.math("COMPARE", q[1], 0.037, 0.053)
-        top = t.math("MULTIPLY", t.math("GREATER_THAN", q[2], 0.0128), t.math("LESS_THAN", q[2], 0.0145))
-        dots = t.math("LESS_THAN", t.cells(560, rand=0.0), 0.36)
-        k = t.math("MULTIPLY", t.math("MULTIPLY", side, deep), t.math("MULTIPLY", top, dots))
-        h = t.math("ADD", t.ramp(t.noise(2600, 1), 0.2, 0.8, 0.47, 0.53), t.math("MULTIPLY", k, -0.35))
-        return t.mix(c, "#33363b", k), h
-
-    look("alu", alu, 0.34, 0.8)
-    plain("black", "#141518", 0.06, rough=0.4)
-    plain("black glass", "#08090b", 0.02, rough=0.08)
-    plain("rubber", "#1b1c1f", 0.1, bumps=0.06, rough=0.85)
-    body = plate(rect(0.34, 0.235, 0.012, 5), 0.0118, 0.0022, 3, step=0.028)
-    add(move(body, (0, 0, 0.0018)), "alu", "alu", 1.5)
-    add(move(plate(rect(kw + 0.004, kh + 0.004, 0.004, 3), 0.0003, 0), (0, Y0 - kh / 2, 0.0135)), "black", "matt", 0.6)
-    for y, hh, keys in ROWS:
-        x = 0
-        for kwid, s in keys:
-            k = box(kwid * U - 0.0026, hh * U - 0.0022, 0.0014, 0.0007, 1, open_=("z-",))
-            add(move(k, (X0 + (x + kwid / 2) * U, Y0 - (y + hh / 2) * U, 0.0137)), "keys", "satin", 2.4)
-            x += kwid
-    for dx, dy, h in ((0, 0.23, 0.44), (1, 0.23, 0.44), (2, 0.23, 0.44), (1, -0.25, 0.44)):  # the arrows
-        k = box(U - 0.0026, h * U - 0.0010, 0.0014, 0.0007, 1, open_=("z-",))
-        add(move(k, (X0 + (11.5 + dx + 0.5) * U, Y0 - (4.38 + 0.46 + dy) * U, 0.0137)), "keys", "satin", 2.0)
-    pad = plate(rect(0.118, 0.072, 0.005, 4), 0.0004, 0.0002, 1, step=0.03)
-    look("pad", lambda t: (t.light("#aeb3b9", t.ramp(t.noise(30, 3), 0.2, 0.8, 0.97, 1.03)), 0.5), 0.3, 0.5)
-    add(move(plate(rect(0.1192, 0.0732, 0.0056, 4), 0.0003, 0), (0, -0.0665, 0.01345)), "black", "matt", 0.4)
-    add(move(pad, (0, -0.0665, 0.0136)), "pad", "alu", 0.8)
-    # openings on both sides, and the notch for a finger at the front
-    for s in (-1, 1):
-        for y, w in ((0.085, 0.009), (0.068, 0.009), (0.05, 0.0045 if s < 0 else 0.013)):
-            add(move(plate(rect(w, 0.0032, 0.0016, 3), 0.0004, 0), (s * 0.17005, y, 0.0078), (90, 0, s * 90)), "black", "matt", 0.5)
-    add(move(plate(rect(0.05, 0.003, 0.0012, 3), 0.0004, 0), (0, -0.1177, 0.0125), (90, 0, 0)), "black", "matt", 0.5)
-    for x in (-0.14, 0.14):
-        for y in (-0.095, 0.095):
-            add(move(lathe([(0.008, 0.002), (0.0078, 0), (0, 0)], 12), (x, y, 0)), "rubber", "matt", 0.2)
-    # the lid stands on the hinge and leans back
-    lid = []
-    outer = move(plate(rect(0.34, 0.225, 0.011, 5), 0.0052, 0.0016, 3, step=0.03), (0, 0.0074, 0.1125), (90, 0, 0))
-    lid.append((outer, "alu", "alu", 0.8))
-    lid.append((move(plate(rect(0.335, 0.220, 0.009, 5), 0.0012, 0.0003, 1, step=0.05), (0, 0.0010, 0.1125), (90, 0, 0)), "black glass", "gloss", 0.4))
-    lid.append((move(lathe([(0, 0.0004), (0.0016, 0.0004), (0.0018, 0)], 14), (0, -0.0003, 0.2188), (90, 0, 0)), "black", "gloss", 1))
-    moon = [(math.cos(a) * 0.017, math.sin(a) * 0.017) for a in np.linspace(-2.2, 2.2, 26)]
-    moon += [(math.cos(a) * 0.0146 - 0.0068 + 0.0136, math.sin(a) * 0.0146) for a in np.linspace(2.0, -2.0, 0)]
-    moon += [(-0.010 + 0.0136 * (1 - (2 * k - 1) ** 2) + 0.0002, -0.0137 * -(1 - 2 * k)) for k in np.linspace(0.03, 0.97, 16)]
-    lid.append((move(plate(moon, 0.0003, 0), (0, 0.0074, 0.125), (90, 0, 180)), "black glass", "gloss", 0.6))
-    lid.append((move(tube([(-0.12, 0, 0), (0.12, 0, 0)], 0.0052, 2, 14), (0, 0.004, 0.0032)), "black", "satin", 0.4))
-    for o, *k in lid:
-        o.data.transform(Matrix.Translation((0, 0.115, 0.012)) @ Matrix.Rotation(-0.24, 4, "X"))
-        add(o, *k)
 
 
 # ---- headphones
@@ -355,7 +259,6 @@ def wood(a, b, along="x", f=1.0):
 
 
 def build():
-    laptop()
     headphones()
     for i in range(len(BOOKS)):
         book(i)
@@ -374,10 +277,9 @@ if __name__ == "__main__":
         o.location.x = 0.4
     for o in THINGS["moon"]:
         o.location.x = 1.35
-    shoot("laptop", (0.22, -0.42, 0.36), (0, 0.0, 0.07), 60)
     shoot("phones", (0.55, -0.32, 0.22), (0.4, 0.04, 0.03), 75)
     shoot("books", (0.85, -0.6, 0.28), (0.93, 0, 0.11), 70)
     shoot("moon", (1.35, -0.6, 0.24), (1.35, 0, 0.12), 80)
     for k in THINGS:
         print(k, sum(len(o.data.vertices) for o in THINGS[k]), sum(len(o.data.polygons) for o in THINGS[k]))
-    sheet(["laptop", "phones", "books", "moon"], "desk", 2)
+    sheet(["phones", "books", "moon"], "desk", 2)

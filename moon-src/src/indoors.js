@@ -1,4 +1,5 @@
 // Things in the room: what you can click, and what moves.
+import { SCR } from './mac.js';
 import * as THREE from 'three';
 import { TOOLS, FIX, TODO } from './data.js';
 import { Bot } from './bot.js';
@@ -156,12 +157,12 @@ export class Indoors {
     ];
     // the live screen of the laptop
     const c = (this.scr = document.createElement('canvas'));
-    c.width = 1280;
-    c.height = 800;
+    c.width = 2048;
+    c.height = 1324;
     this.scrT = new THREE.CanvasTexture(c);
     this.scrT.colorSpace = THREE.SRGBColorSpace;
     this.scrT.anisotropy = 8;
-    if (h.mats.mac) h.mats.mac.uniforms.map.value = this.scrT;
+    if (h.mats.mac) h.mats.mac.uniforms.map.value = SCR.scr.value = this.scrT;
     this.lines = [
       ['c', '$ whoami'],
       ['w', 'yu-ting pan'],
@@ -374,7 +375,12 @@ export class Indoors {
     const m = Math.floor(t * 1.4);
     if (m !== this.bl) {
       this.bl = m;
-      if (!a.term.busy) this.screen(this.lines, m % 2 === 0);
+      // a new picture only when something on it is new: the clock, or a line in the terminal
+      const k = `${new Date().getMinutes()}|${a.term.hist.length}|${this.lines.length}`;
+      if (!a.term.busy && k !== this.seen) {
+        this.seen = k;
+        this.screen();
+      }
       if (m % 30 === 0) this.clock();
     }
   }

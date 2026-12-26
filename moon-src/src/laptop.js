@@ -1,251 +1,357 @@
-// The laptop on the desk. You come close to its screen, and the screen is a real desktop: signs to click, windows to move.
+// The laptop on the desk. You come close to its screen, and the screen is a real desktop: a bar with menus, a dock, windows to move.
 // It tells about the person who lives here. The fixes for other people are not in here: they are the lamps outside.
 import * as THREE from 'three';
 import { NAME, ROLE, ABOUT, WORK, SCHOOL, CERT, MAIL, ME, FREE, TALK, PHOTOS } from './data.js';
 import { esc, el, $, $$ } from './ui.js';
 import { taipei } from './indoors.js';
 import { Lander } from './lander.js';
+import { GLASS, MAC } from './mac.js';
 import home from '../data/photo-home.webp';
 import both from '../data/photo-both.webp';
 import mocha from '../data/photo-mocha.webp';
 import puppy from '../data/photo-puppy.webp';
 import chair from '../data/photo-chair.webp';
 import house from '../data/photo-house.webp';
-const PIC = Object.fromEntries(Object.entries({ home, both, mocha, puppy, chair, house }).map(([k, v]) => [k, v.url || v])),
-  W = 1280,
-  H = 800,
-  // the screen, as it stands on the desk (house.js)
-  SCREEN = new THREE.Matrix4()
-    .compose(new THREE.Vector3(-0.1, 0.862, -0.66), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.05, 0)), new THREE.Vector3(1.14, 1.14, 1.14))
-    .multiply(new THREE.Matrix4().makeTranslation(0, 0.012, -0.115))
-    .multiply(new THREE.Matrix4().makeRotationX(-0.24))
-    .multiply(new THREE.Matrix4().makeTranslation(0, 0.114, 0.002)),
-  WIDE = 0.318,
-  HIGH = 0.198,
-  spot = (x, y, z = 0) => new THREE.Vector3(x * WIDE, y * HIGH, z).applyMatrix4(SCREEN);
-// ---- signs: a round square and a drawing in 48 steps
-const sign = (a, b, d) =>
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="96" height="96" aria-hidden="true"><defs><linearGradient id="g${a.slice(1)}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="48" height="48" rx="11" fill="url(#g${a.slice(1)})"/><path d="M11 .7h26A10.300 10.300 0 0 1 47.300 11" fill="none" stroke="#fff" stroke-opacity=".28"/><g fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round">${d}</g></svg>`,
-  ART = {
-    me: sign('#ffb84d', '#d9712a', '<circle cx="24" cy="21" r="11.500" fill="#fff" stroke="none"/><rect x="15.500" y="15.500" width="17" height="11.500" rx="5.700" fill="#23344d" stroke="none"/><path d="M19 19.500q2-2 5-1.800" stroke="#ffd9a0" stroke-width="2"/><path d="M11.500 40c1.500-7 6-8.500 12.500-8.500S35 33 36.500 40"/>'),
-    school: sign('#5aa2dc', '#275c93', '<path d="M24 12 6.500 20 24 28l17.500-8z" fill="#fff"/><path d="M13.500 24v8.500c5.500 5 15.500 5 21 0V24M41 20.500V31"/>'),
-    skills: sign('#5cc3a4', '#1f7a68', '<path d="m17 15-9 9 9 9M31 15l9 9-9 9M27 11l-6 26"/>'),
-    certs: sign('#f2c75c', '#c48a1e', '<circle cx="24" cy="19" r="10" fill="#fff" fill-opacity=".25"/><path d="m19.500 19 3.200 3.200 6-6.200M17.500 27.500 15 39l9-4.500 9 4.500-2.500-11.500"/>'),
-    free: sign('#ee7f6d', '#b23c46', '<path d="M14.500 18h19c6 0 8 14 5.500 16.500-3 3-6.500-4.500-9-4.500H18c-2.500 0-6 7.500-9 4.500C6.500 32 8.500 18 14.500 18z" fill="#fff" fill-opacity=".22"/><path d="M17 21.500v6M14 24.500h6M31 22.500v.1M34 26.500v.1"/>'),
-    talk: sign('#8d8be8', '#4a45a8', '<path d="M9 12h22a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H19l-7 6v-6H9a3 3 0 0 1-3-3V15a3 3 0 0 1 3-3z" fill="#fff" fill-opacity=".22"/><path d="M39 20a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3v5l-6-5h-9"/>'),
-    photos: sign('#6fc4e8', '#2b6fb0', '<rect x="8" y="11" width="32" height="26" rx="4"/><path d="m9 33 9-10 7 7 5-5 9 8"/><circle cx="30.500" cy="18.500" r="2.600" fill="#fff"/>'),
-    lander: sign('#3b4a78', '#141b3a', '<path d="M18 26v-6a6 6 0 0 1 12 0v6zM18 26l-5 8M30 26l5 8M10 35h6M32 35h6" fill="#fff" fill-opacity=".2"/><path d="M24 30v6" stroke="#ffc95e" stroke-width="4"/><path d="M8 11v.1M39 9v.1M41 21v.1"/>'),
-    shell: sign('#46536b', '#161d2a', '<path d="m12 16 8 8-8 8M24 33h12"/>'),
-    mail: sign('#7ad08a', '#2d8a52', '<rect x="8" y="13" width="32" height="23" rx="4" fill="#fff" fill-opacity=".2"/><path d="m9.500 16.500 14.500 11 14.500-11"/>'),
+import dark from '../data/photo-dark.webp';
+import game from '../data/photo-game.webp';
+import wall from '../data/wall.webp';
+import signs from '../data/signs.webp';
+const url = v => new URL(v.url || v, document.baseURI).href,
+  PIC = Object.fromEntries(Object.entries({ home, both, mocha, puppy, chair, house, dark, game }).map(([k, v]) => [k, v.url || v])),
+  // the picture of this screen for the room
+  W = 2048,
+  H = Math.round((W * MAC.high) / MAC.wide),
+  spot = (x, y, z = 0) => new THREE.Vector3(x * MAC.wide, y * MAC.high, z).applyMatrix4(GLASS);
+// ---- the signs lie in one picture, four in a row (mac/signs.py)
+const ORDER = ['me', 'school', 'skills', 'certs', 'free', 'talk', 'photos', 'lander', 'shell', 'mail', 'folder1', 'folder2', 'bin'],
+  ic = k => {
+    const i = ORDER.indexOf(k);
+    return `<i class="ic" style="--x:${i % 4};--y:${i >> 2}" aria-hidden="true"></i>`;
   },
-  MOODS = {
-    film: '<path d="M8 20h32v17a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3zM8 20l31-9 1.500 5.500L16 23M16 17.700l4 4.800M25 15l4 4.500"/>',
-    pad: '<path d="M15 17h18c7 0 9 15 6 18s-7-5-10-5H19c-3 0-7 8-10 5s-1-18 6-18zM17 21v6M14 24h6M31 22v.1M34.500 26v.1"/>',
-    two: '<circle cx="17" cy="17" r="6"/><circle cx="33" cy="20" r="5"/><path d="M6 39c1-9 5-12 11-12s10 3 11 12M31 30c6 0 10 2 11 9"/>',
-    alone: '<path d="M37 28A15 15 0 1 1 21 10a12 12 0 0 0 16 18zM35 9v6M32 12h6"/>',
-  };
-const link = (h, t, c = 'act') => `<a class="${c}" href="${h}" target="_blank" rel="noopener">${t}</a>`,
-  go = (k, t, c = '') => `<button class="act ${c}" type="button" data-go="${k}">${t}</button>`;
-// ---- the programs: name, how wide, what is in it
+  art = (d, box = '0 0 24 24') => `<svg viewBox="${box}" aria-hidden="true">${d}</svg>`,
+  MOON1 = 'M20.500 14.700A8.900 8.900 0 1 1 9.300 3.500a7.200 7.200 0 0 0 11.200 11.200z',
+  MOON = art(`<path d="${MOON1}" fill="currentColor"/>`),
+  WIFI1 = 'M12 19.800 8.700 16.400a4.700 4.700 0 0 1 6.600 0zM5.600 13.200a9.100 9.100 0 0 1 12.800 0l-1.700 1.750a6.600 6.600 0 0 0-9.400 0zM2.300 9.800a13.800 13.800 0 0 1 19.400 0L20 11.550a11.400 11.400 0 0 0-16 0z',
+  WIFI = art(`<path d="${WIFI1}" fill="currentColor"/>`),
+  POWER = art('<rect x=".6" y=".6" width="22.800" height="10.800" rx="3.300" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.100"/><rect x="2.200" y="2.200" width="17" height="7.600" rx="1.900" fill="currentColor"/><path d="M24.700 4v4a2.200 2.200 0 0 0 0-4z" fill="currentColor" fill-opacity=".5"/>', '0 0 26.500 12'),
+  KNOBS = art('<rect x="2.700" y="4" width="18.600" height="7" rx="3.500" fill="none" stroke="currentColor" stroke-width="1.700"/><circle cx="17.700" cy="7.500" r="3.500" fill="currentColor"/><rect x="2.700" y="13.500" width="18.600" height="7" rx="3.500" fill="currentColor"/><circle cx="6.300" cy="17" r="2.100" fill="#26334d"/>'),
+  NEXT = art('<path d="m9.500 5.500 6.500 6.500-6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>'),
+  PLANE = art('<path d="M3 11.200 20.800 3.300 13.600 21l-2.900-7zM10.700 14 20.800 3.300" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round"/>'),
+  // small pictures in front of a line
+  MARK = {
+    talk: ['#4a7dff', '<path d="M4 6.500h11v8H9l-3.500 3v-3H4zM18 9.500h2v7h-1.500v2.500l-3-2.500H11"/>'],
+    net: ['#2fa36b', '<circle cx="12" cy="5.500" r="2.300"/><circle cx="5.500" cy="17.500" r="2.300"/><circle cx="18.500" cy="17.500" r="2.300"/><path d="M11 7.600 6.600 15.400M13 7.600l4.400 7.800M8 17.500h8"/>'],
+    bot: ['#d9713a', '<path d="M12 3.500v3M6 8.500h12a1.500 1.500 0 0 1 1.500 1.500v7a1.500 1.500 0 0 1-1.500 1.500H6A1.500 1.500 0 0 1 4.500 17v-7A1.500 1.500 0 0 1 6 8.500zM9 12v2M15 12v2"/>'],
+    more: ['#8a63d2', '<path d="M12 5v14M5 12h14"/>'],
+  },
+  mark = k => `<i class="mark" style="--c:${MARK[k][0]}">${art(`<g fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round">${MARK[k][1]}</g>`)}</i>`;
+const go = (k, t, c = '') => `<button class="push ${c}" type="button" data-go="${k}">${t}</button>`,
+  rows = l => `<dl class="lines">${l.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`,
+  // the column on the left. a place in it is a program, too
+  side = (on, l) => `<nav class="side" aria-label="Places">${l.map(k => `<button type="button" data-go="${k}"${k === on ? ' aria-current="true"' : ''}>${ic(k)}<span>${APPS[k][0]}</span></button>`).join('')}</nav>`,
+  SKILL = [
+    ['Languages', WORK[0], 'talk'],
+    ['Field', WORK[1], 'net'],
+    ['Agents', WORK[2], 'bot'],
+    ['Also', WORK[3], 'more'],
+  ],
+  parts = v =>
+    v
+      .replace(/\((.*?)\)/, (_, q) => `(${q.replaceAll(', ', '; ')})`)
+      .split(/, | and /)
+      .map(x => esc(x.replaceAll('; ', ', '))),
+  PLACES = ['me', 'school', 'certs', 'photos'],
+  BACK = { film: 'dark', pad: 'game', two: 'both', alone: 'chair' };
+// ---- the programs: name, how wide, what is in it, what kind of window
 const APPS = {
   me: [
     'About me',
-    34,
+    27,
     () =>
-      `<div class="hi">${ART.me}<div><h3>${NAME}</h3><p>${ROLE}</p></div></div>${ABOUT.map(p => `<p>${p}</p>`).join('')}<dl><dt>Studied</dt><dd>${SCHOOL.field}, ${SCHOOL.name}</dd><dt>Works with</dt><dd>${WORK[0]}</dd><dt>Likes</dt><dd>Films, games, friends, and quiet</dd></dl><p>${go('school', 'My studies')}${go('free', 'My free time', 'b')}</p>`,
+      `<div class="hi">${ic('me')}<h3>${NAME}</h3><p>${ROLE}</p></div>${ABOUT.map(p => `<p>${p}</p>`).join('')}${rows([
+        ['Studied', `${SCHOOL.field}, ${SCHOOL.name}`],
+        ['Works with', WORK[0]],
+        ['Likes', 'Films, games, friends, and quiet'],
+      ])}<p class="end">${go('free', 'My free time', 'b')}${go('school', 'My studies')}</p>`,
   ],
   school: [
     'Studies',
-    36,
+    45,
     () =>
-      `<div class="campus" aria-hidden="true"><svg viewBox="0 0 360 120" preserveAspectRatio="xMidYMax slice"><rect width="360" height="120" fill="#ffcf8a"/><circle cx="286" cy="40" r="20" fill="#fff1d0"/><path d="M0 88 60 52l46 26 52-40 60 44 44-24 98 40v32H0z" fill="#e59a63"/><path d="M0 100q90-18 180-6t180-4v30H0z" fill="#3b7a6c"/><path d="M128 60h104v44H128z" fill="#fff6e6"/><path d="M120 60 180 34l60 26z" fill="#b5483a"/><path d="M140 66h8v34h-8zM156 66h8v34h-8zM196 66h8v34h-8zM212 66h8v34h-8z" fill="#e3cfae"/><path d="M171 76h18v28h-18z" fill="#275c93"/><g fill="#23594d"><circle cx="100" cy="88" r="13"/><circle cx="84" cy="94" r="10"/><circle cx="262" cy="88" r="13"/><circle cx="279" cy="95" r="10"/></g><path d="M100 96v12M262 96v12" stroke="#4d2f1e" stroke-width="3"/></svg></div><h3>${SCHOOL.name}</h3><p>${SCHOOL.place}</p><dl><dt>Degree</dt><dd>${SCHOOL.degree}</dd><dt>Department</dt><dd>${SCHOOL.field}</dd><dt>Finished</dt><dd>${SCHOOL.end}</dd></dl><p>I did not stop there. ${CERT.length === 3 ? 'Three' : CERT.length} more courses came after it.</p><p>${go('certs', 'Show me')}</p>`,
+      `${side('school', PLACES)}<div class="pane" tabindex="0"><div class="file">${ic('folder1')}<div><h3>${SCHOOL.name}</h3><p>${SCHOOL.place}</p></div></div>${rows([
+        ['Degree', SCHOOL.degree],
+        ['Department', SCHOOL.field],
+        ['Finished', SCHOOL.end],
+      ])}<p>I did not stop there. ${CERT.length === 3 ? 'Three' : CERT.length} more courses came after it.</p><p class="end">${go('certs', 'Show me')}</p></div>`,
+    'split',
   ],
   skills: [
     'What I work with',
-    36,
+    48,
     () =>
-      [
-        ['Languages', WORK[0]],
-        ['Field', WORK[1]],
-        ['Agents', WORK[2]],
-        ['Also', WORK[3]],
-      ]
-        .map(([k, v]) => `<h4>${k}</h4><ul class="chips">${v.replace(/\((.*?)\)/, (_, q) => `(${q.replaceAll(', ', '; ')})`).split(/, | and /).map(x => `<li>${esc(x.replaceAll('; ', ', '))}</li>`).join('')}</ul>`)
-        .join(''),
+      `<nav class="side" aria-label="Places">${SKILL.map(([k, , m], i) => `<button type="button" data-to="${i}"${i ? '' : ' aria-current="true"'}>${mark(m)}<span>${k}</span></button>`).join('')}</nav><div class="pane" tabindex="0">${SKILL.map(([k, v]) => `<section><h4>${k}</h4><ul class="lines">${parts(v).map(x => `<li>${x}</li>`).join('')}</ul></section>`).join('')}</div>`,
+    'split',
   ],
   certs: [
     'Finished courses',
-    36,
+    48,
     () =>
-      `<p>Because the machines that AI runs on are a field I wanted to walk into.</p><ul class="cards">${CERT.map(([u, t]) => `<li><a href="${u}" target="_blank" rel="noopener"><i class="tick"></i><span><b>${t}</b><small>Google Cloud on Coursera, December 2026. Check the certificate</small></span></a></li>`).join('')}</ul>`,
+      `${side('certs', PLACES)}<div class="pane" tabindex="0"><p>Because the machines that AI runs on are a field I wanted to walk into.</p><ul class="files">${CERT.map(([u, t]) => `<li><a href="${u}" target="_blank" rel="noopener"><i class="file1" aria-hidden="true"><i class="paper"></i></i><span><b>${t}</b><small>Google Cloud on Coursera, December 2026. Check the certificate</small></span>${NEXT}</a></li>`).join('')}</ul></div>`,
+    'split',
   ],
   free: [
     'Free time',
-    40,
-    () =>
-      `<ul class="moods">${FREE.map(([k, t, s, to, b]) => `<li class="is-${k}"><svg viewBox="0 0 48 48" aria-hidden="true">${MOODS[k]}</svg><h3>${t}</h3><p>${s}</p><button type="button" data-go="${to}">${b}</button></li>`).join('')}</ul>`,
-  ],
-  talk: ['Languages I speak', 32, () => `<div class="talk">${TALK.map(([h, l, s]) => `<div><b>${h}</b><h3>${l}</h3><p>${s}</p></div>`).join('')}</div>`],
-  photos: [
-    'Photos',
     44,
     () =>
-      `<figure class="big"><img alt="" width="960" height="600"><figcaption><b></b><span></span></figcaption></figure><div class="strip">${PHOTOS.map(([k, t], i) => `<button type="button" data-photo="${i}" aria-label="${esc(t)}"><img src="${PIC[k]}" alt="" loading="lazy" width="960" height="600"></button>`).join('')}</div>`,
-    'photos',
+      `<ul class="moods">${FREE.map(([k, t, s, to, b]) => `<li><img src="${PIC[BACK[k]]}" alt="" width="960" height="600"><div><h3>${t}</h3><p>${s}</p></div><button type="button" data-go="${to}">${b}</button></li>`).join('')}</ul>`,
   ],
-  lander: ['Moon Lander', 42, () => '<div class="game"></div>', 'game'],
-  shell: ['Terminal', 38, () => '<div class="term"></div>', 'shell'],
+  talk: [
+    'Languages I speak',
+    38,
+    () => `<div class="talk">${TALK.map(([h, l, s], i) => `<div><h3>${l}</h3><b lang="${i ? 'en' : 'zh-Hant'}">${h}</b><p>${s}</p></div>`).join('')}</div>`,
+  ],
+  photos: [
+    'Photos',
+    47,
+    () =>
+      `<figure class="photo"><img alt="" width="960" height="600"><figcaption><b></b><span></span></figcaption></figure><div class="reel">${PHOTOS.map(([k, t], i) => `<button type="button" data-photo="${i}" aria-label="${esc(t)}"><img src="${PIC[k]}" alt="" loading="lazy" width="960" height="600"></button>`).join('')}</div>`,
+    'photos night',
+  ],
+  lander: ['Moon Lander', 44, () => '<div class="game"></div>', 'game night'],
+  shell: ['Terminal', 43, () => '<div class="term"></div>', 'shell night'],
   mail: [
     'Say hi',
-    30,
+    36,
     () =>
-      `<p>Found a question I would like? Tell me.</p><dl><dt>Email</dt><dd><a href="mailto:${MAIL}">${MAIL}</a></dd><dt>GitHub</dt><dd><a href="${ME}" target="_blank" rel="noopener">panyuti-ai</a></dd></dl><p>${go('rocket', 'Send it by rocket')}${go('copy', 'Copy the address', 'b')}</p>`,
+      `<dl class="mail"><div><dt>Email</dt><dd><a href="mailto:${MAIL}">${MAIL}</a></dd></div><div><dt>GitHub</dt><dd><a href="${ME}" target="_blank" rel="noopener">panyuti-ai</a></dd></div></dl><p class="text">Found a question I would like? Tell me.</p><p class="end">${go('copy', 'Copy the address', 'b')}${go('rocket', `${PLANE}Send it by rocket`)}</p>`,
   ],
 };
-// ---- the picture on the desktop: mountains of home in the evening, and the Moon above them
-function wall(g, w, h) {
-  const s = g.createLinearGradient(0, 0, 0, h);
-  for (const [k, c] of [
-    [0, '#0b1a38'],
-    [0.34, '#1d3f73'],
-    [0.6, '#4d7fae'],
-    [0.76, '#e0a98a'],
-    [1, '#f3cf9f'],
-  ])
-    s.addColorStop(k, c);
-  g.fillStyle = s;
-  g.fillRect(0, 0, w, h);
-  let r = 7;
-  const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 150; i++) {
-    const y = rnd() ** 1.6 * h * 0.5;
-    g.fillStyle = `rgba(255,255,255,${(0.75 - y / h) * (0.25 + rnd() * 0.75)})`;
-    g.beginPath();
-    g.arc(rnd() * w, y, 0.5 + rnd() * 1.3, 0, 7);
-    g.fill();
-  }
-  const mx = w * 0.735,
-    my = h * 0.27,
-    R = h * 0.105,
-    halo = g.createRadialGradient(mx, my, R * 0.9, mx, my, R * 3);
-  halo.addColorStop(0, 'rgba(255,240,205,.3)');
-  halo.addColorStop(1, 'rgba(255,240,205,0)');
-  g.fillStyle = halo;
-  g.fillRect(0, 0, w, h);
-  g.save();
-  g.beginPath();
-  g.arc(mx, my, R, 0, 7);
-  g.fillStyle = '#fff3d8';
-  g.fill();
-  g.clip();
-  g.fillStyle = 'rgba(178,160,140,.42)';
-  for (const [x, y, q] of [
-    [-0.35, -0.3, 0.34],
-    [0.12, -0.42, 0.24],
-    [-0.42, 0.18, 0.27],
-    [0.34, -0.12, 0.2],
-    [0.05, 0.12, 0.16],
-    [0.42, 0.42, 0.12],
-  ]) {
-    g.beginPath();
-    g.ellipse(mx + x * R, my + y * R, q * R * 1.15, q * R, 0.4, 0, 7);
-    g.fill();
-  }
-  g.restore();
-  // a warm spot, up there: somebody left the light on
-  g.fillStyle = '#ff9d2e';
-  g.beginPath();
-  g.arc(mx + R * 0.22, my - R * 0.72, h * 0.0032, 0, 7);
-  g.fill();
-  const ridge = (y, high, seed, top, low) => {
-    const f = x => {
-      let v = 0;
-      for (let o = 0; o < 6; o++) v += Math.abs(Math.sin(x * 2 ** o * 1.7 + seed * (o + 1.3))) / 2 ** o;
-      return y - (v / 2 - 0.36) * high;
-    };
-    const c = g.createLinearGradient(0, (y - high * 0.7) * h, 0, (y + 0.16) * h);
-    c.addColorStop(0, top);
-    c.addColorStop(1, low);
-    g.fillStyle = c;
-    g.beginPath();
-    g.moveTo(0, h);
-    for (let x = 0; x <= w; x += 2) g.lineTo(x, f((x / w) * 2.4) * h);
-    g.lineTo(w, h);
-    g.fill();
-  };
-  ridge(0.66, 0.2, 2.1, '#5f86a9', '#d9b39a');
-  ridge(0.74, 0.21, 5.4, '#3f6890', '#a9a3a3');
-  ridge(0.83, 0.2, 8.8, '#284d74', '#6f8ba0');
-  ridge(0.93, 0.18, 1.2, '#17324f', '#2b5070');
-  ridge(1.03, 0.16, 3.9, '#0c1d30', '#0f2438');
-}
+const DOCK = [...Object.keys(APPS), 'bin'],
+  FOLDER = { folder1: 'school', folder2: 'certs' },
+  name = k => (k === 'bin' ? 'Bin' : APPS[k][0]);
+// ---- the calendar: weeks of this month, as in Taipei
+const cal = () => {
+    const [y, m, d] = ['year', 'month', 'day'].map(k => +taipei({ [k]: 'numeric' })),
+      first = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7,
+      n = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    return { d, first, n, month: taipei({ month: 'long' }), day: taipei({ weekday: 'long' }) };
+  },
+  stamp = () => `${taipei({ weekday: 'short' })} ${taipei({ day: 'numeric', month: 'short' })}`;
 export class Laptop {
-  constructor(app) {
+  // desk: its two pictures, the mountain and the signs
+  constructor(app, desk) {
     this.a = app;
-    const c = (this.wall = document.createElement('canvas'));
-    c.width = W;
-    c.height = H;
-    wall(c.getContext('2d'), W, H);
-    this.signs = [];
+    this.pics = desk;
     this.open_ = new Map();
     this.z = 1;
-    // the signs for the small screen on the desk
-    Object.values(ART).forEach((s, i) => {
-      const p = new Image();
-      p.onload = () => {
-        this.signs[i] = p;
-        clearTimeout(this.later);
-        this.later = setTimeout(() => app.inside.screen(), 60);
-      };
-      p.src = 'data:image/svg+xml,' + encodeURIComponent(s);
-    });
+    const p = (this.pets = new Image());
+    p.onload = () => app.inside?.screen();
+    p.src = PIC.both;
   }
   // ---- how the screen looks while nobody sits in front of it
   draw(g, lines) {
-    g.drawImage(this.wall, 0, 0, W, H);
-    g.textAlign = 'center';
-    g.textBaseline = 'top';
-    Object.values(APPS).forEach(([t], i) => {
-      const x = 74 + Math.floor(i / 5) * 122,
-        y = 30 + (i % 5) * 136;
-      if (this.signs[i]) g.drawImage(this.signs[i], x - 35, y, 70, 70);
-      g.font = '18px B6, sans-serif';
-      g.shadowColor = 'rgba(4,12,28,.9)';
-      g.shadowBlur = 6;
-      g.fillStyle = '#fff';
-      g.fillText(t.length > 12 ? t.slice(0, 11) + '…' : t, x, y + 78);
-      g.shadowBlur = 0;
+    // letters as large as on the page (.os in style.css), so that nothing jumps when you sit down
+    const wide1 = (this.share * this.a.H * MAC.wide) / MAC.high,
+      E = W * (this.small || !wide1 ? 0.0102 : Math.min(18, Math.max(14, wide1 * 0.0102)) / wide1),
+      f = (n, w = 400, k = 'Mac') => `${w} ${n * E}px ${k}, 'PingFang TC', 'Microsoft JhengHei', sans-serif`,
+      box = (x, y, w, h, r, c) => {
+        g.beginPath();
+        g.roundRect(x * E, y * E, w * E, h * E, r * E);
+        g.fillStyle = c;
+        g.fill();
+      },
+      say = (t, x, y, font, c, at = 'left') => {
+        g.font = font;
+        g.fillStyle = c;
+        g.textAlign = at;
+        g.fillText(t, x * E, y * E);
+      },
+      sign = (k, x, y, s) => {
+        const i = ORDER.indexOf(k);
+        if (this.pics.signs) g.drawImage(this.pics.signs, (i % 4) * 256, (i >> 2) * 256, 256, 256, x * E, y * E, s * E, s * E);
+      },
+      shade = (b, y, c) => Object.assign(g, { shadowBlur: b * E, shadowOffsetY: y * E, shadowColor: c }),
+      wide = W / E,
+      high = H / E;
+    g.textBaseline = 'middle';
+    g.fillStyle = '#5b83b4';
+    g.fillRect(0, 0, W, H);
+    const p = this.pics.wall;
+    if (p) {
+      const s = Math.max(W / p.width, H / p.height);
+      g.drawImage(p, (W - p.width * s) / 2, (H - p.height * s) / 2, p.width * s, p.height * s);
+    }
+    // the bar
+    g.fillStyle = 'rgba(20,38,72,.26)';
+    g.fillRect(0, 0, W, 1.95 * E);
+    // a small sign, 24 steps wide
+    const mark1 = (x, f) => {
+      g.save();
+      g.translate(x * E, 0.44 * E);
+      g.scale(E / 22.2, E / 22.2);
+      g.fillStyle = g.strokeStyle = '#fff';
+      f();
+      g.restore();
+    };
+    mark1(1.05, () => g.fill(new Path2D(MOON1)));
+    if (!this.small) {
+      mark1(wide - 16.9, () => g.fill(new Path2D(WIFI1)));
+      mark1(wide - 14.45, () => {
+        const p = new Path2D();
+        p.roundRect(2.7, 4, 18.6, 7, 3.5);
+        g.lineWidth = 1.7;
+        g.stroke(p);
+        const q = new Path2D();
+        q.arc(17.7, 7.5, 3.5, 0, 7);
+        q.roundRect(2.7, 13.5, 18.6, 7, 3.5);
+        g.fill(q);
+        g.fillStyle = '#26334d';
+        g.beginPath();
+        g.arc(6.3, 17, 2.1, 0, 7);
+        g.fill();
+      });
+      mark1(wide - 11.95, () => {
+        g.scale(1.4, 1.4);
+        g.translate(0, 2.4);
+        const p = new Path2D(),
+          q = new Path2D();
+        p.roundRect(0.6, 0.6, 22.8, 10.8, 3.3);
+        q.roundRect(2.2, 2.2, 17, 7.6, 1.9);
+        g.lineWidth = 1.1;
+        g.globalAlpha = 0.5;
+        g.stroke(p);
+        g.fill(new Path2D('M24.700 4v4a2.200 2.200 0 0 0 0-4z'));
+        g.globalAlpha = 1;
+        g.fill(q);
+      });
+    }
+    let x = 3.52;
+    for (const [i, t] of [lines ? 'Terminal' : 'Desktop', 'Go', 'Window', 'Help'].entries()) {
+      say(t, x, 1, f(0.93, i ? 500 : 700), '#fff');
+      x += g.measureText(t).width / E + 1.4;
+    }
+    say(`${stamp()}  ${taipei()}`, wide - 1, 1, f(0.93, 500), '#fff', 'right');
+    // small things that lie on the desktop
+    const c = cal(),
+      A = 9.6;
+    shade(1.4, 0.4, 'rgba(6,14,32,.28)');
+    box(1.3, 3.2, A, A, 1.7, 'rgba(255,255,255,.9)');
+    box(1.3 + A + 1, 3.2, A, A, 1.7, 'rgba(24,30,44,.86)');
+    box(1.3, 3.2 + A + 1, A * 2 + 1, A, 1.7, '#22304a');
+    shade(0, 0, 'transparent');
+    say(c.month.toUpperCase(), 2.35, 4.5, f(0.72, 700), '#d2382c');
+    for (let i = 0; i < 7; i++) say('MTWTFSS'[i], 2.65 + i * 1.15, 5.75, f(0.62, 600), i > 4 ? '#6a7180' : '#3b4252', 'center');
+    for (let i = 1; i <= c.n; i++) {
+      const q = c.first + i - 1,
+        X = 2.65 + (q % 7) * 1.15,
+        Y = 7 + Math.floor(q / 7) * (c.first + c.n > 35 ? 0.98 : 1.15);
+      if (i === c.d) box(X - 0.52, Y - 0.54, 1.04, 1.04, 0.52, '#d2382c');
+      say(i, X, Y, f(0.66, 600), i === c.d ? '#fff' : q % 7 > 4 ? '#6a7180' : '#1c2230', 'center');
+    }
+    this.face(g, (1.3 + A + 1 + A / 2) * E, (3.2 + A / 2) * E, 4.1 * E);
+    if (this.pets.complete && this.pets.width) {
+      g.save();
+      g.beginPath();
+      g.roundRect(1.3 * E, (4.2 + A) * E, (A * 2 + 1) * E, A * E, 1.7 * E);
+      g.clip();
+      const w = A * 2 + 1,
+        h = w / 1.6;
+      g.drawImage(this.pets, 1.3 * E, (4.2 + A - (h - A) * 0.62) * E, w * E, h * E);
+      g.restore();
+    }
+    Object.entries(FOLDER).forEach(([k, a], i) => {
+      sign(k, wide - 6.8, 2.6 + i * 6.02, 5.4);
+      shade(0.35, 0.05, 'rgba(6,14,32,.9)');
+      const t = APPS[a][0].split(' ');
+      for (const [n, q] of t.entries()) say(q, wide - 4.1, 7.75 + i * 6.02 + n * 1.08, f(0.86, 500), '#fff', 'center');
+      shade(0, 0, 'transparent');
     });
-    g.fillStyle = 'rgba(9,18,36,.72)';
-    g.fillRect(0, H - 56, W, 56);
+    // the dock
+    const s = 3.7,
+      w = DOCK.length * s + 1.7,
+      X = (wide - w) / 2,
+      Y = high - s - 1.25;
+    shade(1.6, 0.3, 'rgba(6,14,32,.32)');
+    box(X, Y, w, s + 0.75, 1.55, 'rgba(208,218,236,.42)');
+    shade(0, 0, 'transparent');
+    g.strokeStyle = 'rgba(255,255,255,.35)';
+    g.lineWidth = 1.5;
+    g.stroke();
+    DOCK.forEach((k, i) => sign(k, X + 0.4 + i * s + (k === 'bin' ? 0.9 : 0), Y + 0.2, s));
+    box(X + 0.6 + (DOCK.length - 1) * s, Y + 0.7, 0.07, s - 0.7, 0, 'rgba(255,255,255,.4)');
+    if (lines) {
+      // the terminal, when somebody has used one
+      const [a, b, q, r] = [27, 5.2, 58, 37];
+      shade(3.2, 1.4, 'rgba(6,14,32,.5)');
+      box(a, b, q, r, 0.8, '#171b24');
+      shade(0, 0, 'transparent');
+      box(a, b, q, 2.6, [0.8 * E, 0.8 * E, 0, 0].map(v => v / E), '#2c323e');
+      ['#ff5f57', '#febc2e', '#28c840'].forEach((o, i) => box(a + 1 + i * 1.3, b + 0.9, 0.82, 0.82, 0.41, o));
+      say('Terminal', a + q / 2, b + 1.35, f(0.95, 600), '#d5deea', 'center');
+      lines.slice(-10).forEach(([k, t], i) => {
+        const c = { c: '#ffd27a', w: '#f4f7fb', k: '#8fd0ff' }[k] || '#d5deea';
+        say(t.slice(0, 38), a + 1.6, b + 5 + i * 3.25, f(2.3, k === 'w' ? 700 : 400, 'Jet'), c);
+      });
+    }
+    // where the camera sits, and the round corners of the glass
+    g.fillStyle = '#000';
+    g.beginPath();
+    g.roundRect(W / 2 - 5.2 * E, -E, 10.4 * E, 2.86 * E, 0.62 * E);
+    g.fill();
+    const R = 1.25 * E;
+    for (const m of [0, 1]) {
+      g.beginPath();
+      g.moveTo(m * W, 0);
+      g.lineTo(m * W, R);
+      g.arc(m ? W - R : R, R, R, m ? 0 : Math.PI, -Math.PI / 2, !!m);
+      g.fill();
+    }
+  }
+  // a clock with hands
+  face(g, x, y, r) {
+    const [h, m] = taipei().split(':').map(Number);
+    g.save();
+    g.translate(x, y);
+    g.beginPath();
+    g.arc(0, 0, r, 0, 7);
     g.fillStyle = '#fff';
-    g.font = '21px B6, sans-serif';
-    g.textAlign = 'right';
-    g.fillText(taipei(), W - 24, H - 39);
-    g.textAlign = 'left';
-    if (!lines) return;
-    // the terminal, when somebody has used one
-    g.fillStyle = '#0b1220';
-    g.fillRect(372, 120, 830, 520);
-    g.fillStyle = '#2a3750';
-    g.fillRect(372, 120, 830, 44);
-    lines.slice(-10).forEach(([k, t], i) => {
-      g.fillStyle = { c: '#6fc3ff', w: '#f4f7fb', k: '#ffcf7a' }[k] || '#d5deea';
-      g.font = `${k === 'w' ? 'bold ' : ''}32px BM, monospace`;
-      g.fillText(t.slice(0, 40), 398, 184 + i * 44);
-    });
+    g.fill();
+    g.fillStyle = '#1c2230';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = `600 ${r * 0.245}px Mac, sans-serif`;
+    for (let i = 1; i < 13; i++) g.fillText(i, Math.sin((i * Math.PI) / 6) * r * 0.77, -Math.cos((i * Math.PI) / 6) * r * 0.77 + r * 0.015);
+    g.lineCap = 'round';
+    for (const [a, l, w, c] of [
+      [((h % 12) + m / 60) / 12, 0.45, 0.075, '#1c2230'],
+      [m / 60, 0.7, 0.06, '#1c2230'],
+    ]) {
+      g.strokeStyle = c;
+      g.lineWidth = r * w;
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.lineTo(Math.sin(a * 2 * Math.PI) * r * l, -Math.cos(a * 2 * Math.PI) * r * l);
+      g.stroke();
+    }
+    g.beginPath();
+    g.arc(0, 0, r * 0.06, 0, 7);
+    g.fillStyle = '#e8792b';
+    g.fill();
+    g.restore();
   }
   // ---- where to stand: straight in front of the screen
   view() {
-    const { W: w, H: h } = this.a,
-      full = this.small,
-      part = full ? Math.max(1.02, (w / h / (WIDE / HIGH)) * 1.02) : Math.min(0.9, (w * 0.94) / h / (WIDE / HIGH)),
-      fov = 40,
-      far = (HIGH * 1.14) / part / (2 * Math.tan((fov * Math.PI) / 360));
-    const p = spot(0, 0, far / 1.14),
-      q = spot(0, 0),
-      d = q.clone().sub(p);
+    const fov = 40,
+      far = MAC.high / this.share / (2 * Math.tan((fov * Math.PI) / 360)),
+      p = spot(0, 0, far),
+      d = spot(0, 0).sub(p);
     return { p: p.toArray(), dir: [Math.atan2(-d.x, -d.z), Math.atan2(d.y, Math.hypot(d.x, d.z))], fov };
+  }
+  // how much of the height of the picture is glass
+  get share() {
+    const { W: w, H: h } = this.a,
+      k = MAC.wide / MAC.high;
+    return this.small ? Math.max(1.02, (w / h / k) * 1.02) : Math.min(0.9, (w * 0.94) / h / k);
   }
   // no room for a frame around it: then it is the whole picture
   get small() {
@@ -255,27 +361,44 @@ export class Laptop {
     return !!this.box?.open;
   }
   make() {
+    const drop = (k, t, c = '') => `<button type="button" role="menuitem" aria-haspopup="menu" aria-expanded="false" data-menu="${k}" class="${c}">${t}</button><div class="menu" role="menu"></div>`;
     const b = (this.box = el(`<dialog id="mac" tabindex="-1" aria-label="The laptop of ${NAME}">
-<div class="os"><ul class="signs">${Object.entries(APPS)
-      .map(([k, [t]]) => `<li><button type="button" data-go="${k}">${ART[k]}<span>${t}</span></button></li>`)
-      .join('')}</ul><div class="wins"></div>
-<footer><button class="off" type="button" data-go="off"><i aria-hidden="true"></i>Close the laptop</button><div class="tabs" role="group" aria-label="Open windows"></div><button class="time" type="button" data-go="time"></button></footer>
-<p class="vh" aria-live="polite"></p></div></dialog>`));
-    this.wall.toBlob(q => q && b.style.setProperty('--wall', `url(${URL.createObjectURL(q)})`), 'image/webp', 0.9);
+<div class="os"><div class="mbar"><div role="menubar" aria-label="Menus of the laptop">${drop('moon', `${MOON}<span class="vh">Moon</span>`)}${drop('app', '', 'app')}${drop('go', 'Go')}${drop('window', 'Window')}${drop('help', 'Help')}<span class="gap"></span>${drop('net', `${WIFI}<span class="vh">Wi-Fi</span>`)}${drop('knobs', `${KNOBS}<span class="vh">Room</span>`)}</div><span class="power" aria-hidden="true">${POWER}</span><button class="time" type="button" data-go="time"></button></div>
+<div class="lie"><button class="wid cal" type="button" data-go="time" aria-label="Today"></button><button class="wid clock" type="button" data-go="time" aria-label="Time in Taipei"><canvas width="256" height="256"></canvas></button><button class="wid pets" type="button" data-go="photos" aria-label="${PHOTOS[1][0] && esc(PHOTOS[1][1])}"><img src="${PIC.both}" alt="" width="960" height="600"></button></div>
+<ul class="folders">${Object.entries(FOLDER)
+      .map(([k, a]) => `<li><button type="button" data-go="${a}">${ic(k)}<span>${name(a)}</span></button></li>`)
+      .join('')}</ul>
+<div class="wins"></div>
+<nav class="dock" aria-label="Programs"><ul>${DOCK.map(k => `<li${k === 'bin' ? ' class="bin"' : ''}><button type="button" data-go="${k}">${ic(k)}<span>${name(k)}</span></button></li>`).join('')}</ul></nav>
+<p class="vh" aria-live="polite"></p></div>
+<button class="leave" type="button" data-go="off">Close the laptop</button></dialog>`));
+    b.style.setProperty('--wall', `url("${url(wall)}")`);
+    b.style.setProperty('--signs', `url("${url(signs)}")`);
     this.a.w.append(b);
     b.addEventListener('click', e => {
       const s = e.target.closest('[data-go]');
-      if (s) this.go(s.dataset.go, s);
+      if (s) {
+        this.menu();
+        this.go(s.dataset.go, s);
+      }
       const f = e.target.closest('[data-photo]');
       if (f) this.photo(+f.dataset.photo);
+      const t = e.target.closest('[data-to]');
+      if (t) this.part(t);
+      // beside the laptop: you step back
+      if (e.target === b) this.close();
     });
     // the keys belong to the laptop now, and not to your feet
     b.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
         e.preventDefault();
         const top = this.top;
-        top ? this.shut(top) : this.close();
-      } else if (!e.ctrlKey && !e.metaKey && !e.altKey) this.game?.key(e, true);
+        this.shown ? this.menu(null, true) : top ? this.shut(top) : this.close();
+      } else if (!e.ctrlKey && !e.metaKey && !e.altKey && !this.keys(e)) {
+        if (this.top === 'lander') this.game?.key(e, true);
+        const i = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+        if (i && this.top === 'photos' && !e.target.closest('.grip')) this.photo((this.seen + i + PHOTOS.length) % PHOTOS.length, true);
+      }
       e.stopPropagation();
     });
     b.addEventListener('keyup', e => {
@@ -283,8 +406,127 @@ export class Laptop {
       if (e.code === 'Space') e.stopPropagation();
     });
     b.addEventListener('pointerdown', e => {
+      if (!e.target.closest('.mbar')) this.menu();
       if (!e.target.closest('button,a,input')) b.focus({ preventScroll: true });
     });
+    this.bar();
+    this.grow($('.dock', b));
+  }
+  // ---- the menus in the bar. one stop for Tab; left and right go from menu to menu
+  bar() {
+    const m = $('[role=menubar]', this.box),
+      all = (this.heads = $$('[data-menu]', m));
+    all.forEach((b, i) => {
+      b.tabIndex = i ? -1 : 0;
+      b.addEventListener('pointerdown', () => (this.was = this.shown === b));
+      b.addEventListener('click', e => this.menu(this.was && e.detail ? null : b, true));
+      // another one is open already: then pointing is enough
+      b.addEventListener('pointerenter', e => e.pointerType === 'mouse' && this.shown && this.shown !== b && this.menu(b, true));
+      // coming here with Tab shows what is in it
+      b.addEventListener('focus', () => b.matches(':focus-visible') && !this.quiet && this.menu(b));
+    });
+    m.addEventListener('focusout', e => !m.contains(e.relatedTarget) && document.hasFocus() && this.menu());
+  }
+  keys(e) {
+    const t = e.target.closest?.('[role=menubar] button');
+    if (!t) return false;
+    const i = this.heads.indexOf(t),
+      head = i < 0 ? this.shown : t,
+      step = { ArrowLeft: -1, ArrowRight: 1 }[e.key],
+      items = this.shown ? $$('button:not([disabled])', this.shown.nextElementSibling) : [];
+    let to;
+    if (step) {
+      const n = this.heads.length,
+        q = this.heads[(this.heads.indexOf(head) + step + n) % n];
+      this.menu(q, true);
+      return e.preventDefault(), true;
+    }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
+      if (!this.shown) this.menu(head);
+      const l = $$('button:not([disabled])', head.nextElementSibling),
+        a = items.indexOf(t);
+      to = { ArrowDown: a + 1, ArrowUp: a < 0 ? l.length - 1 : a - 1, Home: 0, End: l.length - 1 }[e.key];
+      l[(to + l.length) % l.length]?.focus({ preventScroll: true });
+      return e.preventDefault(), true;
+    }
+    return false;
+  }
+  menu(b = null, focus) {
+    const old = this.shown;
+    if (old && old !== b) {
+      old.setAttribute('aria-expanded', false);
+      old.nextElementSibling.classList.remove('show');
+    }
+    this.shown = b;
+    if (!b) {
+      if (old && focus) this.still(old);
+      return;
+    }
+    const m = b.nextElementSibling,
+      k = b.dataset.menu;
+    m.innerHTML = this.items(k)
+      .map(([t, to, o = {}]) =>
+        t ? `<button type="button" role="${o.on === undefined ? 'menuitem' : 'menuitemcheckbox'}"${o.on === undefined ? '' : ` aria-checked="${o.on}"`} tabindex="-1" ${to ? `data-go="${to}"` : 'disabled'}>${o.ic || ''}<span>${t}</span>${o.key ? `<kbd>${o.key}</kbd>` : ''}</button>` : '<hr>',
+      )
+      .join('');
+    b.setAttribute('aria-expanded', true);
+    m.classList.add('show');
+    // it hangs under its name, and stays on the glass
+    m.style.left = '0';
+    m.style.left = Math.max(4, Math.min(b.offsetLeft, this.os.clientWidth - m.offsetWidth - 6)) + 'px';
+    for (const q of this.heads) q.tabIndex = q === b ? 0 : -1;
+    if (focus) this.still(b);
+  }
+  still(b) {
+    this.quiet = true;
+    b.focus({ preventScroll: true });
+    this.quiet = false;
+  }
+  items(k) {
+    const { a, top } = this,
+      v = top && this.open_.get(top),
+      lit = a.inside.lights;
+    return {
+      moon: [['About me', 'me'], [], [lit ? 'Turn the lights off' : 'Turn them on again', 'light'], [], ['Close the laptop', 'off']],
+      app: top
+        ? [
+            ['Into the dock', 'min'],
+            [v.full ? 'Smaller again' : 'As large as it gets', 'max'],
+            [],
+            ['Close this window', 'shut', { key: 'esc' }],
+          ]
+        : [['Nothing is open']],
+      go: Object.keys(APPS).map(k => [name(k), k, { ic: ic(k) }]),
+      window: this.open_.size ? [...this.open_.keys()].map(k => [name(k), k, { on: k === top }]) : [['Nothing is open']],
+      help: [['Which keys work here?', 'keys']],
+      net: [['Earth, 1.28 seconds away', 'net', { on: true }]],
+      knobs: [
+        ['Lights', 'light', { on: !!lit }],
+        ['Sound', 'sound', { on: !!a.snd.on }],
+      ],
+    }[k];
+  }
+  // the signs in the dock grow where the mouse is
+  grow(d) {
+    const l = $$('li', d);
+    d.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse' || this.small || this.a.reduce?.matches) return;
+      const at = l.map(i => {
+        const r = i.getBoundingClientRect();
+        return [r.left + r.width / 2, r.width];
+      });
+      l.forEach((i, n) => {
+        const q = Math.min(1, Math.abs(e.clientX - at[n][0]) / (this.em * 9.5));
+        i.style.setProperty('--m', (1 + 0.55 * Math.cos((q * Math.PI) / 2) ** 2).toFixed(3));
+      });
+    });
+    d.addEventListener('pointerleave', () => l.forEach(i => i.style.removeProperty('--m')));
+  }
+  get os() {
+    return $('.os', this.box);
+  }
+  get em() {
+    return parseFloat(getComputedStyle($('.dock', this.box)).fontSize) || 15;
   }
   open(first) {
     if (!this.box) this.make();
@@ -293,6 +535,7 @@ export class Laptop {
     for (const e of $$('#tags,#top,#bar,#pets')) e.inert = true;
     this.lay();
     this.box.show();
+    this.day = null;
     this.tick();
     this.clock = setInterval(() => this.tick(), 1000);
     if (first || !this.open_.size) this.go(first || 'me');
@@ -300,21 +543,29 @@ export class Laptop {
   }
   // stay: something else opens now, so you do not walk back
   close(stay) {
+    this.a.w.classList.remove('mac');
     if (!this.on) return;
     clearInterval(this.clock);
+    this.menu();
     this.game?.stop();
     this.box.close();
-    this.a.w.classList.remove('mac');
     for (const e of $$('#tags,#top,#bar,#pets')) e.inert = false;
     if (!stay) this.a.leave();
   }
   tick() {
     const t = $('.time', this.box),
-      s = `${taipei()}<small>Taipei</small>`;
-    if (t.innerHTML !== s) {
-      t.innerHTML = s;
-      this.a.inside.screen();
-    }
+      s = `<span>${stamp()}</span> ${taipei()}`;
+    if (t.innerHTML === s) return;
+    t.innerHTML = s;
+    this.a.inside.screen();
+    const g = $('.clock canvas', this.box).getContext('2d');
+    g.clearRect(0, 0, 256, 256);
+    this.face(g, 128, 128, 126);
+    const c = cal();
+    if (this.day === c.d) return;
+    this.day = c.d;
+    $('.cal', this.box).innerHTML =
+      `<b>${c.month}</b><i style="--rows:${Math.ceil((c.first + c.n) / 7)}">${[...'MTWTFSS'].map(d => `<u>${d}</u>`).join('')}${Array.from({ length: c.n }, (_, i) => `<s${i + 1 === c.d ? ' class="now"' : (c.first + i) % 7 > 4 ? ' class="off"' : ''}${i ? '' : ` style="grid-column:${c.first + 1}"`}>${i + 1}</s>`).join('')}</i>`;
   }
   // the desktop lies exactly on the glass, wherever that is in the picture
   lay() {
@@ -328,6 +579,7 @@ export class Laptop {
       P.fov = P.fovT = v.fov;
       P.look();
       sc.cam.updateMatrixWorld();
+      this.a.inside.screen();
     }
     this.size = size;
     let k = [0, 0, w, h];
@@ -339,23 +591,25 @@ export class Laptop {
     if (s === this.at) return;
     this.at = s;
     const [x, y, r, d] = s.split(',');
-    Object.assign(this.box.style, { left: x, top: y, width: r, height: d });
+    Object.assign(this.os.style, { left: x, top: y, width: r, height: d });
     this.box.classList.toggle('small', this.small);
+    this.menu();
     for (const v of this.open_.values()) this.put(v);
   }
   // ---- windows
   get top() {
-    return [...this.open_.entries()].sort((a, b) => b[1].z - a[1].z)[0]?.[0];
+    return [...this.open_.entries()].filter(e => !e[1].down).sort((a, b) => b[1].z - a[1].z)[0]?.[0];
   }
   go(k, from) {
     const a = this.a;
     a.snd.fx('click');
     const f = {
       off: () => this.close(),
-      dark: () => {
+      light: () => {
         a.inside.light();
-        from.textContent = a.inside.lights ? 'Turn the lights off' : 'Turn them on again';
+        this.lit();
       },
+      sound: () => a.sound(!a.snd.on),
       egg: () => {
         this.close(true);
         a.place('egg');
@@ -367,39 +621,60 @@ export class Laptop {
       },
       copy: () => a.copy(MAIL, from),
       time: () => this.tell(`It is ${taipei({ weekday: 'long', hour: '2-digit', minute: '2-digit', hour12: false })} in Taipei.`),
+      net: () => this.tell('Connected to the Earth. Every ping takes more than two and a half seconds.'),
+      keys: () => this.tell('Esc closes the window on top. Select the top of a window, and the arrow keys move it.'),
+      bin: () => this.tell('The bin is empty.'),
+      shut: () => this.top && this.shut(this.top),
+      min: () => this.top && this.down(this.top),
+      max: () => this.top && this.fill(this.top),
     }[k];
     if (f) return f();
     let v = this.open_.get(k);
     if (!v) {
-      const [t, wide, html, kind] = APPS[k];
+      const [t, wide, html, kind = ''] = APPS[k];
       const n = this.open_.size,
-        w = el(`<section class="win app-${k}" aria-label="${t}" style="--wide:${wide}em"><header><button class="grip" type="button" aria-label="Move the window ${t} with the arrow keys">${ART[k]}<span>${t}</span></button><button class="x" type="button" aria-label="Close ${t}"></button></header><div class="in" tabindex="0">${html()}</div></section>`);
-      v = { w, x: 0.55 + (n % 4) * 0.055 - 0.08, y: 0.1 + (n % 4) * 0.09 };
+        w = el(
+          `<section class="win app-${k} ${kind}" aria-label="${t}" style="--wide:${wide}em"><header><div class="lights"><button class="x" type="button" aria-label="Close ${t}"></button><button class="min" type="button" aria-label="Put ${t} into the dock"></button><button class="max" type="button" aria-label="Make ${t} larger" aria-pressed="false"></button></div><button class="grip" type="button" aria-label="Move the window ${t} with the arrow keys"><span>${t}</span></button></header><div class="in"${kind === 'split' ? '' : ' tabindex="0"'}>${html()}</div></section>`,
+        );
+      v = { w, x: Math.min(0.9, 0.62 + (n % 4) * 0.07), y: 0.22 + (n % 4) * 0.13 };
       $('.wins', this.box).append(w);
       this.open_.set(k, v);
       $('.x', w).onclick = () => this.shut(k);
+      $('.min', w).onclick = () => this.down(k);
+      $('.max', w).onclick = () => this.fill(k);
       w.addEventListener('pointerdown', () => this.front(k));
       w.addEventListener('focusin', () => this.front(k));
-      this.drag($('.grip', w), v);
+      this.drag($('.grip', w), v, k);
+      if (k === 'shell') a.term.mount($('.term', w), true);
+      if (k === 'free') this.lit();
+      if (k === 'photos') this.photo(0);
+      if (k === 'lander') this.game = new Lander($('.game', w), a);
       this.put(v);
-      if (kind === 'shell') a.term.mount($('.term', w), true);
-      if (kind === 'photos') this.photo(0);
-      if (kind === 'game') this.game = new Lander($('.game', w), a);
-      const s = el(`<button type="button" data-go="${k}" aria-label="${t}">${ART[k]}</button>`);
-      $('.tabs', this.box).append(s);
-      v.tab = s;
+      v.sign = $(`.dock [data-go="${k}"]`, this.box);
+      v.sign.classList.add('on');
     }
+    v.down = false;
+    v.w.classList.remove('down');
+    v.w.inert = false;
     this.front(k);
     $(k === 'shell' ? 'input' : k === 'lander' ? '.in' : '.x', v.w).focus({ preventScroll: true });
   }
+  lit() {
+    const b = $('.moods [data-go=light]', this.box);
+    if (b) b.textContent = this.a.inside.lights ? 'Turn the lights off' : 'Turn them on again';
+  }
   front(k) {
     const v = this.open_.get(k);
-    if (!v || v.z === this.z) return;
-    v.w.style.zIndex = v.z = ++this.z;
-    for (const [q, o] of this.open_) {
-      o.w.classList.toggle('top', q === k);
-      o.tab?.classList.toggle('on', q === k);
-    }
+    if (!v || v.down) return;
+    if (v.z !== this.z) v.w.style.zIndex = v.z = ++this.z;
+    for (const [q, o] of this.open_) o.w.classList.toggle('top', q === k);
+    $('.mbar .app', this.box).textContent = name(k);
+  }
+  next(from) {
+    const t = this.top;
+    if (t) return this.front(t);
+    $('.mbar .app', this.box).textContent = 'Desktop';
+    from?.focus({ preventScroll: true });
   }
   shut(k) {
     const v = this.open_.get(k);
@@ -410,11 +685,37 @@ export class Laptop {
       this.game = null;
     }
     v.w.remove();
-    v.tab.remove();
+    v.sign.classList.remove('on');
     this.open_.delete(k);
-    const t = this.top;
-    if (t) this.front(t);
-    $(`.signs [data-go="${k}"]`, this.box).focus({ preventScroll: true });
+    this.next();
+    v.sign.focus({ preventScroll: true });
+  }
+  // into the dock. a click on its sign brings it back
+  down(k) {
+    const v = this.open_.get(k);
+    if (!v) return;
+    this.a.snd.fx('close');
+    if (k === 'lander') this.game?.stop();
+    const r = v.sign.getBoundingClientRect(),
+      o = v.w.getBoundingClientRect();
+    v.w.style.setProperty('--tx', Math.round(r.left + r.width / 2 - o.left - o.width / 2) + 'px');
+    v.w.style.setProperty('--ty', Math.round(r.top + r.height / 2 - o.top - o.height / 2) + 'px');
+    v.down = true;
+    v.w.classList.add('down');
+    v.w.classList.remove('top');
+    v.w.inert = true;
+    this.next();
+    v.sign.focus({ preventScroll: true });
+  }
+  // as large as the free room, and back
+  fill(k) {
+    const v = this.open_.get(k),
+      b = $('.max', v.w);
+    v.full = !v.full;
+    v.w.classList.toggle('full', v.full);
+    b.setAttribute('aria-pressed', v.full);
+    b.ariaLabel = `Make ${name(k)} ${v.full ? 'smaller' : 'larger'}`;
+    this.put(v);
   }
   // x and y: how much of the free room is left of it and above it
   put(v) {
@@ -426,7 +727,7 @@ export class Laptop {
     v.w.style.translate = this.small ? '' : `${Math.round(v.x * w)}px ${Math.round(v.y * h)}px`;
     return [w, h];
   }
-  drag(e, v) {
+  drag(e, v, k) {
     let s = null;
     const by = (x, y) => {
       const [w, h] = this.put(v);
@@ -441,6 +742,7 @@ export class Laptop {
     });
     e.addEventListener('pointermove', q => s && by(q.clientX - s[0], q.clientY - s[1]));
     e.addEventListener('lostpointercapture', () => (s = null));
+    e.addEventListener('dblclick', () => !this.small && this.fill(k));
     e.addEventListener('keydown', q => {
       const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[q.key];
       if (!d) return;
@@ -460,19 +762,31 @@ export class Laptop {
     p.textContent = t;
     if (quiet) return;
     $('.toast', this.box)?.remove();
-    const b = el(`<div class="toast" aria-hidden="true">${esc(t)}</div>`);
-    $('.os', this.box).append(b);
-    setTimeout(() => b.remove(), 3600);
+    const b = el(`<div class="toast" aria-hidden="true">${ic('me')}<span>${esc(t)}</span></div>`);
+    this.os.append(b);
+    setTimeout(() => b.remove(), 5200);
   }
-  photo(i) {
+  photo(i, focus) {
     const w = this.open_.get('photos')?.w;
     if (!w) return;
-    const [k, t, s] = PHOTOS[i],
-      m = $('.big img', w);
+    const [k, t, s] = PHOTOS[(this.seen = i)],
+      m = $('.photo img', w);
     m.src = PIC[k];
     m.alt = t;
-    $('.big b', w).textContent = t;
-    $('.big span', w).textContent = s;
-    $$('.strip button', w).forEach((b, n) => b.setAttribute('aria-pressed', n === i));
+    $('.photo b', w).textContent = t;
+    $('.photo span', w).textContent = s;
+    const l = $$('.reel button', w);
+    l.forEach((b, n) => b.setAttribute('aria-pressed', n === i));
+    if (focus && document.activeElement?.closest('.reel')) l[i].focus({ preventScroll: true });
+  }
+  // a place in the column on the left: that part comes to the top
+  part(b) {
+    const w = b.closest('.win'),
+      s = $$('.pane section', w)[+b.dataset.to];
+    for (const q of $$('.side button', w)) q === b ? q.setAttribute('aria-current', true) : q.removeAttribute('aria-current');
+    s.parentElement.scrollTo({ top: s.offsetTop - s.parentElement.offsetTop - 14, behavior: this.a.reduce?.matches ? 'auto' : 'smooth' });
+    s.classList.remove('hey');
+    void s.offsetWidth;
+    s.classList.add('hey');
   }
 }

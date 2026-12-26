@@ -7,7 +7,7 @@ const ok = (n, v, x = '') => {
 };
 const inside = t =>
   t.ev(() => {
-    const D = document.querySelector('#mac').getBoundingClientRect(),
+    const D = document.querySelector('.os').getBoundingClientRect(),
       c = document.querySelector('#c').getBoundingClientRect(),
       out = [];
     for (const w of document.querySelectorAll('.win')) {
@@ -29,11 +29,11 @@ const PART = process.argv[2];
   await go(0.4);
   await t.act('laptop', 0.3);
   let r = await inside(t);
-  ok('the desktop is open and as wide as the glass', Math.abs(r.ratio - 1.606) < 0.02 && r.part > 0.8 && r.part < 0.96, JSON.stringify(r));
+  ok('the desktop is open and as wide as the glass', Math.abs(r.ratio - 1.547) < 0.01 && r.part > 0.86 && r.part < 0.94, JSON.stringify(r));
   ok('it starts with who I am', await ev(() => !!document.querySelector('.win.top.app-me') && document.querySelector('#mac').contains(document.activeElement)));
   await t.pic('laptop-me', 1);
   for (const k of APPS) {
-    await p.locator(`.signs [data-go=${k}]`).evaluate(b => b.click());
+    await p.locator(`.dock [data-go=${k}]`).evaluate(b => b.click());
     await p.waitForTimeout(260);
     const s = await inside(t);
     ok('open ' + k, !s.out.length && (await ev(k => document.querySelector('.win.top').classList.contains('app-' + k), k)), s.out.join());
@@ -42,7 +42,53 @@ const PART = process.argv[2];
       await ev(k => document.querySelector(`.app-${k} .x`).click(), k);
     }
   }
-  ok('nothing about pull requests', await ev(() => !/#\d{3,}|pull request/i.test([...document.querySelectorAll('.signs, .win:not(.app-shell)')].map(e => e.textContent).join())));
+  ok('nothing about pull requests', await ev(() => !/#\d{3,}|pull request/i.test([...document.querySelectorAll('.dock, .folders, .win:not(.app-shell)')].map(e => e.textContent).join())));
+  // the desktop lies on the glass of the laptop in the room: the picture there and the page here show the same thing in the same place
+  const off = await ev(() => {
+    const m = moon.inside.h.mats.mac && moon.sc.scene.getObjectByName('mac'),
+      q = m.geometry.attributes.position,
+      cam = moon.sc.cam,
+      o = document.querySelector('.os').getBoundingClientRect(),
+      l = [];
+    for (let i = 0; i < q.count; i++) {
+      const v = cam.position.clone().fromBufferAttribute(q, i).applyMatrix4(m.matrixWorld).project(cam);
+      l.push([(v.x * 0.5 + 0.5) * moon.W, (0.5 - v.y * 0.5) * moon.H]);
+    }
+    const [x, y] = [l.map(k => k[0]), l.map(k => k[1])];
+    return Math.max(Math.abs(Math.min(...x) - o.left), Math.abs(Math.max(...x) - o.right), Math.abs(Math.min(...y) - o.top), Math.abs(Math.max(...y) - o.bottom));
+  });
+  ok('it lies exactly on the glass', off < 1.5, off);
+  // yellow: into the dock. green: as large as it gets
+  await p.locator('.app-me .min').click();
+  await p.waitForTimeout(400);
+  ok('into the dock', await ev(() => document.querySelector('.app-me').inert && !document.querySelector('.win.top') && document.activeElement.dataset.go === 'me' && getComputedStyle(document.querySelector('.app-me')).visibility === 'hidden'));
+  await p.locator('.dock [data-go=me]').click();
+  await p.waitForTimeout(400);
+  ok('and out again', await ev(() => !!document.querySelector('.win.top.app-me')));
+  await p.locator('.app-me .max').click();
+  ok('as large as it gets', await ev(() => { const w = document.querySelector('.app-me').getBoundingClientRect(), r = document.querySelector('.wins').getBoundingClientRect(); return Math.abs(w.width - r.width) < 1.5 && Math.abs(w.height - r.height) < 1.5; }));
+  await p.locator('.app-me .max').click();
+  // the menus: with the mouse, and with keys alone
+  await p.locator('[data-menu=go]').click();
+  await p.locator('[data-menu=window]').hover();
+  ok('one menu at a time', await ev(() => document.querySelectorAll('.menu.show').length === 1 && document.querySelector('[data-menu=window]').getAttribute('aria-expanded') === 'true'));
+  ok('the menu stays on the glass', await ev(() => { const o = document.querySelector('.os').getBoundingClientRect(); return [...document.querySelectorAll('[data-menu]')].every(b => { moon.laptop.menu(b); const r = b.nextElementSibling.getBoundingClientRect(); return r.left >= o.left && r.right <= o.right && r.bottom <= o.bottom; }); }));
+  await p.keyboard.press('Escape');
+  ok('escape closes the menu first', await ev(() => !document.querySelector('.menu.show') && !!document.querySelector('.app-me')));
+  await ev(() => document.querySelector('[data-menu=moon]').focus());
+  for (const k of ['ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter']) await p.keyboard.press(k);
+  await p.waitForTimeout(260);
+  ok('keys alone open a program', await ev(() => !!document.querySelector('.win.top.app-skills')), await ev(() => document.querySelector('.win.top')?.className));
+  ok('its name is in the bar', await ev(() => document.querySelector('.mbar .app').textContent === 'What I work with'));
+  await ev(() => document.querySelectorAll('.app-skills .side button')[3].click());
+  await p.waitForTimeout(600);
+  ok('a place on the left', await ev(() => document.querySelectorAll('.app-skills .side button')[3].getAttribute('aria-current') === 'true'));
+  await ev(() => document.querySelector('.app-skills .x').click());
+  // the lights of the room, from two places
+  await ev(() => { moon.laptop.go('light'); moon.laptop.go('free'); });
+  ok('lights off', await ev(() => !moon.inside.lights && /on again/.test(document.querySelector('.moods [data-go=light]').textContent)));
+  await ev(() => { document.querySelector('.moods [data-go=light]').click(); document.querySelector('.app-free .x').click(); });
+  ok('lights on', await ev(() => moon.inside.lights));
   // a window follows the mouse, and the arrow keys, and never leaves the screen
   const at = () => ev(() => { const r = document.querySelector('.app-me').getBoundingClientRect(); return [r.left, r.top]; });
   const g = await p.locator('.app-me .grip').boundingBox(), a = await at();
@@ -68,7 +114,7 @@ const PART = process.argv[2];
   await go(0.4);
   ok('the keys of the house do nothing', JSON.stringify(was) === JSON.stringify(await ev(() => [moon.P.eye.x, moon.P.eye.z, moon.inside.lights, moon.m])));
   // the terminal, as the README says
-  await ev(() => document.querySelector('.signs [data-go=shell]').click());
+  await ev(() => document.querySelector('.dock [data-go=shell]').click());
   await p.keyboard.type('kubeadm init');
   await p.keyboard.press('Enter');
   await p.waitForTimeout(1300);
@@ -77,10 +123,10 @@ const PART = process.argv[2];
   await p.keyboard.press('Enter');
   await p.waitForTimeout(500);
   ok('open photos', await ev(() => !!document.querySelector('.win.top.app-photos')));
-  await ev(() => document.querySelectorAll('.strip button')[2].click());
-  ok('another photo', await ev(() => document.querySelector('.big b').textContent === 'Mocha'));
+  await ev(() => document.querySelectorAll('.reel button')[2].click());
+  ok('another photo', await ev(() => document.querySelector('.photo b').textContent === 'Mocha'));
   // the game: one soft landing, one that is not
-  await ev(() => document.querySelector('.signs [data-go=lander]').click());
+  await ev(() => document.querySelector('.dock [data-go=lander]').click());
   const land = v =>
     ev(v => {
       const G = moon.laptop.game;
@@ -101,7 +147,7 @@ const PART = process.argv[2];
   await p.waitForFunction(() => moon.W === 1000, null, { timeout: 20000, polling: 100 });
   await go(0.2);
   r = await inside(t);
-  ok('another size', Math.abs(r.ratio - 1.606) < 0.03 && r.part < 0.97 && r.w <= 1000 && !r.out.length, JSON.stringify(r));
+  ok('another size', Math.abs(r.ratio - 1.547) < 0.01 && r.part < 0.97 && r.w <= 1000 && !r.out.length, JSON.stringify(r));
   await p.setViewportSize({ width: 700, height: 900 });
   await p.waitForFunction(() => moon.W === 700, null, { timeout: 20000, polling: 100 });
   await go(0.2);
@@ -111,7 +157,7 @@ const PART = process.argv[2];
   await p.waitForFunction(() => moon.W === 1280, null, { timeout: 20000, polling: 100 });
   await go(0.2);
   r = await inside(t);
-  ok('and wide again', Math.abs(r.ratio - 1.606) < 0.02 && r.part > 0.8 && r.part < 0.96 && !r.out.length, JSON.stringify(r));
+  ok('and wide again', Math.abs(r.ratio - 1.547) < 0.01 && r.part > 0.86 && r.part < 0.94 && !r.out.length, JSON.stringify(r));
   // escape: window after window, then you stand in the room again
   let n = 0;
   while (n++ < 14 && (await ev(() => moon.laptop.on))) await p.keyboard.press('Escape');
@@ -142,7 +188,7 @@ const PART = process.argv[2];
       await t.ev(k => document.querySelector(`.app-${k} .x`).click(), k);
     }
     await shot(t, `laptop-${w}`);
-    await t.p.locator('.off').tap();
+    await t.p.locator('.leave').tap();
     await t.idle();
     ok(`${w}: closed`, await t.ev(() => moon.m === 'walk' && !moon.laptop.on));
     bad += t.bad.length;

@@ -14,6 +14,10 @@ fonts/b612.woff2, fonts/b612-bold.woff2, fonts/b612-mono.woff2
   Copyright 2012 The B612 Project Authors (https://github.com/polarsys/b612)
 fonts/lxgw-wenkai-tc.woff2
   Copyright 2024 The LXGW WenKai Project Authors (https://github.com/lxgw/LxgwWenkaiTC)
+fonts/inter.woff2, and the letters on the keys in laptop/keys.webp
+  Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
+fonts/jetbrains-mono.woff2
+  Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
 
 The files here only hold the letters that this site needs.
 
@@ -199,3 +203,16 @@ MILKY WAY: pictures/milky-way.webp
 NASA/Goddard Space Flight Center Scientific Visualization Studio,
 "Deep Star Maps 2020" (https://svs.gsfc.nasa.gov/4851).
 With data from Hipparcos, Tycho-2 and Gaia DR2 (ESA/Gaia/DPAC). Made smaller.
+
+==============================================================================
+THE MOUNTAIN ON THE LAPTOP: laptop/jade-mountain.webp
+==============================================================================
+
+Yushan, the highest mountain of Taiwan, in a picture made for this site. The
+shape of the land is from the Copernicus digital elevation model, 30 metres:
+produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus
+Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European
+Union and ESA; all rights reserved.
+
+The Moon above it is drawn from the CGI Moon Kit of NASA's Scientific
+Visualization Studio, https://svs.gsfc.nasa.gov/4720/
