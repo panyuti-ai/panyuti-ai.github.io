@@ -407,8 +407,11 @@ const { open } = require('./t.js'),
             },
             // from where can it be seen, and be under the dot?
             find = async s => {
+              // a house on the platform is sometimes away for a moment, and comes back by itself
+              for (let i = 0; i < 60 && !at(s); i++) await go(0.5);
               for (let d = s.area === 'room' ? 1 : 2; d < 9; d += s.area === 'room' ? 0.5 : 1)
                 for (let k = 0; k < 12; k++) {
+                  if (!at(s)) continue;
                   const [x, , z] = at(s),
                     X = x + Math.sin(k * 0.5236) * d,
                     Z = z + Math.cos(k * 0.5236) * d;

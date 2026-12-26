@@ -1,10 +1,13 @@
 // The room. The same code makes the shapes twice: once to work out the light, once in the browser.
 import { PI, V, place, THREE, rng, rb, rod, ring, pipe, txt, pic } from './kit.js';
-import { base, flat, cushion, books, lantern, plant, stick, shelf, notes } from './land.js';
-import { blob, ell, cap, half, grp, laptop } from './me.js';
+import { base, flat, cushion, lantern, stick, shelf, notes } from './land.js';
+import { blob, ell, cap, half, grp } from './me.js';
 import { skins } from './skins.js';
 import { robot } from './bots.js';
 import { H, cut } from './plan.js';
+import { rack } from './rack.js';
+import { thing, thingDefs } from './things.js';
+import { defs, CUP, BALL, CUPS } from './real.js';
 // a net of points: f(u,v) gives the place. skip leaves holes, snap pulls points onto the edge of a hole
 export const grid = (w, m, nu, nv, f, o = {}) => {
   const pos = [],
@@ -80,38 +83,10 @@ const D = H.door,
     }
   };
 export { inDoor, port, snapPort };
-const leafy = (w, x, y, z, n, l, s, tint, o = {}) =>
-  w.at(x, y, z, o.ry || 0, () => {
-    for (let i = 0; i < n; i++) {
-      const a = i * 2.4 + (o.a || 0),
-        t = (o.t || 0.5) + (i % 4) * 0.22,
-        L = l * (0.75 + (i % 3) * 0.2);
-      w.quad('paint', [0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], {
-        nu: 2,
-        nv: 5,
-        two: true,
-        cast: false,
-        tint: tint[i % tint.length],
-        bend: (p, u, v) => {
-          const wd = (u - 0.5) * s * Math.sin(Math.min(1, v + 0.08) * PI) ** 0.7,
-            r = Math.sin(t * v * 1.5) * L;
-          return V(
-            Math.sin(a) * r + Math.cos(a) * wd,
-            Math.cos(t * v * 1.4) * v * L * (o.h || 1) - Math.abs(u - 0.5) * s * 0.3,
-            Math.cos(a) * r - Math.sin(a) * wd,
-          );
-        },
-      });
-    }
-  });
-const G1 = ['#4c9a6e', '#6ab888', '#357f5d'],
-  G2 = ['#8fbf6a', '#6fa552', '#a9cf7a'],
-  G3 = ['#3f8f88', '#58a99c', '#2c6f6c'];
 const dome = (w, x, y, z, r, h, fn, o = {}) =>
   w.at(x, y, z, 0, () => {
     w.cyl('wood', 0, 0, 0, r * 1.12, r * 1.18, 0.028, { seg: 36, tint: '#8a5f3c' });
     ring(w, 'metal', 0, 0.03, 0, r * 1.03, 0.005, { rx: PI / 2, tint: '#e2b25a', seg: 40 });
-    w.cyl('stone', 0, 0.028, 0, r * 0.9, r * 0.95, 0.02, { seg: 26, tint: '#4a3a30' });
     fn();
     w.lathe(
       'glass',
@@ -140,6 +115,8 @@ export function house(atlas = 2048) {
     nz = 80;
   w.bake = { gather: 220, bounces: 3 };
   w.pivot = {};
+  defs(w);
+  thingDefs(w);
   w.def('rug', { albedo: [0.16, 0.2, 0.3], rough: 0.98, gloss: 0.08, bump: 0.003, map: rugMap });
   w.def('mac', { kind: 'glow', strength: 1.15, map: () => document.createElement('canvas') });
   // walls: wood below, white panels above
@@ -344,36 +321,13 @@ export function house(atlas = 2048) {
   // shelves by the window
   w.at(-2.24, 1.22, -0.96, 0.24, () => {
     shelf(w, 2, 0.96);
-    books(w, -0.45, 0.036, 0, 9, 3);
-    books(w, -0.45, 0.496, 0, 6, 8);
-    plant(w, 0.3, 0.496, 0, 0.5, { c: '#e8a23a' });
-    w.at(0.25, 0.036, 0.02, 0, () => {
-      w.sph('gloss', 0, 0.13, 0, 0.085, { tint: '#8f959e', ws: 30, hs: 20 });
-      ring(w, 'metal', 0, 0.13, 0, 0.125, 0.004, { rx: 1.2, tint: '#e2b25a', seg: 40 });
-      w.cyl('metal', 0, 0, 0, 0.01, 0.04, 0.05, { tint: '#e2b25a' });
-    });
+    row(w, 0.036, [0, 1, 2, 8, 4, 5, 9]);
+    row(w, 0.496, [10, 3, 6, 11, 7]);
+    w.at(0.3, 0.4955, 0, 0, () => thing(w, 'pothos'));
+    w.at(0.25, 0.0355, 0.02, -0.35, () => thing(w, 'moon'));
   });
   w.at(1.98, 3.02, -0.78, 0, () => {
-    for (let i = 0; i < 3; i++) {
-      const a = i * 2.09;
-      stick(w, 'dark', [Math.sin(a) * 0.11, -0.4, Math.cos(a) * 0.11], [0, 0.1, 0], 0.003, { tint: '#c9a87a' });
-    }
-    w.lathe(
-      'gloss',
-      [
-        [0, -0.54],
-        [0.07, -0.54],
-        [0.125, -0.44],
-        [0.13, -0.39],
-        [0.115, -0.39],
-        [0, -0.42],
-      ],
-      0,
-      0,
-      0,
-      { tint: '#d8643c', seg: 28 },
-    );
-    leafy(w, 0, -0.42, 0, 22, 0.36, 0.07, G1, { t: 1.5, h: 0.9 });
+    thing(w, 'hanging');
   });
   return w;
 }
@@ -397,6 +351,18 @@ const slab = (w, m, x, y, z, W, h, d, r, o = {}) => {
     ...o,
   });
 };
+// books beside each other. the last one leans
+const THICK = [0.034, 0.026, 0.041, 0.021, 0.03, 0.037, 0.024, 0.029, 0.032, 0.027, 0.036, 0.023];
+const row = (w, y, list) => {
+  let x = -0.45;
+  list.forEach((n, i) => {
+    const end = i === list.length - 1;
+    w.at(end ? x + 0.004 : x, end ? y + 0.0045 : y, 0.012 - (n % 3) * 0.004, (n % 2 ? 1 : -1) * 0.012, () => thing(w, 'book' + n), {
+      rz: end ? 0.16 : 0,
+    });
+    x += THICK[n] + 0.0012;
+  });
+};
 function desk(w) {
   const Y = 0.862,
     z = -0.72;
@@ -408,24 +374,12 @@ function desk(w) {
     rb(w, 'metal', -1.4, 0.235 + i * 0.22, z + 0.292, 0.12, 0.014, 0.016, 0.005, { tint: '#d9a441' });
   }
   // a very small data centre
-  w.at(1.18, 0, -0.7, -0.12, () => {
-    rb(w, 'dark', 0, 0.03, 0, 0.4, 0.46, 0.36, 0.015, { tint: '#5a6472' });
-    for (let i = 0; i < 4; i++) {
-      rb(w, 'gloss', 0, 0.06 + i * 0.1, 0.178, 0.355, 0.085, 0.012, 0.004, { tint: '#1b2028' });
-      for (let k = 0; k < 6; k++)
-        w.sph('eye', -0.15 + k * 0.022, 0.075 + i * 0.1, 0.186, 0.0045, {
-          tint: (i * 3 + k * 5) % 7 < 5 ? '#7dffb0' : '#ffc45a',
-          ws: 8,
-          hs: 6,
-        });
-      for (let k = 0; k < 7; k++) w.box('dark', 0.03 + k * 0.021, 0.078 + i * 0.1, 0.186, 0.012, 0.045, 0.004, { seg: 9, tint: '#7a8492' });
-    }
-  });
+  w.at(1.18, 0, -0.71, -0.12, () => rack(w));
   pipe(
     w,
     'dark',
     [
-      [1.18, 0.5, -0.88],
+      [1.18, 0.56, -0.9],
       [1.18, 0.7, -1.02],
       [0.2, 0.74, -1.05],
       [0.05, 0.85, -0.96],
@@ -439,57 +393,26 @@ function desk(w) {
     -0.66,
     0.05,
     () => {
-      laptop(w, { t: '#6fb8ff', k: 1.6 });
-      w.at(0, 0.012, -0.115, 0, () => w.card('mac', 0, 0.114, 0.002, 0.318, 0.198), { rx: -0.24 });
-      for (let j = 0; j < 4; j++)
-        for (let i = 0; i < 12; i++)
-          w.box('dark', -0.1265 + i * 0.023, 0.0145, -0.056 + j * 0.024, 0.019, 0.0022, 0.019, { seg: 9, tint: '#39414d' });
-      rb(w, 'dark', 0, 0.0142, 0.07, 0.1, 0.0006, 0.06, 0.0002, { rs: 1, tint: '#a5aebb' });
+      thing(w, 'laptop');
+      w.at(
+        0,
+        0.012,
+        -0.115,
+        0,
+        () => {
+          w.card('mac', 0, 0.114, 0.002, 0.318, 0.198);
+          w.panel(0, 0.114, 0.004, 0.3, 0.19, '#6fb8ff', 1.6);
+        },
+        { rx: -0.24 },
+      );
     },
     { s: 1.14 },
   );
   notes(w, 0.5, Y, -0.6, -0.22, 1.0);
-  plant(w, -1.52, Y, -0.82, 0.8);
-  w.at(1.42, Y, -0.8, 0, () => lantern(w, 1.15));
+  w.at(-1.5, Y, -0.82, 0.5, () => thing(w, 'peace'));
+  w.at(1.42, Y, -0.8, 0, () => lantern(w, 1.15, { fine: 1 }));
   // bubble tea: the drink of home
-  w.at(1.2, Y, -0.56, 0, () => {
-    w.lathe(
-      'gloss',
-      [
-        [0, 0.004],
-        [0.029, 0.004],
-        [0.0355, 0.098],
-        [0, 0.098],
-      ],
-      0,
-      0,
-      0,
-      { tint: '#c79a6c', seg: 32 },
-    );
-    const r = rng(5);
-    for (let i = 0; i < 46; i++) {
-      const a = i * 2.4,
-        y = 0.012 + (i / 46) * 0.03,
-        q = 0.0288 + y * 0.068;
-      w.sph('gloss', Math.sin(a) * q, y, Math.cos(a) * q, 0.0052, { tint: '#24120c', ws: 9, hs: 7 });
-    }
-    w.lathe(
-      'glass',
-      [
-        [0, 0],
-        [0.032, 0],
-        [0.0415, 0.12],
-        [0.0425, 0.122],
-      ],
-      0,
-      0,
-      0,
-      { seg: 40 },
-    );
-    w.cyl('paint', 0, 0.121, 0, 0.0425, 0.0425, 0.0014, { seg: 36, tint: '#f6e7cc' });
-    ring(w, 'paint', 0, 0.122, 0, 0.0422, 0.0018, { rx: PI / 2, tint: '#ffffff', seg: 40 });
-    stick(w, 'gloss', [0.008, 0.02, 0], [-0.022, 0.2, 0.012], 0.0062, { tint: '#ff7a3a', seg: 14 });
-  });
+  w.at(...CUP.at, 0, () => bubbleTea(w));
   // a note, pencils, headphones
   w.at(0.27, Y, -0.46, 0.2, () => {
     const uv = pic(w, 300, 300, (g, a, b) => {
@@ -512,98 +435,271 @@ function desk(w) {
       },
     });
   });
-  w.at(-0.52, Y, -0.86, 0, () => {
-    w.lathe(
-      'gloss',
-      [
-        [0, 0],
-        [0.034, 0],
-        [0.037, 0.09],
-        [0.034, 0.09],
-        [0.031, 0.01],
-        [0, 0.01],
-      ],
-      0,
-      0,
-      0,
-      { tint: '#2f6a94', seg: 28 },
-    );
-    ['#e8a23a', '#d8643c', '#e9edf2', '#3f8f88', '#e8a23a'].forEach((c, i) => {
-      const a = i * 1.35,
-        q = 0.024;
-      stick(
-        w,
-        'gloss',
-        [Math.sin(a) * 0.01, 0.012, Math.cos(a) * 0.01],
-        [Math.sin(a) * q * 1.3, 0.165 + i * 0.006, Math.cos(a) * q * 1.3],
-        0.0036,
-        { tint: c, seg: 6 },
-      );
-    });
-  });
-  w.at(
-    -1.22,
-    Y,
-    -0.52,
-    0.5,
-    () => {
-      for (const s of [-1, 1]) {
-        cushion(w, s * 0.068, 0.044, 0, 0.075, 0.085, 0.034, '#2b333f', { ry: (s * PI) / 2 });
-        rb(w, 'gloss', s * 0.09, 0.01, 0, 0.014, 0.068, 0.058, 0.006, { tint: '#d9a441', rs: 3 });
-      }
-      w.tube(
-        'dark',
-        Array.from({ length: 15 }, (_, i) => {
-          const a = (i / 14) * PI;
-          return [Math.cos(a) * 0.088, 0.045 + Math.sin(a) * 0.1, Math.sin(a) * -0.02];
-        }),
-        0.008,
-        { tint: '#39414d', seg: 40, rs: 8 },
-      );
-    },
-    { rx: -1.15 },
-  );
+  w.at(-0.52, Y, -0.86, 0, () => thing(w, 'pencils'));
+  w.at(-1.22, Y, -0.55, 0.42, () => thing(w, 'headphones'));
   w.at(-0.98, Y, -0.64, 0.38, () => robot(w, 'how', '#2f87c9', { eye: '#bff6ff', tip: '#7fe6ff', lo: 1 }), { s: 0.235 });
   // home in a glass ball
-  w.part('globe', () =>
-    w.at(0.93, Y, -0.8, -0.2, () => {
+  w.part('globe', () => w.at(...BALL.at, -0.2, () => glassBall(w)));
+}
+// a cup from a shop in Taiwan: thin plastic, a printed film on top, and a wide straw for the pearls
+function bubbleTea(w) {
+  const { h, lo, hi, full } = CUP,
+    R = y => lo + ((hi - lo) * y) / h,
+    n = 16;
+  // what is in the cup, up to the plastic. how it looks inside is in real.js
+  w.lathe(
+    'boba',
+    [
+      [0, 0.0012],
+      [lo - 0.003, 0.0012],
+      ...Array.from({ length: n + 1 }, (_, i) => [R((full * i) / n) - (i ? 0 : 0.0012), 0.0014 + ((full - 0.0014) * i) / n]),
+    ],
+    0,
+    0,
+    0,
+    { seg: 56 },
+  );
+  // the surface, with a few bubbles at the edge
+  w.put('gloss', new THREE.CircleGeometry(R(full) - 0.0004, 48), place(0, full, 0, -PI / 2), { tint: '#cfa273' });
+  const r = rng(8);
+  for (let i = 0; i < 26; i++) {
+    const a = r() * 7,
+      q = R(full) - 0.002 - r() ** 2 * 0.012;
+    w.sph('gloss', Math.sin(a) * q, full, Math.cos(a) * q, 0.0008 + r() * 0.0014, { tint: '#e2c49e', ws: 7, hs: 5, cast: false });
+  }
+  // the plastic above the tea, and its rolled edge
+  w.lathe(
+    'glass',
+    [
+      [R(full), full],
+      [hi, h - 0.004],
+      [hi + 0.0006, h],
+    ],
+    0,
+    0,
+    0,
+    { seg: 56 },
+  );
+  ring(w, 'gloss', 0, h - 0.0018, 0, hi + 0.001, 0.0023, { rx: PI / 2, tint: '#f4f1ea', seg: 56, rs: 8 });
+  // the film: pulled tight, a little wavy, pushed in where the straw went through
+  const uv = pic(w, 260, 260, (g, a) => {
+      g.fillStyle = '#f7ead2';
+      g.fillRect(0, 0, a, a);
+      g.translate(a / 2, a / 2);
+      for (let i = 0; i < 18; i++) {
+        g.rotate((2 * PI) / 18);
+        g.fillStyle = i % 2 ? '#e58a3c' : '#f2b65a';
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.arc(0, 0, a * 0.47, -PI / 18, PI / 18);
+        g.fill();
+      }
+      g.fillStyle = '#fbf3e2';
+      g.beginPath();
+      g.arc(0, 0, a * 0.33, 0, 7);
+      g.fill();
+      // a cup with two eyes, the shop drew it
+      g.fillStyle = '#7a4a26';
+      g.beginPath();
+      g.moveTo(-40, -34);
+      g.lineTo(40, -34);
+      g.lineTo(28, 50);
+      g.lineTo(-28, 50);
+      g.fill();
+      g.fillStyle = '#e8c79a';
+      g.beginPath();
+      g.moveTo(-34, -22);
+      g.lineTo(34, -22);
+      g.lineTo(24, 44);
+      g.lineTo(-24, 44);
+      g.fill();
+      g.fillStyle = '#3a1d0d';
+      for (const [x, y] of [
+        [-14, 32],
+        [0, 36],
+        [14, 32],
+        [-7, 24],
+        [8, 24],
+      ]) {
+        g.beginPath();
+        g.arc(x, y, 5.5, 0, 7);
+        g.fill();
+      }
+      for (const x of [-10, 10]) {
+        g.beginPath();
+        g.arc(x, -4, 3.4, 0, 7);
+        g.fill();
+      }
+      g.lineWidth = 2.6;
+      g.strokeStyle = '#3a1d0d';
+      g.beginPath();
+      g.arc(0, 0, 5, 0.3, PI - 0.3);
+      g.stroke();
+    }),
+    hole = [0.011, 0.004];
+  grid(
+    w,
+    'film',
+    40,
+    9,
+    (u, v) => {
+      const a = -u * 2 * PI,
+        q = v * (hi + 0.0008),
+        x = Math.sin(a) * q,
+        z = Math.cos(a) * q,
+        d = Math.hypot(x - hole[0], z - hole[1]);
+      return [x, h + 0.0004 - 0.0022 * Math.exp(-((d / 0.01) ** 2)) + 0.0005 * Math.sin(a * 5 + q * 160) * v * (1 - v) * 3, z];
+    },
+    { uvs: (u, v, p) => [uv[0] + (uv[2] - uv[0]) * (0.5 + p.x / hi / 2.04), uv[1] + (uv[3] - uv[1]) * (0.5 - p.z / hi / 2.04)] },
+  );
+  // twelve millimetres wide, and hollow
+  w.at(
+    hole[0],
+    h - 0.012,
+    hole[1],
+    0.35,
+    () => {
+      const q = 0.0058;
       w.lathe(
-        'wood',
+        'straw',
         [
-          [0, 0],
-          [0.056, 0],
-          [0.058, 0.012],
-          [0.05, 0.03],
-          [0.044, 0.036],
-          [0, 0.036],
+          [q, 0],
+          [q, 0.03],
+          [q, 0.06],
+          [q, 0.0905],
+          [q - 0.0004, 0.091],
+          [q - 0.0008, 0.0905],
+          [q - 0.0008, 0.06],
         ],
         0,
         0,
         0,
-        { tint: '#7d5232', seg: 36 },
+        { tint: '#ff8a48', seg: 24 },
       );
-      w.cyl('gloss', 0, 0.036, 0, 0.034, 0.04, 0.012, { tint: '#eef3f8', seg: 28 });
-      let y = 0.046;
-      for (let i = 0; i < 8; i++) {
-        const a = 0.0095 - i * 0.0002;
-        w.put('gloss', new THREE.CylinderGeometry(a * 1.42, a * 1.08, 0.0074, 4), place(0, y + 0.0037, 0, 0, PI / 4, 0), {
-          tint: '#58b3b0',
-        });
-        y += 0.0074;
-      }
-      w.put('gloss', new THREE.CylinderGeometry(0.004, 0.008, 0.007, 4), place(0, y + 0.0035, 0, 0, PI / 4, 0), { tint: '#58b3b0' });
-      w.cyl('eye', 0, y + 0.006, 0, 0.0004, 0.0014, 0.015, { tint: '#bff6ff', seg: 6 });
-      for (const [x, z, h] of [
-        [-0.018, 0.008, 0.014],
-        [0.017, 0.01, 0.018],
-        [0.014, -0.016, 0.024],
-        [-0.015, -0.014, 0.02],
-      ])
-        w.box('gloss', x, 0.046, z, 0.009, h, 0.009, { tint: '#d9c7a6' });
-      w.sph('glass', 0, 0.085, 0, 0.055, { ws: 36, hs: 26 });
-    }),
+      w.put('dark', new THREE.CircleGeometry(q - 0.0006, 20), place(0, 0.062, 0, -PI / 2), { tint: '#5a2a14' });
+    },
+    { rz: -0.17 },
   );
-  w.pivot.globe = [0.93, Y, -0.8];
+}
+// Taipei in a ball of water, on a base of turned wood
+function glassBall(w) {
+  const o = { cast: false },
+    y0 = BALL.y,
+    G = y0 + BALL.ground;
+  w.lathe(
+    'walnut',
+    [
+      [0, 0],
+      [0.0555, 0],
+      [0.0575, 0.0015],
+      [0.0582, 0.004],
+      [0.0575, 0.0075],
+      [0.0545, 0.0092],
+      [0.0532, 0.0105],
+      [0.0532, 0.0125],
+      [0.0545, 0.0138],
+      [0.0538, 0.018],
+      [0.0505, 0.0235],
+      [0.0478, 0.0285],
+      [0.0468, 0.0325],
+      [0.0475, 0.035],
+      [0.047, 0.037],
+    ],
+    0,
+    0,
+    0,
+    { ...o, tint: '#ffffff', seg: 56 },
+  );
+  // a ring of brass holds the glass
+  w.lathe(
+    'metal',
+    [
+      [0.0482, 0.0362],
+      [0.0492, 0.0375],
+      [0.0492, 0.0412],
+      [0.0478, 0.0428],
+      [0.0455, 0.0432],
+    ],
+    0,
+    0,
+    0,
+    { ...o, tint: '#e0b25c', seg: 56 },
+  );
+  w.sph('water', 0, y0, 0, BALL.r - 0.0006, { ws: 48, hs: 32 });
+  w.sph('shell', 0, y0, 0, BALL.r, { ws: 56, hs: 40 });
+  // the ground: a hill under snow
+  w.lathe(
+    'snowy',
+    [
+      ...[-0.0125, -0.0075, -0.003].map(d => [Math.sqrt(BALL.r ** 2 - (BALL.ground + d) ** 2) - 0.0009, G + d]),
+      ...Array.from({ length: 11 }, (_, i) => [0.0474 * (1 - i / 10), G + 0.0075 * (1 - (1 - i / 10) ** 2)]),
+    ],
+    0,
+    0,
+    0,
+    { ...o, seg: 40 },
+  );
+  // the tower. eight pieces that open towards the top, each one with a bright edge
+  const four = (m, y, h, a, b, t, uv) =>
+    w.put(m, new THREE.CylinderGeometry(b * 1.4142, a * 1.4142, h, 4, 2).toNonIndexed(), place(0, y + h / 2, 0, 0, PI / 4, 0), {
+      ...o,
+      tint: t,
+      ...(uv ? { us: 4, vs: uv } : {}),
+    });
+  const flat4 = (...q) => four(...q);
+  let y = G + 0.0068;
+  four('snowy', y - 0.002, 0.0042, 0.0135, 0.0132, '#e9eef4');
+  four('twr', y + 0.0022, 0.0135, 0.0088, 0.0066, '#b9ece4', 3);
+  y += 0.0157;
+  flat4('metal', y, 0.0009, 0.0078, 0.0078, '#cfe4e2');
+  y += 0.0009;
+  for (let i = 0; i < 8; i++) {
+    four('twr', y, 0.0049, 0.0056, 0.0071, '#c6f4ec', 1);
+    flat4('metal', y + 0.0049, 0.0006, 0.0077, 0.0076, '#d9eeea');
+    y += 0.0055;
+  }
+  four('twr', y, 0.004, 0.0046, 0.0038, '#b9ece4', 1);
+  flat4('metal', y + 0.004, 0.0005, 0.0044, 0.0044, '#d9eeea');
+  four('metal', y + 0.0045, 0.0034, 0.0027, 0.002, '#a9cfca');
+  w.cyl('metal', 0, y + 0.0079, 0, 0.0003, 0.0008, 0.0105, { ...o, tint: '#e6eef0', seg: 8 });
+  // houses with snow on their roofs, and trees between them
+  const r = rng(44);
+  for (const [x, z, a, h, c] of [
+    [-0.024, 0.012, 0.0085, 0.009, '#c98a5c'],
+    [-0.0145, 0.023, 0.0075, 0.007, '#d9b48a'],
+    [0.021, 0.0165, 0.008, 0.0105, '#b9a48c'],
+    [0.0065, 0.027, 0.007, 0.0065, '#a8583c'],
+    [0.029, 0.002, 0.0075, 0.012, '#c9b79c'],
+    [-0.031, -0.004, 0.0075, 0.0115, '#b98a6a'],
+    [0.021, -0.02, 0.009, 0.015, '#a9b0b8'],
+    [-0.02, -0.022, 0.009, 0.013, '#c4a68a'],
+    [0.0, -0.031, 0.009, 0.01, '#b5735a'],
+  ]) {
+    const g = G + 0.0072 * (1 - (Math.hypot(x, z) / 0.0472) ** 2) - 0.0012,
+      t = r() * 0.5 - 0.25;
+    w.box('paint', x, g, z, a, h, a * 0.86, { ...o, seg: 9, tint: c, ry: t });
+    rb(w, 'snowy', x, g + h - 0.0003, z, a * 1.1, 0.0017, a * 0.96, 0.0008, { ...o, ry: t, rs: 2 });
+    for (let i = 0; i < 2; i++)
+      for (let j = 0; j < Math.floor(h / 0.0042); j++)
+        w.at(x, g, z, t, () =>
+          w.card('lamp', (i - 0.5) * a * 0.46, 0.0036 + j * 0.0038, a * 0.43 + 0.0001, a * 0.2, 0.0018, {
+            ...o,
+            tint: r() < 0.75 ? '#ffc070' : '#40352a',
+          }),
+        );
+  }
+  for (let i = 0; i < 15; i++) {
+    const a = r() * 7,
+      q = 0.018 + r() * 0.021,
+      x = Math.sin(a) * q,
+      z = Math.cos(a) * q,
+      s = 0.7 + r() * 0.6,
+      g = G + 0.0072 * (1 - (q / 0.0472) ** 2) - 0.0005;
+    for (let k = 0; k < 3; k++) {
+      w.cyl('leafm', x, g + (0.0008 + k * 0.0021) * s, z, 0.0002, (0.0031 - k * 0.0007) * s, 0.0032 * s, { ...o, tint: '#2f5a44', seg: 8 });
+      w.cyl('snowy', x, g + (0.0021 + k * 0.0021) * s, z, 0.0002, (0.0018 - k * 0.00035) * s, 0.0021 * s, { ...o, seg: 8 });
+    }
+  }
 }
 function egg(w) {
   const X = 2.1,
@@ -735,20 +831,142 @@ function bed(w) {
     w.halo(0, 0.15, 0, 0.3, '#ffb863', 0.45);
     w.lamp(0.02, 0.15, 0, '#ffc98a', 0.1, 0.05);
   });
-  leafy(w, -2.8, 1.13, z0 + 0.33, 9, 0.13, 0.035, G2, { t: 0.9 });
+  w.at(-2.8, 1.128, z0 + 0.33, 1.9, () => thing(w, 'rack4'), { s: 0.72 });
+}
+// made for pouring: a long thin neck, so that the water comes slowly and lands where you want it. its end is known to real.js
+function kettle(w) {
+  const o = { cast: false },
+    c = '#f6cfa6';
   w.lathe(
-    'gloss',
+    'chrome',
     [
-      [0, 0],
-      [0.035, 0],
-      [0.045, 0.06],
-      [0, 0.06],
+      [0, 0.0195],
+      [0.069, 0.0195],
+      [0.0735, 0.0215],
+      [0.0748, 0.026],
+      [0.0742, 0.045],
+      [0.0715, 0.075],
+      [0.0672, 0.104],
+      [0.0615, 0.1225],
+      [0.0545, 0.1315],
+      [0.0495, 0.1335],
+      [0.0485, 0.1325],
     ],
-    -2.8,
-    1.128,
-    z0 + 0.33,
-    { tint: '#d8643c', seg: 22 },
+    0,
+    0,
+    0,
+    { ...o, tint: c, seg: 56 },
   );
+  // the lid
+  w.lathe(
+    'chrome',
+    [
+      [0.0492, 0.1335],
+      [0.0498, 0.136],
+      [0.047, 0.1385],
+      [0.034, 0.1425],
+      [0.016, 0.1448],
+      [0.008, 0.1452],
+      [0.0055, 0.147],
+      [0.0055, 0.15],
+    ],
+    0,
+    0,
+    0,
+    { ...o, tint: c, seg: 48 },
+  );
+  w.lathe(
+    'walnut',
+    [
+      [0.0055, 0.1495],
+      [0.0105, 0.151],
+      [0.0128, 0.1555],
+      [0.0118, 0.161],
+      [0.0065, 0.1645],
+      [0, 0.165],
+    ],
+    0,
+    0,
+    0,
+    { ...o, seg: 28 },
+  );
+  // the neck gets thinner on its way up
+  const P = new THREE.CatmullRomCurve3(
+      [
+        [0.06, 0.036],
+        [0.085, 0.0375],
+        [0.1075, 0.046],
+        [0.1185, 0.068],
+        [0.1205, 0.095],
+        [0.1275, 0.124],
+        [0.1435, 0.1435],
+        [0.1635, 0.15],
+        [0.1835, 0.1475],
+      ].map(([x, y]) => V(x, y, 0)),
+      false,
+      'centripetal',
+    ),
+    q = u => 0.0098 - 0.0056 * Math.min(1, u * 1.15) + 0.004 * Math.max(0, 1 - u * 9);
+  grid(
+    w,
+    'chrome',
+    20,
+    46,
+    (u, v) => {
+      const a = u * 2 * PI,
+        p = P.getPointAt(v),
+        t = P.getTangentAt(v),
+        r = q(v);
+      return [p.x - t.y * Math.cos(a) * r, p.y + t.x * Math.cos(a) * r, Math.sin(a) * r];
+    },
+    { ...o, tint: c, out: 1 },
+  );
+  const end = P.getTangentAt(1);
+  w.put('chrome', new THREE.TorusGeometry(0.0042, 0.0008, 8, 20), place(0.1835, 0.1475, 0, Math.asin(-end.y), PI / 2, 0), {
+    ...o,
+    tint: c,
+  });
+  w.put('dark', new THREE.CircleGeometry(0.0039, 16), place(0.1833, 0.1475, 0, Math.asin(-end.y), PI / 2, 0), { ...o, tint: '#2a1c12' });
+  // the handle: two arms of metal, and wood where the hand is
+  for (const [a, b] of [
+    [
+      [-0.058, 0.121],
+      [-0.102, 0.129],
+    ],
+    [
+      [-0.0725, 0.046],
+      [-0.104, 0.044],
+    ],
+  ])
+    w.tube(
+      'chrome',
+      [
+        [a[0], a[1], 0],
+        [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 0.003, 0],
+        [b[0], b[1], 0],
+      ],
+      0.0042,
+      { ...o, tint: c, seg: 10, rs: 10 },
+    );
+  w.tube(
+    'walnut',
+    [
+      [-0.097, 0.1315, 0],
+      [-0.113, 0.127, 0],
+      [-0.121, 0.108, 0],
+      [-0.1215, 0.082, 0],
+      [-0.1165, 0.056, 0],
+      [-0.101, 0.041, 0],
+    ],
+    0.0078,
+    { ...o, seg: 36, rs: 14 },
+  );
+  for (const p of [
+    [-0.097, 0.1315, 0],
+    [-0.101, 0.041, 0],
+  ])
+    w.sph('walnut', ...p, 0.0078, { ...o, ws: 14, hs: 10 });
+  w.steam(0.19, 0.147, 0, 0.09, 0.28, '#dfeaf4', 0.26);
 }
 function kitchen(w) {
   const X = 2.6,
@@ -762,73 +980,74 @@ function kitchen(w) {
   }
   const Y = 0.901;
   w.pivot.kettle = [2.62, Y, 1.02];
-  w.part('kettle', () =>
-    w.at(2.62, Y, 1.02, -2.14, () => {
-      w.cyl('dark', 0, 0, 0, 0.085, 0.09, 0.016, { seg: 32, tint: '#5a6472' });
-      w.lathe(
-        'chrome',
-        [
-          [0, 0.018],
-          [0.075, 0.018],
-          [0.08, 0.035],
-          [0.07, 0.12],
-          [0.046, 0.165],
-          [0.02, 0.172],
-          [0, 0.172],
-        ],
-        0,
-        0,
-        0,
-        { tint: '#e9c9a4', seg: 40 },
-      );
-      w.sph('dark', 0, 0.182, 0, 0.012, {});
-      w.tube(
-        'chrome',
-        [
-          [0.07, 0.075, 0],
-          [0.112, 0.1, 0],
-          [0.135, 0.15, 0],
-        ],
-        0.01,
-        { tint: '#e9c9a4', rs: 10 },
-      );
-      w.tube(
-        'dark',
-        [
-          [-0.055, 0.15, 0],
-          [-0.105, 0.165, 0],
-          [-0.115, 0.09, 0],
-          [-0.078, 0.055, 0],
-        ],
-        0.008,
-        { rs: 8, tint: '#5a6472' },
-      );
-      w.steam(0.14, 0.15, 0, 0.12, 0.36, '#dfeaf4', 0.34);
-    }),
-  );
-  for (const [x, z, c, r] of [
-    [2.44, 1.3, '#e9edf2', 0.4],
-    [2.52, 1.42, '#e8a23a', 2.2],
-  ])
+  // the warm plate stays where it is, the kettle can be lifted
+  w.at(2.62, Y, 1.02, -2.14, () => {
+    w.lathe(
+      'dark',
+      [
+        [0, 0],
+        [0.083, 0],
+        [0.086, 0.003],
+        [0.086, 0.011],
+        [0.081, 0.016],
+        [0, 0.016],
+      ],
+      0,
+      0,
+      0,
+      { seg: 44, tint: '#59616c' },
+    );
+    w.cyl('metal', 0, 0.016, 0, 0.073, 0.075, 0.0025, { seg: 44, tint: '#aab4c0' });
+    w.sph('led', 0.0862, 0.0072, 0.006, 0.0022, { tint: '#ffb23e', ws: 8, hs: 6, uv: [0.3, 0, 0.3, 0] });
+  });
+  w.part('kettle', () => w.at(2.62, Y, 1.02, -2.14, () => kettle(w)));
+  CUPS.forEach(([x, z, c, r], i) => {
     w.at(x, Y, z, r, () => {
       w.lathe(
         'gloss',
         [
-          [0, 0],
-          [0.028, 0],
-          [0.036, 0.008],
-          [0.038, 0.078],
-          [0.035, 0.078],
-          [0.033, 0.012],
-          [0, 0.01],
+          [0, 0.0015],
+          [0.0225, 0.0015],
+          [0.0235, 0],
+          [0.0255, 0],
+          [0.0262, 0.002],
+          [0.03, 0.0045],
+          [0.0345, 0.011],
+          [0.0362, 0.02],
+          [0.0372, 0.05],
+          [0.0378, 0.0765],
+          [0.0372, 0.0786],
+          [0.0361, 0.0791],
+          [0.0351, 0.0783],
+          [0.0346, 0.076],
+          [0.0338, 0.05],
+          [0.0328, 0.022],
+          [0.0305, 0.0145],
+          [0.026, 0.0118],
+          [0, 0.0112],
         ],
         0,
         0,
         0,
-        { tint: c, seg: 34 },
+        { tint: c, seg: 48 },
       );
-      ring(w, 'gloss', 0.046, 0.042, 0, 0.02, 0.0045, { tint: c, seg: 24 });
+      w.tube(
+        'gloss',
+        [
+          [0.0355, 0.0635, 0],
+          [0.0475, 0.0655, 0],
+          [0.0585, 0.057, 0],
+          [0.0605, 0.042, 0],
+          [0.0535, 0.028, 0],
+          [0.0435, 0.0215, 0],
+          [0.034, 0.0225, 0],
+        ],
+        0.0042,
+        { tint: c, seg: 34, rs: 10 },
+      );
     });
+    w.part(['steamA', 'steamB'][i], () => w.steam(x, Y + 0.07, z, 0.075, 0.24, '#dfeaf4', 0.3));
+  });
   w.at(2.6, Y, 1.68, 0, () => {
     w.lathe(
       'gloss',
@@ -862,72 +1081,9 @@ function kitchen(w) {
     rb(w, 'wood', 0, 0, 0, 1.0, 0.032, 0.2, 0.008, { tint: '#d6b088' });
     w.box('soft', 0, -0.006, 0.06, 0.9, 0.005, 0.01, { tint: '#ffd8a0' });
     w.panel(0, -0.012, 0.05, 0.85, 0.05, '#ffc880', 4.2, { rx: PI / 2 });
-    const jar = (x, c, h, r = 0.042) => {
-      w.lathe(
-        'gloss',
-        [
-          [0, 0.004],
-          [r * 0.9, 0.004],
-          [r * 0.92, h * 0.72],
-          [0, h * 0.72],
-        ],
-        x,
-        0.032,
-        0,
-        { tint: c, seg: 24 },
-      );
-      w.lathe(
-        'glass',
-        [
-          [0, 0],
-          [r, 0],
-          [r, h],
-          [r * 0.8, h + 0.008],
-        ],
-        x,
-        0.032,
-        0,
-        { seg: 28 },
-      );
-      w.cyl('wood', x, 0.032 + h, 0, r * 0.85, r * 0.85, 0.02, { tint: '#a8713f', seg: 24 });
-    };
-    jar(-0.38, '#5b3a24', 0.13);
-    jar(-0.27, '#9fb86a', 0.11);
-    jar(-0.16, '#e6cf9a', 0.15);
-    jar(-0.05, '#b5542f', 0.1);
-    w.lathe(
-      'gloss',
-      [
-        [0, 0],
-        [0.04, 0],
-        [0.052, 0.05],
-        [0.03, 0.1],
-        [0.034, 0.13],
-        [0.026, 0.13],
-        [0, 0.1],
-      ],
-      0.12,
-      0.032,
-      0,
-      { tint: '#e9edf2', seg: 28 },
-    );
-    leafy(w, 0.12, 0.15, 0, 9, 0.16, 0.04, G1, { t: 0.8 });
-    for (let i = 0; i < 3; i++)
-      w.lathe(
-        'gloss',
-        [
-          [0, 0],
-          [0.03, 0],
-          [0.05, 0.035],
-          [0.047, 0.036],
-          [0.027, 0.006],
-          [0, 0.005],
-        ],
-        0.33,
-        0.032 + i * 0.016,
-        0,
-        { tint: ['#e9edf2', '#6fa3c2', '#e9edf2'][i], seg: 30 },
-      );
+    for (let i = 0; i < 4; i++) w.at(-0.39 + i * 0.112, 0.032, 0, i * 1.3, () => thing(w, 'jar' + i));
+    w.at(0.13, 0.032, -0.01, 0.4, () => thing(w, 'vase'));
+    w.at(0.33, 0.032, 0, 0, () => thing(w, 'bowls'));
   });
   // helmet: the way out
   w.at(2.9, 1.52, 2.1, -PI / 2, () => {
@@ -967,147 +1123,50 @@ function garden(w) {
   });
   // three things that are kept alive: the skills
   dome(w, xc - 0.56, 0.995, Z - 0.02, 0.155, 0.46, () => {
-    stick(w, 'paint', [0, 0.04, 0], [0.01, 0.17, 0], 0.006, { tint: '#6fa552' });
-    leafy(w, 0.01, 0.15, 0, 4, 0.13, 0.075, G2, { t: 1.0, h: 1.2 });
-    w.sph('soft', 0.012, 0.235, 0, 0.016, { tint: '#fff2b8', ws: 14, hs: 10 });
-    w.halo(0.012, 0.235, 0, 0.16, '#ffe48a', 0.5);
+    w.at(0, 0, 0, PI, () => thing(w, 'eli3'));
+    w.sph('soft', -0.01, 0.207, 0.004, 0.0125, { tint: '#fff2b8', ws: 18, hs: 12 });
+    w.halo(-0.01, 0.207, 0.004, 0.16, '#ffe48a', 0.5);
   });
   dome(w, xc, 0.995, Z - 0.02, 0.175, 0.46, () => {
-    for (let i = 0; i < 5; i++) {
-      const a = i * 1.2566;
-      leafy(
-        w,
-        Math.sin(a) * 0.085,
-        0.048,
-        Math.cos(a) * 0.085,
-        6,
-        0.1,
-        0.034,
-        [G1, G2, G3, ['#c98ab8', '#e0a8cc', '#a86a98'], ['#d9a441', '#e8c06a', '#b9822c']][i],
-        { t: 0.7, a },
-      );
-    }
-    leafy(w, 0, 0.048, 0, 9, 0.24, 0.04, ['#e9edf2', '#cfd8de', '#b9c6cc'], { t: 0.42 });
+    w.at(0, 0, 0, PI, () => thing(w, 'crew'));
   });
   dome(w, xc + 0.56, 0.995, Z - 0.02, 0.165, 0.46, () => {
-    w.tube(
-      'wood',
-      [
-        [0, 0.04, 0],
-        [0.02, 0.09, 0.01],
-        [-0.025, 0.14, 0],
-        [0.015, 0.19, -0.01],
-        [0.02, 0.235, 0],
-      ],
-      0.011,
-      { tint: '#7d5232', rs: 8 },
-    );
-    w.tube(
-      'wood',
-      [
-        [-0.02, 0.13, 0],
-        [-0.07, 0.165, 0.01],
-      ],
-      0.006,
-      { tint: '#7d5232' },
-    );
-    for (const [x, y, z, r] of [
-      [0.02, 0.262, 0, 0.062],
-      [-0.075, 0.185, 0.01, 0.04],
-      [0.055, 0.215, 0.02, 0.036],
-    ])
-      w.put('leafm', blob([ell([x, y, z], [r, r * 0.55, r])], [], 0.01), null, { tint: '#5f9a52' });
+    w.at(0, 0, 0, PI, () => thing(w, 'bonsai'));
   });
+  for (let i = 0; i < 6; i++)
+    w.at(X0 + 0.18 + (i * (L - 0.36)) / 5, 1.6545, Z, PI + [0.3, 0, 0.5, 0.1, 0, -0.4][i], () => thing(w, 'rack' + i));
+  w.at(xc, 0.3345, Z, PI, () => thing(w, 'tray'));
   const r = rng(31);
-  for (let i = 0; i < 6; i++) {
-    const x = X0 + 0.18 + (i * (L - 0.36)) / 5;
-    w.lathe(
-      'gloss',
-      [
-        [0, 0],
-        [0.045, 0],
-        [0.06, 0.085],
-        [0.052, 0.085],
-        [0, 0.07],
-      ],
-      x,
-      1.655,
-      Z,
-      { tint: ['#d8643c', '#e9edf2', '#e8a23a', '#6fa3c2', '#e9edf2', '#d8643c'][i], seg: 24 },
-    );
-    leafy(w, x, 1.72, Z, 11, 0.16 + r() * 0.1, 0.045, [G1, G3, G2][i % 3], { t: 0.55 + r() * 0.8, a: i });
-  }
-  rb(w, 'paint', xc, 0.335, Z, L - 0.1, 0.1, 0.3, 0.015, { tint: '#e9edf2' });
-  flat(w, 'stone', X0 + 0.08, X1 - 0.08, 0.43, Z - 0.13, Z + 0.13, { nu: 20, nv: 4, tint: '#5a463a' });
   for (let i = 0; i < 9; i++)
     for (let j = 0; j < 2; j++)
-      leafy(
-        w,
-        X0 + 0.16 + (i * (L - 0.32)) / 8,
-        0.43,
-        Z - 0.06 + j * 0.12,
-        7,
-        0.12 + r() * 0.05,
-        0.055,
-        i % 3 === 2 ? ['#b5542f', '#8f3f3f', '#c97a5a'] : G2,
-        { t: 0.9, a: i + j * 2 },
+      w.at(
+        X0 + 0.16 + (i * (L - 0.32)) / 8 + (j - 0.5) * 0.05,
+        0.428,
+        Z - 0.068 + j * 0.136,
+        r() * 6,
+        () => thing(w, 'salad' + ((i + j) % 3)),
+        {
+          s: 0.88 + r() * 0.24,
+        },
       );
 }
 function music(w) {
   const X = 0.92,
     Z = 4.05,
     L = 1.62;
-  for (const s of [-1, 1])
-    for (const z of [-0.18, 0.18])
-      stick(w, 'wood', [X + s * (L / 2 - 0.1), 0, Z + z], [X + s * (L / 2 - 0.14), 0.16, Z + z * 0.9], 0.017, { tint: '#a8713f' });
-  rb(w, 'wood', X, 0.15, Z, L, 0.46, 0.5, 0.012, { tint: '#c08a58', rs: 3 });
-  for (let i = 0; i < 3; i++) {
-    const x = X - L / 3 + (i * L) / 3;
-    grid(w, 'slat', 6, 6, (u, v) => [x + (u - 0.5) * (L / 3 - 0.05), 0.19 + v * 0.38, Z - 0.252], {
-      out: 1,
-      uvs: (u, v) => [u * 0.9, v * 0.6],
-      tint: '#e9c79c',
-    });
-    w.sph('metal', x + 0.19, 0.4, Z - 0.262, 0.011, { tint: '#d9a441', ws: 10, hs: 8 });
-  }
-  slab(w, 'wood', X, 0.605, Z, L + 0.02, 0.022, 0.52, 0.008, { tint: '#d9a878', step: 0.03 });
+  w.at(X, 0, Z, PI, () => thing(w, 'sideboard', { wood: '#dcae7c' }));
   const Y = 0.628;
-  w.at(X - 0.4, Y, Z, 0, () => {
-    rb(w, 'wood', 0, 0.012, 0, 0.46, 0.06, 0.36, 0.012, { tint: '#8a5f3c', rs: 3 });
-    rb(w, 'gloss', 0, 0.07, 0, 0.45, 0.008, 0.35, 0.004, { tint: '#e9e4da' });
-    for (const [x, z] of [
-      [-0.19, -0.14],
-      [0.19, -0.14],
-      [-0.19, 0.14],
-      [0.19, 0.14],
-    ])
-      w.cyl('dark', x, 0, z, 0.02, 0.022, 0.014, { seg: 16 });
-    w.at(0.165, 0.078, 0.1, 0, () => {
-      w.cyl('metal', 0, 0, 0, 0.024, 0.026, 0.03, { tint: '#aab4c0', seg: 24 });
-    });
-    w.at(0.16, 0.078, -0.12, 0, () => w.cyl('eye', 0, 0, 0, 0.006, 0.006, 0.004, { tint: '#ff8a5a', seg: 12 }));
+  w.at(X - 0.4, Y, Z, PI, () => {
+    thing(w, 'turntable');
+    w.at(0.183, 0.0815, 0.142, 0, () => w.cyl('eye', 0, 0, 0, 0.0016, 0.0016, 0.0006, { tint: '#ff8a5a', seg: 10 }));
   });
-  const dx = X - 0.455,
-    dy = Y + 0.08;
+  const dx = X - 0.345,
+    dy = Y + 0.077;
   w.pivot.disc = [dx, dy, Z];
-  w.pivot.arm = [X - 0.235, Y + 0.112, Z + 0.1];
+  w.pivot.arm = [X - 0.565, dy + 0.0335, Z + 0.1];
   w.part('disc', () => {
-    w.cyl('metal', dx, dy, Z, 0.15, 0.152, 0.01, { tint: '#aab4c0', seg: 56 });
-    w.lathe(
-      'gloss',
-      [
-        [0, 0.0135],
-        [0.045, 0.0135],
-        [0.0455, 0.013],
-        [0.146, 0.013],
-        [0.147, 0.011],
-      ],
-      dx,
-      dy,
-      Z,
-      { tint: '#15161b', seg: 64 },
-    );
-    w.put('print', new THREE.CircleGeometry(0.047, 36), place(dx, dy + 0.0142, Z, -PI / 2), {
+    w.at(dx, dy, Z, 0, () => thing(w, 'platter'));
+    w.put('print', new THREE.CircleGeometry(0.047, 36), place(dx, dy + 0.0138, Z, -PI / 2, PI), {
       tint: '#ffffff',
       uv: pic(w, 220, 220, (g, a) => {
         g.fillStyle = '#e2742c';
@@ -1125,31 +1184,10 @@ function music(w) {
       }),
     });
   });
-  w.part('arm', () => {
-    stick(w, 'metal', [X - 0.235, Y + 0.112, Z + 0.1], [X - 0.275, Y + 0.104, Z - 0.115], 0.0045, { tint: '#d8dee6', seg: 10 });
-    rb(w, 'dark', X - 0.278, Y + 0.096, Z - 0.128, 0.018, 0.012, 0.032, 0.003, {});
-    w.cyl('metal', X - 0.228, Y + 0.1, Z + 0.135, 0.014, 0.014, 0.024, { tint: '#8b97a8', seg: 18 });
-  });
-  for (const s of [0, 1])
-    w.at(X + 0.22 + s * 0.36, Y, Z + 0.04, s ? 0.16 : -0.1, () => {
-      rb(w, 'wood', 0, 0, 0, 0.2, 0.31, 0.2, 0.01, { tint: '#8a5f3c', rs: 3 });
-      rb(w, 'dark', 0, 0.012, -0.1, 0.18, 0.286, 0.006, 0.004, { tint: '#39414d' });
-      w.at(0, 0.105, -0.104, PI, () => {
-        ring(w, 'dark', 0, 0, 0, 0.064, 0.008, { seg: 36, tint: '#6a7482' });
-        w.put('gloss', new THREE.SphereGeometry(0.06, 28, 8, 0, 2 * PI, 0, 0.9), place(0, 0, -0.034, PI / 2), { tint: '#d9a441' });
-      });
-      w.at(0, 0.232, -0.104, PI, () => {
-        ring(w, 'dark', 0, 0, 0, 0.026, 0.005, { seg: 28, tint: '#6a7482' });
-        w.sph('gloss', 0, 0, -0.004, 0.018, { tint: '#d9a441', ws: 16, hs: 12 });
-      });
-    });
+  w.part('arm', () => w.at(...w.pivot.arm, PI, () => thing(w, 'tonearm')));
+  for (const s of [0, 1]) w.at(X + 0.22 + s * 0.36, Y, Z + 0.04, PI + (s ? 0.16 : -0.1), () => thing(w, 'speaker'));
   // records standing in a box on the floor
-  w.at(0.02, 0, 3.86, 0.18, () => {
-    rb(w, 'wood', 0, 0, 0, 0.36, 0.2, 0.3, 0.008, { tint: '#d9b083' });
-    ['#d8643c', '#2f6a94', '#e9dcc4', '#e8a23a', '#3f8f88', '#5a5f9c', '#e9edf2'].forEach((c, i) =>
-      rb(w, 'paint', 0, 0.06, -0.11 + i * 0.035, 0.3, 0.3, 0.006, 0.001, { tint: c, rx: -0.06 - i * 0.02, rs: 1 }),
-    );
-  });
+  w.at(0.0, 0, 3.86, PI + 0.18, () => thing(w, 'crate'));
   // three patches for three finished courses, a clock, a drawn chart of the sky
   const patch = (x, y, c, c2, t1, t2, art) => {
     w.at(x, y, 4.335, PI, () => {
@@ -1571,113 +1609,27 @@ function door(w) {
     rb(w, 'gloss', 0, -0.018, 0.01, 0.03, 0.042, 0.016, 0.005, { tint: '#d9a441', rx: -0.2 });
     w.sph('eye', 0, 0.04, 0.01, 0.004, { tint: '#ffb45a', ws: 8, hs: 6 });
   });
-  w.at(2.62, 0, 3.7, 0, () => {
-    w.lathe(
-      'gloss',
-      [
-        [0, 0],
-        [0.062, 0],
-        [0.066, 0.02],
-        [0.066, 0.34],
-        [0.03, 0.41],
-        [0.022, 0.43],
-        [0, 0.43],
-      ],
-      0,
-      0,
-      0,
-      { tint: '#cf3a26', seg: 30 },
-    );
-    w.cyl('dark', 0, 0.43, 0, 0.02, 0.02, 0.05, { seg: 14 });
-    w.tube(
-      'dark',
-      [
-        [0, 0.46, 0],
-        [-0.07, 0.44, 0.02],
-        [-0.085, 0.3, 0.02],
-        [-0.075, 0.18, 0.01],
-      ],
-      0.008,
-      { rs: 8 },
-    );
-  });
+  w.at(2.62, 0, 3.7, PI + 0.75, () => thing(w, 'extinguisher'));
   gear(w);
 }
 // what you wear outside, hung up and put away: a pack, gloves, boots
 function gear(w) {
   w.at(2.24, 1.12, 4.24, PI, () => {
-    rb(w, 'wood', 0, 0.6, 0.06, 0.84, 0.1, 0.024, 0.008, { tint: '#a8713f' });
-    for (const x of [-0.32, 0, 0.32]) stick(w, 'metal', [x, 0.64, 0.06], [x, 0.665, -0.02 + 0.15], 0.01, { tint: '#d9a441' });
-    rb(w, 'gloss', -0.02, -0.02, 0.13, 0.4, 0.58, 0.17, 0.05, { tint: '#eceef0', rs: 4 });
-    rb(w, 'gloss', -0.02, 0.06, 0.225, 0.28, 0.2, 0.035, 0.015, { tint: '#d9dee4', rs: 3 });
-    for (let i = 0; i < 4; i++)
-      w.sph(i < 2 ? 'eye' : 'gloss', -0.09 + i * 0.045, 0.3, 0.243, 0.009, {
-        tint: ['#7dffb0', '#ffc45a', '#d8643c', '#2f6a94'][i],
-        ws: 10,
-        hs: 8,
-      });
-    rb(w, 'gloss', -0.02, 0.36, 0.222, 0.3, 0.035, 0.012, 0.005, { tint: '#e2742c' });
-    w.tube(
-      'dark',
-      [
-        [-0.2, 0.46, 0.16],
-        [-0.27, 0.6, 0.14],
-        [-0.12, 0.67, 0.12],
-        [-0.02, 0.6, 0.12],
-      ],
-      0.012,
-      { tint: '#8b97a8', rs: 8 },
-    );
-    for (const [x, r] of [
-      [0.31, 0.12],
-      [-0.36, -0.1],
-    ])
-      w.at(
-        x,
-        0.4,
-        0.11,
-        0,
-        () => {
-          w.put(
-            'knit',
-            blob(
-              [
-                ell([0, 0.04, 0], [0.052, 0.072, 0.032], 0.03),
-                cap([-0.03, -0.02, 0], [-0.036, -0.085, 0.008], 0.016, 0.014, 0.02),
-                cap([-0.01, -0.03, 0], [-0.012, -0.105, 0.01], 0.016, 0.014, 0.02),
-                cap([0.012, -0.03, 0], [0.014, -0.1, 0.01], 0.016, 0.014, 0.02),
-                cap([0.032, -0.02, 0], [0.038, -0.08, 0.008], 0.015, 0.013, 0.02),
-                cap([0.045, 0.04, 0.01], [0.078, -0.01, 0.022], 0.017, 0.015, 0.02),
-              ],
-              [],
-              0.0085,
-            ),
-            null,
-            { tint: '#eceef0' },
-          );
-          ring(w, 'gloss', 0, 0.115, 0, 0.046, 0.012, { rx: PI / 2, tint: '#e2742c', seg: 26 });
-          w.cyl('gloss', 0, 0.12, 0, 0.05, 0.046, 0.055, { seg: 26, tint: '#eceef0', open: true });
-        },
-        { rz: r },
-      );
-  });
-  rb(w, 'cloth', 2.2, 0.001, 3.86, 0.62, 0.014, 0.4, 0.006, { tint: '#3f5a74' });
-  for (const s of [-1, 1])
-    w.at(2.2 + s * 0.13, 0.015, 3.86, PI + s * 0.1, () => {
-      w.put(
-        'gloss',
-        blob(
-          [ell([0, 0.055, 0.05], [0.066, 0.058, 0.118], 0.05), cap([0, 0.08, -0.045], [0, 0.27, -0.055], 0.062, 0.068, 0.05)],
-          [half([0, 1, 0], 0.012, 0.01), half([0, -1, 0], -0.275, 0.01)],
-          0.012,
-        ),
-        null,
-        { tint: '#eceef0' },
-      );
-      w.put('dark', new THREE.CircleGeometry(0.062, 24), place(0, 0.272, -0.054, -PI / 2), { tint: '#39414d' });
-      ring(w, 'gloss', 0, 0.262, -0.054, 0.07, 0.011, { rx: PI / 2, tint: '#e2742c', seg: 28 });
-      rb(w, 'dark', 0, -0.004, 0.022, 0.125, 0.026, 0.262, 0.012, { tint: '#5a6472', rs: 3 });
+    w.at(0, 0.6, 0.06, 0, () => thing(w, 'rail'));
+    w.at(-0.02, 0.322, 0.156, 0, () => {
+      thing(w, 'backpack');
+      for (let i = 0; i < 4; i++)
+        w.sph(i < 2 ? 'eye' : 'gloss', -0.084 + i * 0.022, -0.012, 0.1135, 0.0052, {
+          tint: ['#7dffb0', '#ffc45a', '#d8643c', '#2f6a94'][i],
+          ws: 12,
+          hs: 8,
+        });
     });
+    w.at(0.32, 0.655, 0.118, 0.1, () => thing(w, 'gloveL'));
+    w.at(-0.36, 0.655, 0.118, -0.1, () => thing(w, 'gloveL', { turned: true }));
+  });
+  w.at(2.2, 0.0012, 3.86, PI, () => thing(w, 'mat'));
+  for (const s of [-1, 1]) w.at(2.2 + s * 0.13, 0.0105, 3.83, PI + s * 0.05, () => thing(w, 'bootL', { turned: s > 0 }));
 }
 function rugMap() {
   const c = document.createElement('canvas');

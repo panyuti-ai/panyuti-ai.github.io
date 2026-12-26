@@ -545,23 +545,6 @@ export function boot(w, o = {}) {
     );
   }
 }
-export function laptop(w, o = {}) {
-  rb(w, 'metal', 0, 0, 0, 0.34, 0.014, 0.235, 0.006, { tint: '#c3ccd8' });
-  w.box('dark', 0, 0.0142, -0.018, 0.29, 0.0012, 0.105);
-  w.at(
-    0,
-    0.012,
-    -0.115,
-    0,
-    () => {
-      rb(w, 'metal', 0, 0, -0.004, 0.34, 0.225, 0.008, 0.004, { tint: '#c3ccd8' });
-      if (o.uv) w.card('scr', 0, 0.114, 0.0012, 0.318, 0.198, { uv: o.uv });
-      else w.card('lit', 0, 0.114, 0.0012, 0.318, 0.198, { tint: o.t || '#6fc4ff' });
-      w.panel(0, 0.114, 0.004, 0.3, 0.19, o.t || '#7fcaff', o.k || 3.0);
-    },
-    { rx: -0.24 },
-  );
-}
 export const code = (g, a, b, n = 11, bg = '#081626') => {
   g.fillStyle = bg;
   g.fillRect(0, 0, a, b);

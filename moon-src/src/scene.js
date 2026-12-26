@@ -21,7 +21,7 @@ const V = (...q) => new THREE.Vector3(...q),
 export const LAMPS = 14,
   NIGHT = 0.2;
 // the two slowest pieces do not need the ground, so they can be built while the ground is still being worked out
-export const early = { hw: () => house(2048), yw: () => yard(2048) };
+export const early = { yw: () => yard(2048), hw: () => house(2048) };
 export class Scene {
   constructor(cv, a, o = {}) {
     const j = this.jobs(cv, a, o);

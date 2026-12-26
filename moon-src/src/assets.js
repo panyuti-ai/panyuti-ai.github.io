@@ -17,9 +17,14 @@ import air from '../data/air.light';
 import mocha from '../data/mocha.pet';
 import dog from '../data/dog.pet';
 import suit from '../data/suit.pet';
+import shapes from '../data/things.pet';
+import colour from '../data/things.webp';
+import high from '../data/things-high.webp';
+import leaf from '../data/leaves.webp';
 import bigDay from '../data/earth-day-big.webp';
 import bigNight from '../data/earth-night-clouds-big.webp';
 import { loadImage } from './sky.js';
+import { fill, paint } from './things.js';
 const wait = ms => new Promise(r => setTimeout(r, ms));
 // one file, counted while it arrives. a bad connection gets two more tries
 async function grab(f, got) {
@@ -63,22 +68,28 @@ const maybe = (f, got) =>
     console.warn('This did not arrive, so the Moon does without it:', e?.message || e);
     return null;
   });
-const gather = async (step, alone) => {
+const gather = async (step, alone, ready) => {
   const list = [
       [milky, image],
       [day, image],
       [night, image],
       [water, image],
       [stars, plain],
+      // the house can be built as soon as these shapes are here
+      [shapes, (f, got) => open(f, got).then(fill).then(ready)],
+      [colour, image],
+      [high, image],
+      [leaf, image],
       ...[house, yard, lamp, field, helm, pod, pad].map(f => [f, open]),
       ...(alone ? [] : [suit, air, mocha, dog]).map(f => [f, maybe]),
     ],
     all = list.reduce((s, [f]) => s + (f.size || 0), 0) || 1;
   let n = 0;
-  const [a, b, c, d, s, h, y, l, f, w, p, q, you, light, ...pets] = await Promise.all(
+  const [a, b, c, d, s, , tc, th, tl, h, y, l, f, w, p, q, you, light, ...pets] = await Promise.all(
     list.map(([f, how]) => how(f, k => step(Math.min(1, (n += k) / all)))),
   );
   step(1);
+  paint({ colour: tc, high: th, leaf: tl });
   return {
     milky: a,
     day: b,
@@ -92,10 +103,16 @@ const gather = async (step, alone) => {
     pets: !alone && !!light && pets.every(Boolean) && { mocha: pets[0], dog: pets[1] },
   };
 };
-export const assets = (step = () => {}, alone) =>
-  gather(step, alone).catch(e => {
-    throw Object.assign(new Error('a file did not arrive', { cause: e }), { net: true });
-  });
+export const assets = (step = () => {}, alone) => {
+  let ready;
+  const shapes = new Promise(r => (ready = r)),
+    all = gather(step, alone, ready).catch(e => {
+      throw Object.assign(new Error('a file did not arrive', { cause: e }), { net: true });
+    });
+  // what has to be there before the house is built. when a file is missing, this says so too
+  all.shapes = Promise.race([shapes, all]);
+  return all;
+};
 // sharper pictures of the Earth for the telescope: inside the page, or as files next to it. only fetched when somebody looks
 export const bigEarth = () =>
   location.protocol === 'file:' && !document.getElementById('earth-day-big')

@@ -64,10 +64,12 @@ export class App {
       wait = this.ground(part('ground')),
       rest = () => this.pause();
     data.catch(() => {});
+    data.shapes.catch(() => {});
     await fonts;
     const pre = {};
     for (const [k, f] of Object.entries(early)) {
       await rest();
+      if (k === 'hw') await data.shapes;
       pre[k] = f();
     }
     const a = (this.assets = await data);
@@ -1165,7 +1167,7 @@ export class App {
       }
     }
     if (k === 'land') {
-      S.fx('land');
+      S.fx(v.soft ? 'bed' : 'land');
       if (out && v.h > 2.45) this.done('jump', `${v.h.toFixed(2)} m`);
     }
     this.outside?.event?.(k, v);

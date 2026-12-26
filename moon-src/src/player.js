@@ -23,7 +23,12 @@ export const ROOM = [
     [-0.2, 0.22, 3.68, 4.1],
     [1.86, 2.95, 3.64, 4.35],
   ],
-  ROOMC = [[2.1, -0.05, 0.52]];
+  ROOMC = [[2.1, -0.05, 0.52]],
+  // the only furniture you may stand on. how high it is, and from which height on it carries you instead of being in the way
+  BED = { at: ROOM[1], top: 0.59, from: 0.25 };
+const onBed = (x, z) => x > BED.at[0] && x < BED.at[1] + 0.08 && z > BED.at[2] - 0.08 && z < BED.at[3] + 0.08,
+  // how high your eyes may be: the ceiling comes down towards the sides
+  ceiling = x => Math.min(3.2, 1.6 + 1.86 * (1 - Math.min(1, (Math.abs(x) + 0.12) / H.hx) ** (2 / 0.6)) ** 0.3);
 export class Player {
   constructor(sc, cine, o = {}) {
     this.sc = sc;
@@ -130,7 +135,7 @@ export class Player {
   }
   // the height your boots would rest on. y: where they are now, so that roofs only count from above
   floor(x, z, y = -9) {
-    if (this.area !== 'out') return 0;
+    if (this.area !== 'out') return this.area === 'room' && y > BED.from && onBed(x, z) ? BED.top : 0;
     let h = this.ter.height(x, z);
     const b = L.x1 + 0.02;
     if (Math.abs(z - D.z) < 0.86 && x > b - 0.1 && x < b + 1.86) h = Math.max(h, x < b + 1.5 ? 0 : -0.12);
@@ -147,12 +152,15 @@ export class Player {
     if (this.area === 'room') {
       p.x = cl(p.x, -2.3, 2.34);
       p.z = cl(p.z, -0.9, 4.12);
-      for (const [a, b, c, d] of ROOM)
+      for (const box of ROOM) {
+        const [a, b, c, d] = box;
+        if (box === BED.at && (p.y > BED.from || this.slip)) continue;
         if (p.x > a - R && p.x < b + R && p.z > c - R && p.z < d + R) {
           const q = [p.x - a + R, b + R - p.x, p.z - c + R, d + R - p.z],
             m = q.indexOf(Math.min(...q));
           m === 0 ? (p.x = a - R) : m === 1 ? (p.x = b + R) : m === 2 ? (p.z = c - R) : (p.z = d + R);
         }
+      }
       for (const [x, z, r] of ROOMC) this.out(p, x, z, r);
       p.x = cl(p.x, -2.3, 2.34);
       p.z = cl(p.z, -0.12, 4.12);
@@ -282,6 +290,7 @@ export class Player {
     }
     p.x += v.x * dt;
     p.z += v.z * dt;
+    if (this.slip) this.down(p, v, dt);
     const bx = p.x,
       bz = p.z;
     this.push(p);
@@ -290,8 +299,8 @@ export class Player {
       v.x *= 0.5 + 0.5 * q;
       v.z *= 0.5 + 0.5 * q;
     }
-    if (this.area === 'room' && p.y + EYE > 3.2) {
-      p.y = 3.2 - EYE;
+    if (this.area === 'room' && p.y + EYE > ceiling(p.x)) {
+      p.y = ceiling(p.x) - EYE;
       v.y = Math.min(0, v.y);
     }
     const h = this.floor(p.x, p.z, p.y),
@@ -299,20 +308,28 @@ export class Player {
     this.odo += sp * dt;
     if (this.air) {
       if (p.y <= h && v.y <= 0) {
-        const hit = -v.y;
+        const hit = -v.y,
+          soft = this.area === 'room' && h > 0;
         p.y = h;
-        this.air = false;
+        this.air = this.slip = false;
         this.dipV -= Math.min(1.5, hit * 0.55);
-        if (this.big) this.on('land', { hit, h: this.peak });
-        this.big = false;
+        if (this.big) this.on('land', { hit, h: this.peak, soft });
         this.stepped(hit);
         v.y = 0;
         if (this.early > 0) this.jump(true);
+        else if (soft && this.big && hit > 1 && !this.calm) {
+          // the mattress gives some of it back
+          v.y = hit * 0.45;
+          this.air = true;
+          this.airT = 0;
+        }
+        if (!(this.hold > 0)) this.big = false;
       }
     } else {
       const fall = p.y - h;
       if (fall > 0.05 + sp * dt * 1.2) {
         this.air = true;
+        this.slip = this.area === 'room';
         this.big = false;
         this.hold = 0;
         v.y = 0;
@@ -336,6 +353,21 @@ export class Player {
       }
     }
     this.place(dt);
+  }
+  // over the edge of the bed: while you fall, you slide away from its side, and never back into it
+  down(p, v, dt) {
+    const [, b, c, d] = BED.at,
+      way = [
+        [b + R - p.x, 1, 0],
+        [p.z - c + R, 0, -1],
+        [d + R - p.z, 0, 1],
+      ].sort((q, r) => q[0] - r[0])[0],
+      [far, x, z] = way;
+    if (far <= 0) return;
+    const out = v.x * x + v.z * z,
+      more = Math.min(far, Math.max(0, 0.7 - out) * dt);
+    p.x += x * more;
+    p.z += z * more;
   }
   stepped(hit) {
     this.foot ^= 1;
@@ -441,7 +473,7 @@ export class Player {
     this.mode = 'walk';
     this.range = null;
     this.vel.set(0, 0, 0);
-    this.air = false;
+    this.air = this.slip = false;
     this.goal = null;
     this.pos.set(x, 0, z);
     this.push(this.pos);

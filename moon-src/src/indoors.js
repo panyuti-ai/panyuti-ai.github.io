@@ -7,6 +7,7 @@ import { RECORDS } from './sound.js';
 import { store, esc } from './ui.js';
 import { ease } from './cine.js';
 import { wrap } from './moves.js';
+import { Globe, Tea } from './real.js';
 const PI = Math.PI,
   V = (...q) => new THREE.Vector3(...q);
 export const taipei = (o = { hour: '2-digit', minute: '2-digit', hour12: false }) =>
@@ -21,8 +22,8 @@ export class Indoors {
     this.spin = 0;
     this.arm = 0;
     this.eggA = [0, 0];
-    this.snowT = 9;
-    this.pourT = 9;
+    this.ball = new Globe(a);
+    this.pot = new Tea(a);
     const room = (id, at, label, act, o = {}) => ({ id, at, label, act, area: 'room', r: 0.16, near: 9, far: 9, ...o });
     const plate =
       (id, view, panel, o = {}) =>
@@ -60,7 +61,7 @@ export class Indoors {
         { star: 0.06 },
       ),
       room('sticky', [0.27, 0.88, -0.46], 'Read me', () => a.todo(), { r: 0.07 }),
-      room('globe', [0.93, 0.96, -0.8], 'Shake me', () => this.shake(), { r: 0.09 }),
+      room('globe', [0.93, 1.03, -0.8], 'Shake me', () => this.shake(), { r: 0.09 }),
       room(
         'lantern',
         [1.42, 1.06, -0.8],
@@ -170,39 +171,6 @@ export class Indoors {
       ['c', '$ '],
     ];
     this.screen();
-    // snow in the glass ball, tea in the air
-    const n = 70,
-      g = new THREE.BufferGeometry();
-    this.fl = new Float32Array(n * 3);
-    this.fv = Array.from({ length: n }, () => ({
-      a: Math.random() * 7,
-      r: Math.random() ** 0.5 * 0.042,
-      y: Math.random() * 0.08,
-      s: 0.5 + Math.random(),
-    }));
-    g.setAttribute('position', new THREE.BufferAttribute(this.fl, 3));
-    const dots = (geo, size, col) => {
-      const m = new THREE.Points(
-        geo,
-        new THREE.ShaderMaterial({
-          uniforms: { warm: a.sc.S.warm, px: a.sc.sky.px },
-          transparent: true,
-          depthWrite: false,
-          vertexShader: `uniform float px; void main(){ vec4 m=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*m; gl_PointSize=${size.toFixed(4)}*900.*px*projectionMatrix[1][1]/max(-m.z,.05); }`,
-          fragmentShader: `uniform float warm; void main(){ float d=length(gl_PointCoord-.5); if(d>.5) discard; gl_FragColor=vec4(${col}*(.35+.65*warm),(1.-smoothstep(.3,.5,d))); }`,
-        }),
-      );
-      m.frustumCulled = false;
-      m.renderOrder = 2;
-      a.sc.scene.add(m);
-      return m;
-    };
-    this.snow = dots(g, 0.0022, 'vec3(.95,.97,1.)');
-    const k = 40,
-      tg = new THREE.BufferGeometry();
-    this.td = new Float32Array(k * 3).fill(-9);
-    tg.setAttribute('position', new THREE.BufferAttribute(this.td, 3));
-    this.tea2 = dots(tg, 0.0075, 'vec3(.55,.30,.12)');
     this.how.put();
     this.clock();
   }
@@ -280,7 +248,7 @@ export class Indoors {
     if (!v) this.a.ui.say('Look up. Your eyes need a moment.', 4);
   }
   shake() {
-    this.snowT = 0;
+    if (!this.ball.shake()) return;
     this.a.snd.fx('shake');
     this.a.ui.say('Taiwan, in a glass ball. It never snows in Taipei, except in here.', 5);
   }
@@ -292,8 +260,7 @@ export class Indoors {
     a.secret('wave');
   }
   tea() {
-    if (this.pourT < 6) return;
-    this.pourT = 0;
+    if (!this.pot.make()) return;
     this.a.snd.fx('pour');
     this.a.ui.say('Everything weighs one sixth here. Even tea takes its time.', 6);
   }
@@ -393,7 +360,7 @@ export class Indoors {
     this.spin += dt * 3.49 * (this.sp = (this.sp || 0) + ((on ? 1 : 0) - (this.sp || 0)) * (1 - Math.exp(-dt * 2)));
     this.arm += ((on ? 1 : 0) - this.arm) * (1 - Math.exp(-dt * 3));
     h.turn('disc', [0, -this.spin, 0]);
-    h.turn('arm', [0, this.arm * 0.42, 0]);
+    h.turn('arm', [0, -this.arm * 0.42, 0]);
     // the chair hangs, so it moves
     const s = a.P.seat?.kind === 'egg' ? 1 : 0.25;
     this.eggS = (this.eggS || 0.25) + (s - (this.eggS || 0.25)) * dt * 0.6;
@@ -418,43 +385,9 @@ export class Indoors {
     const up = b.acting(dt, a.P.g);
     b.y = 0.862 + Math.min(0.3, up * 0.5);
     b.put();
-    if (this.snowT < 14 || !this.snowed) {
-      this.snowed = 1;
-      this.snowT += dt;
-      const k = Math.max(0, 1 - this.snowT / 13);
-      this.fv.forEach((f, i) => {
-        f.y -= dt * 0.01 * f.s;
-        if (f.y < 0) f.y = k > 0.05 ? 0.07 + Math.random() * 0.025 : 0;
-        const q = Math.min(f.r, Math.sqrt(Math.max(0, 0.05 ** 2 - (f.y - 0.037) ** 2))),
-          an = f.a + this.snowT * 0.5 * f.s * k;
-        this.fl[i * 3] = 0.93 + Math.cos(an) * q;
-        this.fl[i * 3 + 1] = 0.862 + 0.048 + f.y;
-        this.fl[i * 3 + 2] = -0.8 + Math.sin(an) * q;
-      });
-      this.snow.geometry.attributes.position.needsUpdate = true;
-      const sh = this.snowT < 0.7 && !a.P.calm ? Math.sin(this.snowT * 34) * 0.1 * (1 - this.snowT / 0.7) : 0;
-      h.turn('globe', [0, 0, sh], [0, this.snowT < 0.7 ? Math.sin((this.snowT / 0.7) * PI) * 0.05 : 0, 0]);
-    }
-    if (this.pourT < 7) {
-      this.pourT += dt;
-      const T = this.pourT,
-        ti = ease.soft(Math.min(1, Math.max(0, Math.min(T / 0.7, (4.4 - T) / 0.7))));
-      h.turn(
-        'kettle',
-        [-0.3 * ti * 0.54, 0, -0.3 * ti * 0.84].map(x => (a.P.calm ? 0 : x)),
-      );
-      for (let i = 0; i < 40; i++) {
-        const q = T - 0.7 - i * 0.075,
-          o = i * 3,
-          y = 1.056 + 0.25 * q - 0.5 * Math.min(4, a.P.g) * q * q;
-        if (q > 0 && y > 0.97) {
-          this.td[o] = 2.547 - q * 0.215 + Math.sin(i * 9) * 0.0015;
-          this.td[o + 1] = y;
-          this.td[o + 2] = 1.133 + q * 0.335 + Math.cos(i * 7) * 0.0015;
-        } else this.td[o + 1] = -9;
-      }
-      this.tea2.geometry.attributes.position.needsUpdate = true;
-    }
+    this.ball.step(dt);
+    this.pot.step(dt);
+    h.mats.led.uniforms.still.value = a.P.calm ? 1 : 0;
     const m = Math.floor(t * 1.4);
     if (m !== this.bl) {
       this.bl = m;

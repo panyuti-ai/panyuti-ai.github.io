@@ -2,7 +2,7 @@
 
 The source of [panyuti-ai.github.io](https://panyuti-ai.github.io), a small house on the Moon that you walk through yourself.
 
-There are no bought or downloaded 3D models in here. The shapes, their surfaces and the sounds are made by the code in `src/`, and [three.js](https://threejs.org) draws them. The two animals and your space suit are made by the code in `pets/` and `suit/`, in [Blender](https://www.blender.org). Only the pictures of the Earth and the Milky Way, the places of the stars and the letters come from somewhere else, see [`src/licenses.txt`](src/licenses.txt).
+There are no bought or downloaded 3D models in here. The shapes, their surfaces and the sounds are made by the code in `src/`, and [three.js](https://threejs.org) draws them. The two animals and your space suit are made by the code in `pets/` and `suit/`, and the laptop, the plants, the record player and the other small things in the house by the code in `things/`, in [Blender](https://www.blender.org). Only the pictures of the Earth and the Milky Way, the places of the stars and the letters come from somewhere else, see [`src/licenses.txt`](src/licenses.txt).
 
 ## Add a fix
 
@@ -47,6 +47,8 @@ The tests also need [Playwright](https://playwright.dev) with its Chromium.
 | --- | --- |
 | `src/data.js` | every sentence that is not about a fix |
 | `src/house.js`, `yard.js`, `field.js`, `pods.js`, `me.js`, `land.js` | the shapes |
+| `src/real.js`, `rack.js` | the things you look at from very near: tea, the glass ball, bubble tea, the very small data centre |
+| `src/things.js` | the small things that were made in Blender |
 | `src/ground.js`, `terrain.js`, `sky.js`, `stage.js` | craters, stars, the Earth, light and shadow |
 | `src/player.js`, `mouse.js`, `outdoors.js`, `rover.js`, `games.js`, `helm.js`, `stars.js` | walking and the things to do |
 | `src/pets.js`, `pet.js`, `moves.js`, `fur.js`, `looks.js` | Mocha and the puppy: who comes along, what they do, how they move, their fur |
@@ -61,4 +63,5 @@ The tests also need [Playwright](https://playwright.dev) with its Chromium.
 | `light/` | works that light out again. Only needed after a shape or a lamp has moved |
 | `pets/` | makes the two animals in Blender. Only needed to change how they are built |
 | `suit/` | makes your space suit in Blender, with real folds in its cloth. Only needed to change how it is built |
+| `things/` | makes the small things in the house in Blender, and paints them. Only needed to change how they look. After that, work out the light again |
 | `test/` | the tests |

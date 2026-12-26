@@ -1,6 +1,6 @@
 // Quiet places: water, rock, fire, mist, and the few things that belong to the person who lives there.
 import { PI, V, place, THREE, rng, rb, rod, ring, pipe, txt, pic, SKY, NOISE, FOG, canvas } from './kit.js';
-import { base as meBase, blob, ell, cap, half, grp, bot, slipper, laptop } from './me.js';
+import { base as meBase, blob, ell, cap, half, grp, bot, slipper } from './me.js';
 const hs = (x, y, z) => {
     let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1440662683);
     h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -171,17 +171,38 @@ export const lantern = (w, s = 1, o = {}) =>
     0,
     () => {
       const c = o.c || '#ffb65c';
-      w.cyl('dark', 0, 0, 0, 0.07, 0.08, 0.022, { seg: 24, tint: '#7a8290' });
+      // from very near: rounder, and with more points for the light
+      if (o.fine)
+        w.lathe(
+          'dark',
+          [
+            [0.082, 0],
+            [0.0828, 0.002],
+            [0.0815, 0.006],
+            [0.077, 0.0145],
+            [0.0735, 0.0195],
+            [0.0705, 0.0218],
+            [0.06, 0.0222],
+            [0.045, 0.0222],
+            [0.03, 0.0222],
+          ],
+          0,
+          0,
+          0,
+          { seg: 56, tint: '#7a8290' },
+        );
+      else w.cyl('dark', 0, 0, 0, 0.07, 0.08, 0.022, { seg: 24, tint: '#7a8290' });
       w.cyl('q', 0, 0.04, 0, 0.03, 0.036, 0.1, { seg: 20, tint: c });
       w.cyl('glass', 0, 0.024, 0, 0.06, 0.06, 0.15, { seg: 24, open: true });
       for (let i = 0; i < 4; i++)
         w.cyl('dark', Math.sin((i * PI) / 2 + 0.78) * 0.064, 0.022, Math.cos((i * PI) / 2 + 0.78) * 0.064, 0.004, 0.004, 0.152, {
-          seg: 6,
+          seg: o.fine ? 10 : 6,
+          hs: o.fine ? 10 : 1,
           tint: '#7a8290',
         });
       w.cyl('dark', 0, 0.174, 0, 0.04, 0.076, 0.04, { seg: 24, tint: '#7a8290' });
       ring(w, 'dark', 0, 0.235, 0, 0.045, 0.0045, { tint: '#7a8290' });
-      w.halo(0, 0.09, 0, 0.42 * s, c, 0.75);
+      w.halo(0, 0.09, 0, 0.42 * s, c, 0.75, o.fine ? 0.24 : undefined);
       w.lamp(0, 0.1, 0, c, (o.k ?? 0.16) * s * s, 0.045);
     },
     { s },
@@ -209,48 +230,7 @@ export const cup = (w, x, y, z, c = '#e9eef2', o = {}) => {
   w.cyl('gloss', x, y + 0.071, z, 0.0358, 0.0358, 0.002, { tint: o.t || '#8a5a1e', seg: 20 });
   if (o.steam !== 0) w.steam(x, y + 0.075, z, 0.13, 0.3, '#dfeaf4', 0.3);
 };
-export const plant = (w, x, y, z, s = 1, o = {}) =>
-  w.at(
-    x,
-    y,
-    z,
-    o.ry || 0,
-    () => {
-      w.lathe(
-        'paint',
-        [
-          [0, 0],
-          [0.085, 0],
-          [0.115, 0.17],
-          [0.105, 0.17],
-          [0.095, 0.15],
-          [0, 0.15],
-        ],
-        0,
-        0,
-        0,
-        { tint: o.c || '#d8dde2', seg: 24 },
-      );
-      for (let i = 0; i < (o.n || 15); i++) {
-        const a = i * 2.4,
-          t = 0.25 + (i % 5) * 0.17,
-          l = 0.34 + (i % 4) * 0.08;
-        w.quad('paint', [-0.035, 0, 0], [0.035, 0, 0], [0.035, 1, 0], [-0.035, 1, 0], {
-          nu: 2,
-          nv: 8,
-          two: true,
-          tint: ['#3f8f6a', '#57a880', '#2f7a5c'][i % 3],
-          bend: (p, u, v) => {
-            const wd = (u - 0.5) * 0.085 * Math.sin(Math.min(1, v * 1.04 + 0.06) * PI) ** 0.7,
-              r = Math.sin(t * v * 1.6) * l * 0.9,
-              h = 0.13 + Math.cos(t * v * 1.5) * v * l;
-            return V(Math.sin(a) * r + Math.cos(a) * wd, h - Math.abs(u - 0.5) * 0.02, Math.cos(a) * r - Math.sin(a) * wd);
-          },
-        });
-      }
-    },
-    { s },
-  );
+
 export const telescope = (w, o = {}) => {
   for (let i = 0; i < 3; i++) {
     const a = i * 2.094 + 0.4;
@@ -411,26 +391,6 @@ export const shelf = (w, n, W, seed = 1) => {
     w.panel(0, y - 0.012, 0.08, W - 0.15, 0.05, '#ffc880', 5, { rx: PI / 2 });
   }
 };
-// what is on the screen: the person says hello
-export const hello = w =>
-  pic(w, 640, 400, (g, a, b) => {
-    const k = g.createLinearGradient(0, 0, 0, b);
-    k.addColorStop(0, '#0c2440');
-    k.addColorStop(1, '#071526');
-    g.fillStyle = k;
-    g.fillRect(0, 0, a, b);
-    const l = (s, y, c, q = 40) => txt(g, s, 40, y, q, c, { a: 'left', w: 600 });
-    l('$ whoami', 62, '#7fd0ff');
-    l('yu-ting pan', 122, '#ffffff', 54);
-    l('$ ls curious/', 206, '#7fd0ff');
-    l('networks  kubernetes', 260, '#ffd48a', 36);
-    l('ai-agents  ???', 308, '#ffd48a', 36);
-    l('$', 362, '#7fd0ff');
-    g.fillStyle = '#ffffff';
-    g.fillRect(76, 342, 20, 38);
-  });
-export const mac = (w, x, y, z, ry = 0, o = {}) =>
-  w.at(x, y, z, ry, () => laptop(w, { uv: (w.hello ??= hello(w)), t: '#6fb8ff', k: o.k ?? 1.6 }), { s: o.s || 1.12 });
 // an open notebook with the questions that would not go away
 export const notes = (w, x, y, z, ry = 0, s = 1) =>
   w.at(

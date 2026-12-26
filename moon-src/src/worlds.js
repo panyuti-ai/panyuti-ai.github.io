@@ -5,6 +5,7 @@ import { field } from './field.js';
 import { AIR, H, bank } from './plan.js';
 import { V } from './kit.js';
 import { helm, pod, pad } from './pods.js';
+export { fill as unpack } from './things.js';
 const E = V(0.115, 0.235, -1).normalize();
 // points on a grid, each asks six times: from the left, right, below, above, front and back
 function air() {

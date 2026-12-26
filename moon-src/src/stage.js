@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { texture } from './view.js';
 import { lin } from './world.js';
-import { NOISE, MAPS, LIGHT, SELF_F } from './gl.js';
+import { NOISE, MAPS, SELF_F } from './gl.js';
+import { HEAD, REFL, LIGHT } from './shade.js';
 import { CAST } from './light.js';
 const V = (...a) => new THREE.Vector3(...a);
 const VS = `attribute vec4 irr; attribute vec3 tint; varying vec4 vI; varying vec3 vT; centroid varying vec3 vN, vP; varying vec2 vU; varying float vS;
@@ -25,13 +26,11 @@ void main(){ mat4 M=modelMatrix; vT=tint;
 #endif
 #endif
  gl_Position=projectionMatrix*viewMatrix*w; }`;
-const HEAD = `varying vec4 vI; varying vec3 vT; centroid varying vec3 vN, vP; varying vec2 vU; varying float vS; ${NOISE}`;
-const REFL = `uniform samplerCube env; uniform vec3 bLo,bHi,bAt; vec3 mirror(vec3 R,float lod){
-#ifndef OUT
- vec3 t=max((bHi-vP)/R,(bLo-vP)/R); R=vP+R*max(min(min(t.x,t.y),t.z),0.)-bAt;
+const FS = `${HEAD} ${LIGHT} ${REFL} uniform sampler2D map; uniform float cutY; uniform vec3 base, winC;
+#ifdef HIGH
+uniform sampler2D high;
 #endif
- return min(textureLod(env,R,lod).rgb,vec3(24.)); }`;
-const FS = `${HEAD} ${LIGHT} ${REFL} uniform sampler2D map; uniform float cutY; uniform vec3 base, winC; uniform float rough, f0, metal, bump, gloss, sunHere, lod, amber;
+ uniform float rough, f0, metal, bump, gloss, sunHere, lod, amber;
 #ifdef SELF
 ${SELF_F}
 #endif
@@ -43,8 +42,21 @@ void main(){
 #ifdef CUT
  if(tx.a<.5) discard;
 #endif
- vec3 alb=tx.rgb*vT*base, G=normalize(gl_FrontFacing?vN:-vN), N=G, W=cameraPosition-vP, E=normalize(W);
+ vec3 alb=tx.rgb*vT*base,
+#ifdef LEAF
+ G=normalize(vN),
+#else
+ G=normalize(gl_FrontFacing?vN:-vN),
+#endif
+ N=G, W=cameraPosition-vP, E=normalize(W);
+#ifdef LEAF
+ if(!gl_FrontFacing) alb*=vec3(1.12,1.14,.8); // from below, light shines through
+#endif
+#ifdef HIGH
+ { vec3 dx=dFdx(vP), dy=dFdy(vP), r1=cross(dy,N), r2=cross(N,dx); float det=dot(dx,r1), h=texture2D(high,vU).r; N=normalize(abs(det)*N-bump*sign(det)*((texture2D(high,vU+dFdx(vU)).r-h)*r1+(texture2D(high,vU+dFdy(vU)).r-h)*r2)); }
+#else
  if(bump>0.){ float l=dot(tx.rgb,vec3(.33)); vec3 dx=dFdx(vP), dy=dFdy(vP), r1=cross(dy,N), r2=cross(N,dx); float det=dot(dx,r1); vec3 g=sign(det)*(dFdx(l)*r1+dFdy(l)*r2); N=normalize(abs(det)*N-bump*g); }
+#endif
  float nv=clamp(dot(N,E),0.,1.), fr=f0+(max(1.-rough,f0)-f0)*pow(1.-nv,5.), s=max(dot(N,sunD),0.)*step(0.,dot(G,sunD)), sh=vS*sunHere;
 #ifdef OUT
  vec3 amb=(fillC*(.60+.40*N.y)*1.9+earC*max(dot(N,earD),0.)*.85)*vI.a;
@@ -138,7 +150,11 @@ export class Small {
           g.computeBoundingSphere());
       v += b.n;
       if (d.ghost) continue;
-      const map = d.map === 'atlas' ? this.atlas : d.map ? (maps[b.mat] ??= texture(d.map(), d)) : wt,
+      const picture = () => {
+          const p = d.map();
+          return p.isTexture ? p : texture(p, d);
+        },
+        map = d.map === 'atlas' ? this.atlas : d.map ? (maps[b.mat] ??= picture()) : wt,
         u = {
           ...S,
           map: { value: map },
@@ -157,6 +173,11 @@ export class Small {
         };
       const def = {};
       if (d.cut) def.CUT = 1;
+      if (d.leaf) def.LEAF = 1;
+      if (d.high) {
+        def.HIGH = 1;
+        u.high = { value: d.high() };
+      }
       if (o.out) def.OUT = 1;
       if (b.part || o.count) def.NEAR = 1;
       if (o.grow) def.GROW = 1;
@@ -228,9 +249,10 @@ export class Small {
         [
           ['ip', 3, H.flatMap(h => h.p)],
           ['is', 1, H.map(h => h.size)],
+          ['iq', 1, H.map(h => h.pull)],
           ['ic', 3, H.flatMap(h => h.c)],
         ],
-        `attribute vec3 ip, ic; attribute float is; varying vec2 vU; varying vec3 vC; uniform float warm; void main(){ vU=position.xy; vec4 m=modelViewMatrix*vec4(ip,1.); vC=ic*warm; m.xyz*=1.-min(.3,.12*is/max(-m.z,.1)); m.xy+=position.xy*is; gl_Position=projectionMatrix*m; }`,
+        `attribute vec3 ip, ic; attribute float is,iq; varying vec2 vU; varying vec3 vC; uniform float warm; void main(){ vU=position.xy; vec4 m=modelViewMatrix*vec4(ip,1.); vC=ic*warm; m.xyz*=1.-min(.3,iq*is/max(-m.z,.1)); m.xy+=position.xy*is; gl_Position=projectionMatrix*m; }`,
         `varying vec2 vU; varying vec3 vC; void main(){ float d=length(vU); if(d>1.) discard; float a=1.-d; gl_FragColor=vec4(vC*(a*a*a*.55+.45*pow(a,9.)),1.); }`,
         { blending: THREE.AdditiveBlending },
       ).renderOrder = 5;

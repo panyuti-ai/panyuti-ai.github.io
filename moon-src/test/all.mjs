@@ -32,7 +32,7 @@ const ALL = [
   ...['film-gap 1100 640', 'film-gap 390 780 touch'],
   // the things to do
   ...['smoke-in', 'smoke-out', 'play1', 'play2', 'play3', 'play4', 'helm a', 'helm b', 'helm c', 'helm d'],
-  ...['drive', 'out1', 'lock', 'marks', 'tele', 'cap', 'quiet', 'sits', 'sits phone', 'black', 'calm', 'snd', 'many'],
+  ...['drive', 'out1', 'lock', 'marks', 'tele', 'cap', 'quiet', 'sits', 'sits phone', 'bed', 'near', 'near calm', 'blend', 'black', 'calm', 'snd', 'many'],
   // you: your shadow outside, and yourself in the golden visor of the helmet
   ...['shadow', 'steps', 'jump', 'rover', 'golf', 'sit', 'film', 'visor', 'gone'].map(c => `you ${c}`),
   // Mocha and the puppy

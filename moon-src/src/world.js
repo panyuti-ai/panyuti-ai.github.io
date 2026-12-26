@@ -365,9 +365,10 @@ export class World {
     });
     return this;
   }
-  halo(x, y, z, size, color, k = 1) {
+  // pull: how far the glow comes towards you, in sizes. as much as is needed to stand before the lamp it belongs to
+  halo(x, y, z, size, color, k = 1, pull = 0.12) {
     const p = V(x, y, z).applyMatrix4(this.m);
-    this.halos.push({ part: this.cur, p: p.toArray(), size, c: mul(lin(color), k) });
+    this.halos.push({ part: this.cur, p: p.toArray(), size, c: mul(lin(color), k), pull });
     return this;
   }
   steam(x, y, z, w, h, color, k = 0.5) {

@@ -185,6 +185,7 @@ const CASES = {
     for (const [name, re] of [
       ['one light file', /house\.bin/],
       ['a picture', /earth-day\.webp/],
+      ['the shapes of the things', /things\.bin/],
     ]) {
       const t = await look({ lose: re });
       await t.p.waitForFunction(() => !document.documentElement.classList.contains('moon'), null, { timeout: 60000 });

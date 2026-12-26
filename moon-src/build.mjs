@@ -39,6 +39,10 @@ const NAMES = {
   'mocha.pet': 'pets/mocha.bin',
   'dog.pet': 'pets/puppy.bin',
   'suit.pet': 'suit/suit.bin',
+  'things.pet': 'things/things.bin',
+  'things.webp': 'things/things.webp',
+  'things-high.webp': 'things/things-high.webp',
+  'leaves.webp': 'things/leaves.webp',
   'mocha-face.webp': 'pets/mocha.webp',
   'dog-face.webp': 'pets/puppy.webp',
 };

@@ -1,4 +1,5 @@
 // The surfaces of the house. Every picture here is drawn by code, once, when the page opens.
+import { meshMap } from './rack.js';
 import { canvas, rng, PI } from './kit.js';
 const grain = (g, a, b, n, r, k = 1) => {
   for (let i = 0; i < n; i++) {
@@ -237,6 +238,49 @@ export function skins(w) {
       }),
   });
   w.def('lampw', { kind: 'glow', strength: 1.5, lamp: 1 });
+  // for the small things you look at from very near
+  w.def('vent', { albedo: [0.2, 0.22, 0.25], rough: 0.45, metal: 0.15, f0: 0.4, gloss: 0.8, map: meshMap(canvas) });
+  w.def('film', { albedo: [0.5, 0.5, 0.5], map: 'atlas', rough: 0.2, f0: 0.06, gloss: 0.9 });
+  w.def('straw', { albedo: [1, 1, 1], rough: 0.22, f0: 0.05, double: true });
+  w.def('snowy', { albedo: [1.05, 1.3, 1.62], rough: 0.95, gloss: 0.2 });
+  w.def('twr', {
+    albedo: [0.3, 0.5, 0.5],
+    rough: 0.16,
+    f0: 0.1,
+    map: () =>
+      canvas(128, 128, (g, a, b) => {
+        g.fillStyle = '#7fa8a6';
+        g.fillRect(0, 0, a, b);
+        const r = rng(3);
+        for (let j = 0; j < 8; j++)
+          for (let i = 0; i < 8; i++) {
+            g.fillStyle = r() < 0.12 ? '#e8d3a8' : `hsl(${182 + r() * 10},34%,${30 + r() * 7}%)`;
+            g.fillRect(i * 16 + 2, j * 16 + 4, 12, 10);
+          }
+        g.fillStyle = '#e2f2ee';
+        for (const x of [0, a - 5]) g.fillRect(x, 0, 5, b);
+      }),
+  });
+  w.def('walnut', {
+    albedo: [0.2, 0.11, 0.06],
+    rough: 0.36,
+    f0: 0.05,
+    map: () =>
+      canvas(512, 128, (g, a, b) => {
+        const r = rng(17);
+        g.fillStyle = '#6b4128';
+        g.fillRect(0, 0, a, b);
+        for (let i = 0; i < 90; i++) {
+          g.strokeStyle = `rgba(${r() < 0.6 ? '34,16,8' : '176,112,70'},${0.05 + r() * 0.2})`;
+          g.lineWidth = 0.6 + r() * 2.4;
+          const y = r() * b;
+          g.beginPath();
+          g.moveTo(0, y);
+          g.bezierCurveTo(a * 0.3, y + r() * 5 - 2.5, a * 0.7, y + r() * 5 - 2.5, a, y);
+          g.stroke();
+        }
+      }),
+  });
   w.def('eye', { kind: 'glow', strength: 2.2, rim: 0.5 });
   w.def('stone', { albedo: [0.42, 0.42, 0.43], rough: 0.95, gloss: 0.2 });
   w.def('lamp', { kind: 'glow', strength: 2.1, lamp: 1 });
