@@ -38,6 +38,7 @@ export const FIX = F.fix.map(fill),
   CERT = F.cert,
   MAIL = F.mail,
   WORK = F.work,
+  SCHOOL = F.school,
   NOTE = F.note,
   DESC = F.desc,
   SITE = 'https://panyuti-ai.github.io/',
@@ -80,6 +81,25 @@ export const NAME = 'Yu-Ting Pan',
 export const ABOUT = [
   "I like walking into a field I don't know yet. When a question won't leave me alone, I build the answer with AI agents: Claude Code every day, Codex CLI next to it.",
   'When the lesson is worth keeping, I turn it into a skill so the agent knows it next time.',
+];
+// what is on the desktop of the laptop. it is only about the person who lives here
+export const FREE = [
+  ['film', 'Watching films', 'Lights off, please.', 'dark', 'Turn the lights off'],
+  ['pad', 'Playing games', 'There is one on this laptop.', 'lander', 'Play it'],
+  ['two', 'Going out with friends', 'That part needs the Earth.', 'photos', 'Who is here right now?'],
+  ['alone', 'Sometimes, just being alone and thinking', 'There is a chair for that here.', 'egg', 'Take me there'],
+];
+export const TALK = [
+  ['你好', 'Chinese', 'my first language'],
+  ['Hello', 'English', 'what this Moon is written in'],
+];
+export const PHOTOS = [
+  ['home', 'Home, seen from home', 'The white dot is Taiwan.'],
+  ['both', 'Who else lives here', 'Puppy on the left, Mocha on the right.'],
+  ['mocha', 'Mocha', 'Comes when you press Z. Sometimes.'],
+  ['puppy', 'Puppy', 'Comes when you press X. Always.'],
+  ['chair', 'My thinking chair', 'It hangs, and it is very quiet.'],
+  ['house', 'The house', 'Someone left the light on.'],
 ];
 export const INTRO = ['384,400 km from Earth,', 'someone left the light on.'];
 // what the loading screen says, and from which point on

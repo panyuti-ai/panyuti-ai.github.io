@@ -33,6 +33,8 @@ const ALL = [
   // the things to do
   ...['smoke-in', 'smoke-out', 'play1', 'play2', 'play3', 'play4', 'helm a', 'helm b', 'helm c', 'helm d'],
   ...['drive', 'out1', 'lock', 'marks', 'tele', 'cap', 'quiet', 'sits', 'sits phone', 'bed', 'near', 'near calm', 'blend', 'black', 'calm', 'snd', 'many'],
+  // the laptop on the desk: a desktop with programs about the person who lives here
+  ...['laptop wide', 'laptop touch'],
   // you: your shadow outside, and yourself in the golden visor of the helmet
   ...['shadow', 'steps', 'jump', 'rover', 'golf', 'sit', 'film', 'visor', 'gone'].map(c => `you ${c}`),
   // Mocha and the puppy

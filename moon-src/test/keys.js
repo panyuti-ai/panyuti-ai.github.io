@@ -19,13 +19,15 @@ const { open } = require('./t.js');
   await go(0.3);
   say(
     'E uses the nearest thing',
-    await ev(() => moon.ui.isOpen),
-    await ev(() => (moon.ui.isOpen ? moon.ui.head.textContent.slice(0, 40) : '')),
+    await ev(() => moon.laptop.on),
   );
+  // first the window on its screen, then the laptop
+  await key('Escape');
+  say('Escape closes a window', await ev(() => moon.laptop.on && !document.querySelector('.win')));
   await key('Escape');
   await idle();
   await go(0.3);
-  say('Escape closes', await ev(() => !moon.ui.isOpen && moon.m === 'walk'));
+  say('Escape closes', await ev(() => !moon.laptop.on && moon.m === 'walk'));
   await key('l');
   say('L lights off', await ev(() => !moon.inside.lights));
   await key('l');

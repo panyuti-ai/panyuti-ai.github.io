@@ -20,6 +20,7 @@ import { EARTH, AR } from './sky.js';
 import { H } from './plan.js';
 import { read, first } from './warm.js';
 import { tell } from './again.js';
+import { Laptop } from './laptop.js';
 import { work } from './worker.js';
 import workerCode from 'worker-text';
 const V = (...q) => new THREE.Vector3(...q),
@@ -69,7 +70,7 @@ export class App {
     const pre = {};
     for (const [k, f] of Object.entries(early)) {
       await rest();
-      if (k === 'hw') await data.shapes;
+      await data.shapes;
       pre[k] = f();
     }
     const a = (this.assets = await data);
@@ -86,6 +87,7 @@ export class App {
     });
     this.P = new Player(sc, this.cine, { calm: store.get('calm', this.reduce.matches), on: (k, v) => this.event(k, v) });
     this.term = new Term(this);
+    this.laptop = new Laptop(this);
     this.inside = new Indoors(this);
     this.outside = new Outdoors(this);
     this.air = a.air && new Air(a.air);
@@ -262,6 +264,7 @@ export class App {
   }
   async visit(view, panel) {
     if (this.cine.busy) return;
+    this.laptop.close(true);
     const P = this.P,
       p = panel();
     if (this.sits) {
@@ -287,6 +290,28 @@ export class App {
       P.range = [P.yaw, P.pitch, 0.5, 0.35];
     }
   }
+  // you sit down in front of the laptop, and its screen is a desktop (laptop.js). app: this program is open at once
+  async sit(app) {
+    if (this.cine.busy || this.sits || this.P.area === 'out') return;
+    const { P, laptop } = this;
+    this.gone = true;
+    this.ui.close();
+    this.gone = false;
+    if (P.seat) this.unseat(true);
+    this.back1 ??= { x: P.pos.x, z: P.pos.z };
+    this.lampOpen = null;
+    this.snd.fx('open');
+    this.mode('panel');
+    P.mode = 'cine';
+    P.range = null;
+    await this.cine.play(() => {
+      const v = laptop.view();
+      return P.fly(v.p, null, 1.35, { dir: v.dir, fov: v.fov });
+    });
+    P.mode = 'seat';
+    P.range = [P.yaw, P.pitch, 0, 0];
+    laptop.open(app);
+  }
   // jump to the end of whatever is moving
   async free() {
     for (let i = 0; i < 30 && this.cine.busy; i++) {
@@ -296,6 +321,7 @@ export class App {
     }
   }
   shut() {
+    this.laptop?.close(true);
     this.gone = true;
     this.ui.close();
     this.gone = false;
@@ -307,7 +333,7 @@ export class App {
     if (this.gone) return;
     this.snd.fx('close');
     if (this.cine.busy) await this.free();
-    if (this.m !== 'panel' || this.ui.isOpen) return;
+    if (this.m !== 'panel' || this.ui.isOpen || this.laptop.on) return;
     const P = this.P,
       b = this.back1;
     this.back1 = null;
@@ -428,7 +454,7 @@ export class App {
       things: () =>
         P.area === 'out'
           ? this.visit(O.viewHere(), () => ({ id: 'things', ...PANEL.things(), ready: q => this.term.mount(q.querySelector('#term')) }))
-          : I.spots.find(s => s.id === 'laptop').act(),
+          : this.visit(I.view.rack, () => ({ id: 'things', ...PANEL.things(), ready: q => this.term.mount(q.querySelector('#term')) })),
       questions: () => (P.area === 'out' ? this.act('things') : I.questions()),
       garden: () => I.skill(0),
       mail: () => this.mail(),
@@ -559,7 +585,7 @@ export class App {
     if (this.m === 'pet') return this.pets.tap(x, y);
     if (this.outside.tap?.(x, y, e)) return;
     if (this.m === 'panel') {
-      this.ui.close();
+      this.back();
       return;
     }
     if (this.m !== 'walk') return;
@@ -651,7 +677,8 @@ export class App {
     if (this.m === 'pet') this.pets.rise();
   }
   back() {
-    if (this.ui.isOpen) this.ui.close();
+    if (this.laptop.on) this.laptop.close();
+    else if (this.ui.isOpen) this.ui.close();
     else if (this.cine.busy) this.cine.skip();
     else if (this.m === 'egg') this.unseat();
     else if (this.m === 'pet') this.pets.rise();
@@ -1196,6 +1223,7 @@ export class App {
     this.safe('eyes', () => this.eyes(dt));
     this.safe('things', () => this.see());
     this.safe('dot', () => this.dot());
+    if (this.laptop.on) this.safe('laptop', () => this.laptop.lay());
     this.safe('signs', () => this.ui.place(this.spots, sc.cam, this.W, this.H, dt));
   }
   // one part of the Moon. a mistake in it is told, but not in every picture, and the other parts go on.

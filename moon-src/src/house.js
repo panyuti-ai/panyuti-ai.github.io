@@ -117,7 +117,6 @@ export function house(atlas = 2048) {
   w.pivot = {};
   defs(w);
   thingDefs(w);
-  w.def('rug', { albedo: [0.16, 0.2, 0.3], rough: 0.98, gloss: 0.08, bump: 0.003, map: rugMap });
   w.def('mac', { kind: 'glow', strength: 1.15, map: () => document.createElement('canvas') });
   // walls: wood below, white panels above
   const tube = (m, a, b, n, k, o = {}) =>
@@ -190,18 +189,7 @@ export function house(atlas = 2048) {
     { tint: '#fff8ee', uvs: (u, v, p) => [-p.x / 1.5, p.y / 1.5 + 0.1] },
   );
   flat(w, 'floor', -2.42, 2.42, 0, z0, z1, { nu: 98, nv: 112, us: 4.84 / 1.5, vs: W / 1.5, tint: '#ffeeda' });
-  grid(
-    w,
-    'rug',
-    72,
-    16,
-    (u, v) => {
-      const a = -u * 2 * PI,
-        r = 1.22 * v;
-      return [Math.sin(a) * r, 0.016 - 0.012 * v ** 14, 1.62 + Math.cos(a) * r];
-    },
-    { uvs: (u, v) => [0.5 - Math.sin(u * 2 * PI) * v * 0.5, 0.5 - Math.cos(u * 2 * PI) * v * 0.5] },
-  );
+  w.at(0, 0, 1.62, 0, () => thing(w, 'rug'));
   // the big round window
   grid(
     w,
@@ -708,42 +696,7 @@ function egg(w) {
   w.pivot.egg = [X, 3.32, Z];
   w.part('egg', () =>
     w.at(X, Y, Z, -0.66, () => {
-      const f = (u, v) => {
-        const o = 0.34 + 0.86 * Math.sin(v * PI) ** 0.8,
-          t = o + (2 * PI - 2 * o) * u,
-          h = v * PI;
-        return [Math.sin(t) * Math.sin(h) * 0.58, 0.1 + Math.cos(h) * 0.8, Math.cos(t) * Math.sin(h) * 0.52];
-      };
-      grid(w, 'wicker', 60, 40, f, { uvs: (u, v) => [u * 5, v * 4], tint: '#ffe6c4' });
-      const rim = [];
-      for (let i = 1; i < 40; i++) rim.push(f(0, i / 40));
-      for (let i = 39; i > 0; i--) rim.push(f(1, i / 40));
-      w.tube('wood', rim, 0.021, { closed: true, seg: 150, rs: 10, tint: '#a8713f' });
-      cushion(w, 0, -0.44, 0.04, 0.78, 0.66, 0.26, '#2f6a94', { rx: PI / 2 });
-      cushion(w, 0.02, -0.08, -0.25, 0.66, 0.56, 0.2, '#e2a03a', { rx: -0.28 });
-      cushion(w, -0.22, -0.2, -0.06, 0.34, 0.32, 0.15, '#efe4d0', { rx: -0.4, ry: 0.7, rz: 0.3 });
-      w.quad('knit', [0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], {
-        nu: 16,
-        nv: 26,
-        two: true,
-        us: 4,
-        vs: 8,
-        tint: '#d8643c',
-        tintBack: '#d8643c',
-        bend: (p, u, v) => {
-          const x = 0.16 + u * 0.26 + Math.sin(v * 5) * 0.015,
-            t = v * 1.02;
-          return t < 0.55
-            ? V(x, -0.285 - 0.02 * Math.sin(u * 9), -0.16 + t * 0.82)
-            : V(
-                x + 0.02 * Math.sin(u * 9 + 1),
-                -0.285 - (t - 0.55) * 1.05,
-                0.29 + 0.045 * Math.sin((t - 0.55) * 5) + 0.018 * Math.sin(u * 14),
-              );
-        },
-      });
-      ring(w, 'metal', 0, 0.93, 0, 0.035, 0.009, { tint: '#c9a06a' });
-      w.wire('metal', [0, 0.95, 0], [0, 2.24, 0], 0, 0.011, { tint: '#d8c8a8', cast: true });
+      thing(w, 'chair');
     }),
   );
   rb(w, 'metal', X, 3.28, Z, 0.12, 0.05, 0.12, 0.01, { tint: '#8b97a8' });
@@ -759,75 +712,10 @@ function bed(w) {
     if (s < 0) rb(w, 'metal', X + 0.51, 0.23, zc + s * L * 0.245, 0.018, 0.016, 0.16, 0.006, { tint: '#d9a441' });
   }
   slab(w, 'knit', X, 0.4, zc, 0.95, 0.17, L - 0.05, 0.05, { tint: '#f4efe6', step: 0.05 });
-  grid(
-    w,
-    'quilt',
-    40,
-    44,
-    (u, v) => {
-      const z = z0 + 0.74 + v * 1.4,
-        s = u * 1.3,
-        fold = Math.sin(v * 19 + 1) * 0.012 + Math.sin(v * 7) * 0.016,
-        b = 0.955;
-      if (s < b - 0.05)
-        return [
-          X - 0.45 + s,
-          0.592 + 0.014 * Math.sin(s * 9 + v * 11) * Math.sin(v * 8) + (v < 0.1 ? 0.035 * Math.sin((1 - v / 0.1) * PI * 0.5) : 0),
-          z,
-        ];
-      const t = Math.min(1, (s - b + 0.05) / 0.08),
-        q = (t * PI) / 2;
-      return s < b + 0.03
-        ? [X - 0.45 + b - 0.05 + Math.sin(q) * 0.09 + fold * t, 0.592 - (1 - Math.cos(q)) * 0.05, z]
-        : [X - 0.45 + b + 0.04 + fold + (s - b) * 0.05, 0.542 - (s - b - 0.03), z];
-    },
-    { out: 1, uvs: (u, v) => [u * 2.4, v * 2.6], tint: '#3f6f9e' },
-  );
-  cushion(w, X + 0.06, 0.66, z0 + 0.27, 0.74, 0.44, 0.19, '#f3ede2', { rx: -PI / 2 + 0.3 });
-  cushion(w, X + 0.24, 0.7, z0 + 0.5, 0.42, 0.36, 0.15, '#e2a03a', { rx: -PI / 2 + 0.75, rz: 0.2 });
-  w.at(X + 0.1, 0.612, z0 + 1.05, 0.5, () => {
-    rb(w, 'paint', 0, 0, 0, 0.15, 0.022, 0.21, 0.003, { tint: '#d9623c' });
-    rb(w, 'paint', 0.003, 0.004, 0, 0.148, 0.014, 0.204, 0.001, { tint: '#f6efe0', rs: 1 });
-  });
+  w.at(X, 0, z0, 0, () => thing(w, 'bedding'));
   rb(w, 'wood', -2.8, 1.1, z0 + 0.2, 0.22, 0.03, 0.46, 0.008, { tint: '#d6b088' });
   w.at(-2.8, 1.13, z0 + 0.08, 0, () => {
-    w.lathe(
-      'paint',
-      [
-        [0, 0],
-        [0.036, 0],
-        [0.036, 0.008],
-        [0.008, 0.016],
-        [0.007, 0.13],
-        [0, 0.13],
-      ],
-      0,
-      0,
-      0,
-      { tint: '#e9edf2', seg: 24 },
-    );
-    w.lathe(
-      'lamp',
-      [
-        [0.03, 0.2],
-        [0.066, 0.12],
-      ],
-      0,
-      0,
-      0,
-      { tint: '#ffcf92', seg: 28 },
-    );
-    w.lathe(
-      'lamp',
-      [
-        [0.067, 0.1195],
-        [0.0305, 0.2005],
-      ],
-      0,
-      0,
-      0,
-      { tint: '#f7c890', seg: 28 },
-    );
+    thing(w, 'bedlamp', { glow: '#ffd09a' });
     w.halo(0, 0.15, 0, 0.3, '#ffb863', 0.45);
     w.lamp(0.02, 0.15, 0, '#ffc98a', 0.1, 0.05);
   });
@@ -1630,60 +1518,4 @@ function gear(w) {
   });
   w.at(2.2, 0.0012, 3.86, PI, () => thing(w, 'mat'));
   for (const s of [-1, 1]) w.at(2.2 + s * 0.13, 0.0105, 3.83, PI + s * 0.05, () => thing(w, 'bootL', { turned: s > 0 }));
-}
-function rugMap() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 1024;
-  const g = c.getContext('2d'),
-    o = 512,
-    r = rng(21);
-  g.fillStyle = '#1f3a5c';
-  g.fillRect(0, 0, 1024, 1024);
-  const R = (q, l, s) => {
-    g.lineWidth = l;
-    g.strokeStyle = s;
-    g.beginPath();
-    g.arc(o, o, q, 0, 7);
-    g.stroke();
-  };
-  R(498, 28, '#efe2c8');
-  R(470, 8, '#d8643c');
-  for (const [q, s] of [
-    [410, '#efe2c8'],
-    [330, '#efe2c8'],
-    [250, '#efe2c8'],
-    [165, '#efe2c8'],
-  ]) {
-    g.setLineDash([22, 13]);
-    R(q, 6, s);
-  }
-  g.setLineDash([]);
-  const P = (q, a, s, k) => {
-    g.fillStyle = k;
-    g.beginPath();
-    g.arc(o + Math.sin(a) * q, o + Math.cos(a) * q, s, 0, 7);
-    g.fill();
-  };
-  P(0, 0, 74, '#e8a23a');
-  P(0, 0, 50, '#f3c469');
-  P(165, 0.8, 20, '#d8643c');
-  P(250, 3.6, 30, '#7fb2cf');
-  P(250, 3.76, 9, '#efe2c8');
-  P(330, 5.2, 24, '#c9623c');
-  P(410, 2.2, 48, '#efe2c8');
-  P(410, 2.2, 30, '#dcb98a');
-  g.fillStyle = '#efe2c8';
-  for (let i = 0; i < 90; i++) {
-    const a = r() * 7,
-      q = 90 + r() * 360;
-    g.beginPath();
-    g.arc(o + Math.sin(a) * q, o + Math.cos(a) * q, 1.5 + r() * 2.5, 0, 7);
-    g.fill();
-  }
-  for (let i = 0; i < 52000; i++) {
-    const v = r();
-    g.fillStyle = v < 0.5 ? `rgba(0,0,0,${r() * 0.2})` : `rgba(255,255,255,${r() * 0.13})`;
-    g.fillRect(r() * 1024, r() * 1024, 2, 3 + r() * 5);
-  }
-  return c;
 }

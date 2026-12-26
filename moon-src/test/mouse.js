@@ -291,10 +291,11 @@ const { open } = require('./t.js'),
       await click();
       await t.ev(() => go(0.2));
       await p.waitForTimeout(200);
-      ok('a click opens the laptop', await t.ev(() => moon.ui.isOpen));
+      await t.idle();
+      ok('a click opens the laptop', await t.ev(() => moon.laptop.on));
       ok('and you have the mouse again', !(await t.ev(() => locked())));
       await t.idle();
-      await t.ev(() => moon.ui.close());
+      await t.ev(() => moon.laptop.close());
       await t.idle();
       await t.go(0.3);
       ok('closed, and the mouse is still free', await t.ev(() => moon.m === 'walk' && !locked()));

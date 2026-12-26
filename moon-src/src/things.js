@@ -1,4 +1,4 @@
-// The small things in the house: laptop, headphones, books, plants, record player, backpack, jars. They are made in Blender (things/),
+// The small things in the house: laptop, headphones, books, plants, record player, backpack, jars, hanging chair, lantern, rug, bed things. They are made in Blender (things/),
 // where also their surfaces are painted: one picture with the colours, one that says how high every dot is, and one for all leaves.
 import { THREE } from './world.js';
 import { read } from './fur.js';
@@ -12,6 +12,9 @@ const LEAF = [0.12, 0.26, 0.08],
     gloss: { name: 'thing gloss', rough: 0.16, gloss: 1, metal: 0 },
     metal: { name: 'thing metal', rough: 0.3, gloss: 1, metal: 1 },
     alu: { name: 'thing alu', rough: 0.62, gloss: 0.8, metal: 0.45 },
+    // light shines through these two
+    wax: { name: 'thing wax', kind: 'glow', strength: 1.7, lamp: 1 },
+    shade: { name: 'thing shade', kind: 'glow', strength: 1.35, lamp: 1 },
   };
 // b: the file with the shapes
 export function fill(b) {
@@ -77,5 +80,5 @@ export const thing = (w, name, o = {}) => {
   if (!made?.[name]) throw Error('no thing ' + name);
   const m = o.turned ? new THREE.Matrix4().makeScale(-1, 1, 1) : null;
   for (const [sort, g] of made[name])
-    w.put(KINDS[sort]?.name || sort, g, m, sort === 'wood' ? { tint: o.wood, us: 1.15, vs: 1.3 } : { tint: o.tint });
+    w.put(KINDS[sort]?.name || sort, g, m, sort === 'wood' ? { tint: o.wood, us: 1.15, vs: 1.3 } : { tint: KINDS[sort]?.kind ? o.glow : o.tint });
 };

@@ -2,6 +2,7 @@
 import { PI, place, THREE, rb, rod, ring, pic } from './kit.js';
 import { base, flat, stick, lantern, books } from './land.js';
 import { skins } from './skins.js';
+import { thingDefs } from './things.js';
 import { grid } from './house.js';
 import { sign } from './yard.js';
 export const SPOKES = 7,
@@ -9,6 +10,7 @@ export const SPOKES = 7,
   HUB = [0, 0.985, 0.1];
 const small = atlas => {
   const w = skins(base(9, atlas));
+  thingDefs(w);
   w.bake = { gather: 200, bounces: 2 };
   w.pivot = {};
   w.sky2 = d => (d[1] > 0 ? [1, 1, 1] : [0, 0, 0]);

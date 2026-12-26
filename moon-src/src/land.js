@@ -1,5 +1,6 @@
 // Quiet places: water, rock, fire, mist, and the few things that belong to the person who lives there.
 import { PI, V, place, THREE, rng, rb, rod, ring, pipe, txt, pic, SKY, NOISE, FOG, canvas } from './kit.js';
+import { thing } from './things.js';
 import { base as meBase, blob, ell, cap, half, grp, bot, slipper } from './me.js';
 const hs = (x, y, z) => {
     let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1440662683);
@@ -171,38 +172,9 @@ export const lantern = (w, s = 1, o = {}) =>
     0,
     () => {
       const c = o.c || '#ffb65c';
-      // from very near: rounder, and with more points for the light
-      if (o.fine)
-        w.lathe(
-          'dark',
-          [
-            [0.082, 0],
-            [0.0828, 0.002],
-            [0.0815, 0.006],
-            [0.077, 0.0145],
-            [0.0735, 0.0195],
-            [0.0705, 0.0218],
-            [0.06, 0.0222],
-            [0.045, 0.0222],
-            [0.03, 0.0222],
-          ],
-          0,
-          0,
-          0,
-          { seg: 56, tint: '#7a8290' },
-        );
-      else w.cyl('dark', 0, 0, 0, 0.07, 0.08, 0.022, { seg: 24, tint: '#7a8290' });
-      w.cyl('q', 0, 0.04, 0, 0.03, 0.036, 0.1, { seg: 20, tint: c });
-      w.cyl('glass', 0, 0.024, 0, 0.06, 0.06, 0.15, { seg: 24, open: true });
-      for (let i = 0; i < 4; i++)
-        w.cyl('dark', Math.sin((i * PI) / 2 + 0.78) * 0.064, 0.022, Math.cos((i * PI) / 2 + 0.78) * 0.064, 0.004, 0.004, 0.152, {
-          seg: o.fine ? 10 : 6,
-          hs: o.fine ? 10 : 1,
-          tint: '#7a8290',
-        });
-      w.cyl('dark', 0, 0.174, 0, 0.04, 0.076, 0.04, { seg: 24, tint: '#7a8290' });
-      ring(w, 'dark', 0, 0.235, 0, 0.045, 0.0045, { tint: '#7a8290' });
-      w.halo(0, 0.09, 0, 0.42 * s, c, 0.75, o.fine ? 0.24 : undefined);
+      thing(w, 'lantern', { glow: '#ffc878' });
+      w.halo(0, 0.112, 0, 0.055, '#ffd9a0', 1.5, 0.03);
+      w.halo(0, 0.1, 0, 0.42 * s, c, 0.6, o.fine ? 0.24 : undefined);
       w.lamp(0, 0.1, 0, c, (o.k ?? 0.16) * s * s, 0.045);
     },
     { s },

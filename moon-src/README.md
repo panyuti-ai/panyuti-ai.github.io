@@ -16,7 +16,7 @@ Change one file, [`moon/facts.json`](../moon/facts.json), and put the new fix at
 - `fix` and `test` are lines of code and lines of tests.
 - For a project that is not in the list yet, add `"name": "Kubernetes"`, `"what": "runs containers across many machines"` and `"stars": "128k"`.
 
-The page then has one more lamp outside, one more line on the laptop and in the text version, and all the numbers follow.
+The page then has one more lamp outside, one more line in "Things I made" and in the text version, and all the numbers follow.
 
 The other fixes also tell the whole story: `q` is the question, `cause` why it broke, `did` what I changed, `bad` and `good` before and after, `code` the lines that matter. All of that can be left out.
 
@@ -57,6 +57,7 @@ The tests also need [Playwright](https://playwright.dev) with its Chromium.
 | `src/entry.js`, `first.js`, `warm.js` | the first seconds: the view on the loading screen, its number, and what the graphics card has to get ready |
 | `src/pace.js`, `again.js` | what happens when the graphics card is too slow, or gives up |
 | `icon.mjs` | the icon, a patch with one stitch for every merged fix |
+| `album.mjs` | the photos in the laptop, taken on this Moon |
 | `photos.mjs` | the pictures of the write-ups and of `404.html`, taken on this Moon |
 | `window.mjs` | the pictures and the stars of the loading screen. They are the view from the window, so take them again when that view has changed |
 | `data/` | pictures, star places, and light that was worked out before |

@@ -444,6 +444,13 @@
     "Claude Code every day, Codex CLI next to it",
     "MCP and LLM APIs"
   ],
+  "school": {
+    "name": "Feng Chia University",
+    "place": "Taichung, Taiwan",
+    "degree": "Bachelor's degree",
+    "field": "Information Engineering and Computer Science",
+    "end": 2026
+  },
   "desc": "Yu-Ting Pan, software engineer in Taiwan. Go, Kubernetes and networking; open-source fixes in Kubernetes, Kueue, JobSet, containerlab, KNE, GoBGP and orb-agent.",
   "note": "Code lines are quoted from the linked pull requests and belong to their projects."
 }

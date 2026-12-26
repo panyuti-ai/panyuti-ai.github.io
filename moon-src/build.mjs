@@ -45,6 +45,12 @@ const NAMES = {
   'leaves.webp': 'things/leaves.webp',
   'mocha-face.webp': 'pets/mocha.webp',
   'dog-face.webp': 'pets/puppy.webp',
+  'photo-home.webp': 'pictures/photo-home.webp',
+  'photo-both.webp': 'pictures/photo-both.webp',
+  'photo-mocha.webp': 'pictures/photo-mocha.webp',
+  'photo-puppy.webp': 'pictures/photo-puppy.webp',
+  'photo-chair.webp': 'pictures/photo-chair.webp',
+  'photo-house.webp': 'pictures/photo-house.webp',
 };
 const FONTS = { hand: 'shantell-sans', b6: 'b612', b6b: 'b612-bold', bm: 'b612-mono', kai: 'lxgw-wenkai-tc' };
 

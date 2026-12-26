@@ -1,5 +1,5 @@
 // The small terminal in the laptop. What you type is also on the screen in the room.
-import { FIX, LAMPS, DONE, WAIT, TOOLS, MAIL, NAME, sum } from './data.js';
+import { FIX, LAMPS, DONE, WAIT, TOOLS, MAIL, NAME, SCHOOL, FREE, TALK, sum } from './data.js';
 import { esc, el } from './ui.js';
 import { taipei } from './indoors.js';
 const strip = s => s.replace(/<[^>]+>/g, '');
@@ -15,8 +15,10 @@ export class Term {
       ['', 'Type help, or just click around.'],
     ];
   }
-  mount(box) {
+  // own: this one stands on the desktop of the laptop, and helps you to know the person
+  mount(box, own) {
     if (!box) return;
+    this.own = own;
     this.box = box;
     box.innerHTML =
       '<div></div><form><span class="c" aria-hidden="true">$</span><input aria-label="Type a command, for example help" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send"></form>';
@@ -93,8 +95,16 @@ const find = n => FIX.find(f => f.id === n || f.pr === n || f.pr === '#' + n || 
   CMD = {
     help: t =>
       t.put(
-        'whoami   who lives here\nls       what is here\nopen     open something, for example: open kueue\ngit      git log: every fix, newest first\nping     ping earth\nlights   lights on, lights off\nsun      move the sun: sun up, sun down\ngravity  borrow some: gravity 9.81\nmusic    put on a record\nmail     say hi\nkubectl  steer the small houses outside, for example: kubectl get pods\ngo       go outside\nclear    wipe the screen',
+        (t.own
+          ? 'whoami   who lives here\nschool   what I studied\nhobbies  what I do when nobody asks\nspeak    languages\nopen     open a program, for example: open photos\nping     ping earth\nlights   lights on, lights off\nmusic    put on a record\nmail     say hi\nexit     close the laptop\nclear    wipe the screen'
+          : 'whoami   who lives here\nls       what is here\nopen     open something, for example: open kueue\ngit      git log: every fix, newest first\nping     ping earth\nlights   lights on, lights off\nsun      move the sun: sun up, sun down\ngravity  borrow some: gravity 9.81\nmusic    put on a record\nmail     say hi\nkubectl  steer the small houses outside, for example: kubectl get pods\ngo       go outside\nclear    wipe the screen'),
       ),
+    school: t => {
+      t.put(SCHOOL.name, 'w');
+      t.put(`${SCHOOL.degree}, ${SCHOOL.field}, ${SCHOOL.end}`);
+    },
+    hobbies: t => FREE.forEach(f => t.put('- ' + f[1])),
+    speak: t => TALK.forEach(([h, l]) => t.put(`${h}  ${l}`)),
     whoami: t => {
       t.put('yu-ting pan', 'w');
       t.put('Software engineer in Taiwan. Likes walking into unknown fields.');
@@ -113,6 +123,7 @@ const find = n => FIX.find(f => f.id === n || f.pr === n || f.pr === '#' + n || 
     open: (t, a, r) => {
       const f = find(a),
         s = TOOLS.findIndex(x => x.name === a);
+      if (t.own && t.a.laptop.find(a)) return;
       if (f) return setTimeout(() => t.a.act('fix', f.id), 250);
       if (s >= 0) return setTimeout(() => t.a.act('skill', s), 250);
       if (/quest/.test(a)) return t.a.act('questions');
@@ -182,7 +193,7 @@ const find = n => FIX.find(f => f.id === n || f.pr === n || f.pr === '#' + n || 
         `${taipei({ weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })} in Taipei. Here: still morning.`,
       ),
     sudo: t => t.put('No boss up here. But you only weigh one sixth.'),
-    exit: t => t.a.ui.close(),
+    exit: t => (t.own ? t.a.laptop.close() : t.a.ui.close()),
     pwd: t => t.put('/moon/77-north/home'),
     cd: (t, a) => (/out|door|\.\./.test(a) ? CMD.go(t) : t.put('Use your feet. Close this and press W.')),
     cat: (t, a) => (/quest/.test(a) ? FIX.filter(f => f.q).forEach(f => t.put('- ' + strip(f.q))) : t.put('No cats on the Moon yet.')),

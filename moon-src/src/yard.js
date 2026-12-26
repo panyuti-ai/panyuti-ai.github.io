@@ -3,6 +3,7 @@ import { PI, V, place, THREE, rng, rb, rod, ring, pipe, txt, pic, canvas } from 
 import { base, flat, cushion, lantern, stick, telescope } from './land.js';
 import { blob, ell, cap, half } from './me.js';
 import { skins } from './skins.js';
+import { thingDefs } from './things.js';
 import { robot } from './bots.js';
 import { H, PLACE, DUCKY, ROVERY, cut, bank } from './plan.js';
 import { grid, arc, inDoor, port, snapPort, leaf } from './house.js';
@@ -288,6 +289,7 @@ function hull(w) {
 }
 export function yard(atlas = 2048) {
   const w = skins(base(9, atlas));
+  thingDefs(w);
   w.bake = { gather: 200, bounces: 2 };
   w.pivot = {};
   w.home = {};

@@ -33,7 +33,7 @@ const { open } = require('./t.js');
     moon.spots.find(s => s.id === 'laptop').act();
   }, 2);
   say('laptop: a cut, no flight', r.moved < 0.3, JSON.stringify(r));
-  await ev(() => moon.ui.close());
+  await ev(() => moon.laptop.close());
   await idle();
   await go(0.3);
   r = await track(() => {

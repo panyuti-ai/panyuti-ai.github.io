@@ -8,6 +8,7 @@ import {
   CERT,
   MAIL,
   WORK,
+  SCHOOL,
   NOTE,
   ABOUT,
   NAME,
@@ -143,5 +144,5 @@ export { NAME, ROLE, HERO, LINE, LOADING, LAMPS } from './data.js';
 export const plain =
   () => `<main id="plain" tabindex="-1">${picture}<div class="wrap"><p id="nogl" role="status" hidden></p><header><h1>${NAME}</h1><p class="big">Software engineer in Taiwan. Go, JavaScript, Python. Kubernetes and networking.</p><p class="jump"><a href="#open-source">Open source</a><a href="#work">Work</a><a href="#contact">Contact</a><button type="button" id="back">Walk around on the Moon instead</button></p></header>${ABOUT.map(p => `<p>${p}</p>`).join('')}
 <section id="open-source"><h2>Open source</h2><p id="fixes">${Word(DONE.length)} fixes merged into ${word(PROJECTS)} projects: ${sum('fix')} lines of fixes, ${sum('test')} lines of tests.${WAIT.length ? ` ${Word(WAIT.length)} more in review.` : ''}</p>${FIX.map(f => `<details id="${f.id}"><summary><span><b>${f.name} ${f.pr}</b> <i class="${f.wait ? 'w' : ''}">${f.wait ? 'in review' : 'merged'}</i><br>${strip(f.short)}</span></summary>${f.q ? `<p class="q">${f.q}</p>` : ''}${f.cause ? `<p>${f.cause}</p>` : ''}${f.did ? `<p>${f.did} ${f.extra}</p>` : ''}${diff(f)}<p>${f.wait && !f.fix ? '' : size(f) + '. '}${f.wait ? 'Still in review.' : f.when + '.'} <a href="${link(f)}">${f.link[1]}</a>${f.more ? `, <a href="${SITE + f.more}">the whole story</a>` : ''}</p></details>`).join('')}<p class="fine">${NOTE}</p></section>
-<section id="work"><h2>Work</h2><dl><dt>Languages</dt><dd>${WORK[0]}</dd><dt>Field</dt><dd>${WORK[1]}</dd><dt>Agents</dt><dd>${WORK[2]}</dd><dt>Also</dt><dd>${WORK[3]}</dd></dl><h3>Skills for AI agents</h3><ul>${TOOLS.map(t => `<li><a href="${t.url}">${t.name}</a>, ${t.kind}. ${t.d}</li>`).join('')}</ul><h3>Courses, Google Cloud on Coursera, December 2026</h3><ul>${CERT.map(([u, t]) => `<li><a href="${u}">${t}</a></li>`).join('')}</ul></section>
+<section id="work"><h2>Work</h2><dl><dt>Languages</dt><dd>${WORK[0]}</dd><dt>Field</dt><dd>${WORK[1]}</dd><dt>Agents</dt><dd>${WORK[2]}</dd><dt>Also</dt><dd>${WORK[3]}</dd><dt>Studies</dt><dd>${SCHOOL.field}, ${SCHOOL.name} (${SCHOOL.end})</dd></dl><h3>Skills for AI agents</h3><ul>${TOOLS.map(t => `<li><a href="${t.url}">${t.name}</a>, ${t.kind}. ${t.d}</li>`).join('')}</ul><h3>Courses, Google Cloud on Coursera, December 2026</h3><ul>${CERT.map(([u, t]) => `<li><a href="${u}">${t}</a></li>`).join('')}</ul></section>
 <section id="contact"><h2>Contact</h2><dl><dt>Email</dt><dd><a href="mailto:${MAIL}">${MAIL}</a></dd><dt>GitHub</dt><dd><a href="${ME}">panyuti-ai</a></dd></dl></section><footer class="fine"><p>Built with Claude Code. ${CREDITS.map(([k, t, u]) => `${k}: <a href="${u}">${t}</a>.`).join(' ')} <a href="${RIGHTS}">All licences</a>.</p></footer></div></main>`;

@@ -12,6 +12,7 @@ import gear
 import leaves
 import music
 import plants
+import rest
 from kit import *
 from PIL import Image
 
@@ -19,10 +20,10 @@ sys.path.insert(0, os.path.join(HERE, "../pets"))
 import pack  # noqa: E402
 
 T0 = time.time()
-SIZE = 3072
+SIZE = 3584
 DATA = os.path.join(HERE, "../data")
 say = lambda *a: print(f"{time.time() - T0:5.1f}s", *a, flush=True)
-SORTS = ["matt", "satin", "gloss", "metal", "alu", "leaf", "wood", "glass"]
+SORTS = ["matt", "satin", "gloss", "metal", "alu", "leaf", "wood", "glass", "wax", "shade"]
 TWIN = {"gloveR", "bootR"}  # the page turns the left one around
 
 start()
@@ -31,6 +32,7 @@ desk.build()
 plants.build()
 music.build()
 gear.build()
+rest.build()
 for k in TWIN:
     for o in THINGS.pop(k):
         bpy.data.objects.remove(o)
@@ -236,7 +238,7 @@ def export(big, info, lp, u):
         low = n[:, 2] < 0
         x[low], y[low] = ((1 - np.abs(n[:, 1])) * np.where(n[:, 0] >= 0, 1, -1))[low], ((1 - np.abs(n[:, 0])) * np.where(n[:, 1] >= 0, 1, -1))[low]
         lo = q.min(0)
-        a = np.hstack([np.round((q - lo) / 6e-5), np.round((np.stack([x, y], 1) * 0.5 + 0.5) * 254), np.round(w * (3072 if sort in ("wood", "glass") else 16383))]).astype(np.int64)
+        a = np.hstack([np.round((q - lo) / 1e-4), np.round((np.stack([x, y], 1) * 0.5 + 0.5) * 254), np.round(w * (3072 if sort in ("wood", "glass") else 16383))]).astype(np.int64)
         un, inv = np.unique(a, axis=0, return_inverse=True)
         tri = inv.reshape(-1, 3)
         tri = tri[(tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2]) & (tri[:, 0] != tri[:, 2])]
@@ -250,7 +252,7 @@ def export(big, info, lp, u):
         base += len(un)
     uv = np.vstack(UV)
     lo = uv.min(0)
-    pack.save(f"{DATA}/things.pet", dict(rows=rows, step=6e-5, uv0=lo.tolist()), dict(
+    pack.save(f"{DATA}/things.pet", dict(rows=rows, step=1e-4, uv0=lo.tolist()), dict(
         pos=pack.steps(np.vstack(P)), nor=pack.steps(np.vstack(N)), uv=pack.steps(uv - lo), tri=pack.net(np.vstack(TR))))
     each = {}
     for r in rows:

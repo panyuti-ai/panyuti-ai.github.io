@@ -6,7 +6,7 @@ const { open } = require('./t.js');
   await t.pic('q1', 7);
   await t.act('laptop', 0.8);
   await t.pic('q2', 1);
-  await t.ev(() => moon.ui.close());
+  await t.ev(() => moon.laptop.close());
   await t.idle();
   await t.go(0.8);
   await t.ev(() => {

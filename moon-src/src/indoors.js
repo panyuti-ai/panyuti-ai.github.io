@@ -44,8 +44,8 @@ export class Indoors {
       room(
         'laptop',
         [-0.1, 1.12, -0.72],
-        'Things I made',
-        plate('things', this.view.laptop, PANEL.things, { ready: b => a.term.mount(b.querySelector('#term')) }),
+        'My laptop',
+        () => a.sit(),
         { star: 0.1 },
       ),
       room('note', [0.5, 0.9, -0.6], "Questions that won't leave me alone", () => this.questions(), { star: 0.05 }),
@@ -156,8 +156,8 @@ export class Indoors {
     ];
     // the live screen of the laptop
     const c = (this.scr = document.createElement('canvas'));
-    c.width = 640;
-    c.height = 400;
+    c.width = 1280;
+    c.height = 800;
     this.scrT = new THREE.CanvasTexture(c);
     this.scrT.colorSpace = THREE.SRGBColorSpace;
     this.scrT.anisotropy = 8;
@@ -174,25 +174,8 @@ export class Indoors {
     this.how.put();
     this.clock();
   }
-  screen(lines = this.lines, cur = true) {
-    const c = this.scr,
-      g = c.getContext('2d');
-    g.fillStyle = '#0b1220';
-    g.fillRect(0, 0, c.width, c.height);
-    g.font = '34px BM, monospace';
-    g.textBaseline = 'top';
-    const L = lines.slice(-8);
-    L.forEach(([k, t], i) => {
-      g.fillStyle = { c: '#6fc3ff', w: '#f4f7fb', k: '#ffcf7a' }[k] || '#d5deea';
-      if (k === 'w') g.font = 'bold 36px BM, monospace';
-      else g.font = '34px BM, monospace';
-      g.fillText(t.slice(0, 31), 26, 24 + i * 45);
-    });
-    if (cur) {
-      const l = L[L.length - 1];
-      g.fillStyle = '#ffcf7a';
-      g.fillRect(26 + Math.min(31, l[1].length) * 20.6, 26 + (L.length - 1) * 45, 18, 32);
-    }
+  screen() {
+    this.a.laptop?.draw(this.scr.getContext('2d'), this.a.term?.hist.length ? this.lines : null);
     this.scrT.needsUpdate = true;
   }
   clock() {
